@@ -68,6 +68,27 @@ ThemeData lightMode = ThemeData(
       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
       visualDensity: VisualDensity.compact,
     ),
+    // TextButton（弹窗的取消/确定等）默认取 colorScheme.primary，而 primary 被用作浅灰卡片底色，
+    // 在浅色弹窗上会几乎不可见，这里统一改成对比度足够的绿色
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(foregroundColor: Colors.lightGreen.shade800),
+    ),
+    datePickerTheme: DatePickerThemeData(
+      cancelButtonStyle: TextButton.styleFrom(
+          foregroundColor: Colors.lightGreen.shade800),
+      confirmButtonStyle: TextButton.styleFrom(
+        foregroundColor: Colors.lightGreen.shade800,
+        textStyle: const TextStyle(fontWeight: FontWeight.w600),
+      ),
+    ),
+    timePickerTheme: TimePickerThemeData(
+      cancelButtonStyle: TextButton.styleFrom(
+          foregroundColor: Colors.lightGreen.shade800),
+      confirmButtonStyle: TextButton.styleFrom(
+        foregroundColor: Colors.lightGreen.shade800,
+        textStyle: const TextStyle(fontWeight: FontWeight.w600),
+      ),
+    ),
     // TextField 聚焦颜色
     focusColor: Colors.lightGreen,
     // 按钮点击喷溅 颜色
@@ -105,6 +126,25 @@ ThemeData darkMode = ThemeData(
     // floatActionButton 颜色
     floatingActionButtonTheme: const FloatingActionButtonThemeData(
       backgroundColor: Color.fromARGB(255, 60, 84, 32),
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(foregroundColor: Colors.lightGreen.shade300),
+    ),
+    datePickerTheme: DatePickerThemeData(
+      cancelButtonStyle: TextButton.styleFrom(
+          foregroundColor: Colors.lightGreen.shade300),
+      confirmButtonStyle: TextButton.styleFrom(
+        foregroundColor: Colors.lightGreen.shade300,
+        textStyle: const TextStyle(fontWeight: FontWeight.w600),
+      ),
+    ),
+    timePickerTheme: TimePickerThemeData(
+      cancelButtonStyle: TextButton.styleFrom(
+          foregroundColor: Colors.lightGreen.shade300),
+      confirmButtonStyle: TextButton.styleFrom(
+        foregroundColor: Colors.lightGreen.shade300,
+        textStyle: const TextStyle(fontWeight: FontWeight.w600),
+      ),
     ),
     // TextField 聚焦颜色
     focusColor: Colors.lightGreen.shade900,

@@ -34,8 +34,8 @@
 - 扩展功能（健康记录、参赛清单、语录、可编辑课表、赛事扩展字段、字体档位等）用 **GetStorage 存 JSON**，不需要重新生成 Isar 代码；
 - 轻量配置（主题、昵称、UUID、版本号）也存 `GetStorage`。
 
-- 当前版本：`0.2.1.061222`（`pubspec.yaml` 写作 `0.2.1+61222`，构建时用 `--build-name=0.2.1.061222 --build-number=61222`）
-- 版本规则：从 `0.2.1` 起，后接 6 位日期编号，如 `0.2.1.061222`；Android `versionCode` 取末段数字（`061222` → `61222`）
+- 当前版本：`0.2.1.061223`（`pubspec.yaml` 写作 `0.2.1+61223`，构建时用 `--build-name=0.2.1.061223 --build-number=61223`）
+- 版本规则：从 `0.2.1` 起，后接 6 位日期编号，如 `0.2.1.061223`；Android `versionCode` 取末段数字（`061223` → `61223`）
 - 状态管理：**GetX**（路由、依赖注入、响应式）
 - 融合自「小西跑步助手」微信小程序（XiaoxiTools）的全部实用功能，并修复了原 cabbbage 的多处缺陷
 
@@ -284,13 +284,13 @@ dart run build_runner build --delete-conflicting-outputs
 flutter test
 ```
 
-当前 `test/widget_test.dart` 覆盖配速换算、配速员分段表、田协等级边界等纯逻辑。
+当前 `test/widget_test.dart` 覆盖配速换算、配速员分段表、田协等级边界、主题按钮对比度等纯逻辑。
 
 ### 构建
 
 ```bash
-# Android（版本号规则：0.2.1.<日期编号>，如 0.2.1.061222）
-flutter build apk --release --build-name="0.2.1.061222" --build-number=61222
+# Android（版本号规则：0.2.1.<日期编号>，如 0.2.1.061223）
+flutter build apk --release --build-name="0.2.1.061223" --build-number=61223
 
 # iOS
 flutter build ios --release
@@ -298,7 +298,7 @@ flutter build ios --release
 
 ### 发布到 GitHub Releases
 
-1. 构建：`flutter build apk --release --build-name="0.2.1.061222" --build-number=61222`；
+1. 构建：`flutter build apk --release --build-name="0.2.1.061223" --build-number=61223`；
 2. 产物在 `build/app/outputs/flutter-apk/app-release.apk`，重命名为 `Cabbbage.<version>.apk`；
 3. 推送 tag `v<version>` 并在 GitHub 创建 Release，上传上述 APK。
 
@@ -361,11 +361,11 @@ flutter pub cache clean  # 清 Flutter 包缓存（谨慎，会影响其他项�
 
 每次发版按顺序检查：
 
-1. `pubspec.yaml`：`version: 0.2.1+<buildNumber>`（如 `0.2.1+61222`）；
+1. `pubspec.yaml`：`version: 0.2.1+<buildNumber>`（如 `0.2.1+61223`）；
 2. `lib/pages/welcome_page.dart`：同步更新 `version`（日期编号）、`buildName`（`0.2.1`）、`buildNumber` 三个写入值；
 3. `lib/main.dart`：`isFirstRun()` 中的 `buildNumber` 阈值（当前 `< 13`）按需调整——调大后老用户升级会再次进入欢迎页；
 4. 如有 Isar 模型变更：执行 `build_runner` 并确认旧数据兼容；
-5. 构建：`flutter build apk --release --build-name="0.2.1.061222" --build-number=61222`，或直接推送 tag 由 Actions 自动构建发布；
+5. 构建：`flutter build apk --release --build-name="0.2.1.061223" --build-number=61223`；
 6. 关于页「检查更新」返回的版本由 `UserProvider.getVersion()` 指向的远程接口提供，发布后同步更新远端版本数据。
 
 ---

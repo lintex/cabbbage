@@ -1,5 +1,7 @@
 import 'package:cabbbage/models/rank_standard.dart';
+import 'package:cabbbage/theme/theme.dart';
 import 'package:cabbbage/tools/pace_math.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -90,5 +92,50 @@ void main() {
       expect(formatRankTime(3661), '1:01:01');
       expect(formatRankTime(61), '01:01');
     });
+  });
+
+  group('主题按钮可见性', () {
+    double contrast(Color a, Color b) {
+      final l1 = a.computeLuminance();
+      final l2 = b.computeLuminance();
+      final hi = l1 > l2 ? l1 : l2;
+      final lo = l1 > l2 ? l2 : l1;
+      return (hi + 0.05) / (lo + 0.05);
+    }
+
+    for (final entry in {'浅色': lightMode, '深色': darkMode}.entries) {
+      test('${entry.key}模式弹窗、日期与时间选择器的按钮清晰可见', () {
+        final theme = entry.value;
+        final bg = theme.dialogTheme.backgroundColor ??
+            theme.colorScheme.surfaceContainerHigh;
+
+        Color resolve(ButtonStyle? style) =>
+            style!.foregroundColor!.resolve(<WidgetState>{})!;
+
+        // 通用 TextButton（自定义 AlertDialog 的取消/确定）
+        expect(
+          contrast(resolve(theme.textButtonTheme.style), bg),
+          greaterThan(3.0),
+        );
+        // 日期选择器
+        expect(
+          contrast(resolve(theme.datePickerTheme.cancelButtonStyle), bg),
+          greaterThan(3.0),
+        );
+        expect(
+          contrast(resolve(theme.datePickerTheme.confirmButtonStyle), bg),
+          greaterThan(3.0),
+        );
+        // 时间选择器
+        expect(
+          contrast(resolve(theme.timePickerTheme.cancelButtonStyle), bg),
+          greaterThan(3.0),
+        );
+        expect(
+          contrast(resolve(theme.timePickerTheme.confirmButtonStyle), bg),
+          greaterThan(3.0),
+        );
+      });
+    }
   });
 }
