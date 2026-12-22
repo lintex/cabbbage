@@ -379,21 +379,37 @@ class _DashboardPageState extends State<DashboardPage> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: [
-                  MyCircleToolButton(
-                    icon: Icons.image_outlined,
-                    onPressed: _pickImage,
+                  Expanded(
+                    child: Center(
+                      child: MyCircleToolButton(
+                        icon: Icons.image_outlined,
+                        onPressed: _pickImage,
+                      ),
+                    ),
                   ),
-                  MyCircleToolButton(
-                    icon: Icons.check_box_outlined,
-                    onPressed: _showAddTodoDialog,
+                  Expanded(
+                    child: Center(
+                      child: MyCircleToolButton(
+                        icon: Icons.check_box_outlined,
+                        onPressed: _showAddTodoDialog,
+                      ),
+                    ),
                   ),
-                  MyCircleToolButton(
-                    icon: Icons.paste_rounded,
-                    onPressed: _pasteQuickNote,
+                  Expanded(
+                    child: Center(
+                      child: MyCircleToolButton(
+                        icon: Icons.paste_rounded,
+                        onPressed: _pasteQuickNote,
+                      ),
+                    ),
                   ),
-                  MyCircleToolButton(
-                    icon: CupertinoIcons.add,
-                    onPressed: () => Get.toNamed('/newNote'),
+                  Expanded(
+                    child: Center(
+                      child: MyCircleToolButton(
+                        icon: CupertinoIcons.add,
+                        onPressed: () => Get.toNamed('/newNote'),
+                      ),
+                    ),
                   ),
                 ],
               ),

@@ -37,6 +37,7 @@ class MyCircleToolButton extends StatelessWidget {
             Theme.of(context).floatingActionButtonTheme.backgroundColor,
         textColor: Theme.of(context).colorScheme.inversePrimary,
         padding: const EdgeInsets.all(10),
+        minWidth: 0, // 去掉 MaterialButton 默认 88 的最小宽度，避免横排时撑出容器
         shape: const CircleBorder(),
         // materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
         // visualDensity: VisualDensity.compact,

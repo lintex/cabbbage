@@ -8,12 +8,24 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 String currentVersion = '';
 
+/// 拼装用于展示的完整版本号。
+/// 发版构建的 build-name 已是完整版本号（如 0.2.1.061223，末段即 buildNumber 61223），
+/// 此时直接使用，不再追加 buildNumber，避免出现 0.2.1.061223.61223 这样的重复尾号。
+String formatAppVersion(String version, String buildNumber) {
+  final lastPart = version.split('.').last;
+  final buildNum = int.tryParse(buildNumber);
+  if (buildNum != null && int.tryParse(lastPart) == buildNum) {
+    return version;
+  }
+  return buildNumber.isEmpty ? version : '$version.$buildNumber';
+}
+
 // 读取系统版本号
 Future<String> getAppVersion() async {
   await Future.delayed(const Duration(seconds: 2));
   final info = await PackageInfo.fromPlatform();
-  currentVersion = info.version;
-  return '${info.version}.${info.buildNumber}';
+  currentVersion = formatAppVersion(info.version, info.buildNumber);
+  return currentVersion;
 }
 
 class AboutPage extends StatelessWidget {

@@ -1,4 +1,5 @@
 import 'package:cabbbage/models/rank_standard.dart';
+import 'package:cabbbage/pages/about_page.dart';
 import 'package:cabbbage/theme/theme.dart';
 import 'package:cabbbage/tools/pace_math.dart';
 import 'package:flutter/material.dart';
@@ -91,6 +92,18 @@ void main() {
     test('时间格式', () {
       expect(formatRankTime(3661), '1:01:01');
       expect(formatRankTime(61), '01:01');
+    });
+  });
+
+  group('关于页版本号格式', () {
+    test('build-name 已含 buildNumber 时不重复追加', () {
+      expect(formatAppVersion('0.2.1.061222', '61222'), '0.2.1.061222');
+      expect(formatAppVersion('0.2.1.061223', '61223'), '0.2.1.061223');
+    });
+
+    test('build-name 不含 buildNumber 时追加', () {
+      expect(formatAppVersion('0.2.1', '61223'), '0.2.1.61223');
+      expect(formatAppVersion('0.2.1', ''), '0.2.1');
     });
   });
 
