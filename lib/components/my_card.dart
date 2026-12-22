@@ -3,7 +3,6 @@ import 'package:cabbbage/components/my_card_content.dart';
 import 'package:cabbbage/components/my_divider.dart';
 import 'package:cabbbage/models/database.dart';
 import 'package:cabbbage/models/note.dart';
-import 'package:cabbbage/pages/notePage/edit_note_page.dart';
 import 'package:cabbbage/theme/theme.dart';
 import 'package:clipboard/clipboard.dart';
 import 'package:flutter/material.dart';
@@ -167,11 +166,11 @@ class MyCard extends StatelessWidget {
               onSelected: (Object object) {
                 switch (object) {
                   case "setTop":
-                    ndb.setTopNote(note.id);
+                    Get.find<Database>().setTopNote(note.id);
                     Get.snackbar("success", "笔记置顶成功！");
                     break;
                   case "cancelSetTop":
-                    ndb.cancelTopNote(note.id);
+                    Get.find<Database>().cancelTopNote(note.id);
                     Get.snackbar("success", "笔记取消置顶成功！");
                     break;
                   case "share":

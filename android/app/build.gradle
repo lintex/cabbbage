@@ -52,6 +52,7 @@ android {
     }
     signingConfigs {
         release {
+            storeType 'PKCS12'
             keyAlias 'cabbbageKey'
             keyPassword 'syxx202#'
             storeFile file('cabbbage-keystore.jks')
