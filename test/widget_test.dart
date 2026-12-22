@@ -1,30 +1,94 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
-import 'package:flutter/material.dart';
+import 'package:cabbbage/models/rank_standard.dart';
+import 'package:cabbbage/tools/pace_math.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-//import 'package:xiao_note/main.dart';
-
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    //await tester.pumpWidget(const MyApp());
+  group('配速计算 pace_math', () {
+    test('全马 3:30 的配速、时速与显示', () {
+      final info = paceFromTotalSeconds(42.195, 3 * 3600 + 30 * 60);
+      expect(info, isNotNull);
+      expect(info!.paceSecondsPerKm, closeTo(12600 / 42.195, 0.001));
+      expect(info.speedKmh, closeTo(12.06, 0.05));
+      expect(formatPace(info.paceSecondsPerKm), '4:59');
+    });
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    test('配速反推用时', () {
+      final info = paceFromPaceSeconds(21.0975, 300);
+      expect(info, isNotNull);
+      expect(info!.totalSeconds, closeTo(21.0975 * 300, 0.001));
+      expect(formatCumulative(info.totalSeconds.round()), '1:45:29');
+    });
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+    test('非法输入返回 null', () {
+      expect(paceFromTotalSeconds(0, 3600), isNull);
+      expect(paceFromTotalSeconds(42.195, 0), isNull);
+      expect(paceFromPaceSeconds(10, 0), isNull);
+      expect(paceFromSpeedKmh(10, 0), isNull);
+    });
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    test('时钟格式化跨天取模', () {
+      expect(formatClockTime(23 * 3600 + 30 * 60 + 45), '23:30:45');
+      expect(formatClockTime(24 * 3600 + 1 * 60 + 2), '00:01:02');
+    });
+
+    test('配速员分段表：43 行、5km 加粗、终点行', () {
+      final rows = buildPacerSplits(
+        distanceKm: 42.195,
+        finishSeconds: 12600,
+        startSeconds: 7 * 3600 + 30 * 60,
+      );
+      expect(rows.length, 43);
+      expect(rows.last.isFinish, isTrue);
+      expect(rows.last.cumulative, '3:30:00');
+      expect(rows[4].bold, isTrue);
+      expect(rows.first.arrival.startsWith('07:3'), isTrue);
+    });
+  });
+
+  group('田协大众等级 rank_standard', () {
+    test('马拉松男子 34 岁以下精英级', () {
+      final r = evaluateRank(
+          event: '马拉松', gender: '男', age: 30, timeSeconds: 10800);
+      expect(r, isNotNull);
+      expect(r!.grade, '精英级');
+      expect(r.ageLabel, '34岁以下');
+    });
+
+    test('等级边界：一级 / 未达标', () {
+      expect(
+          evaluateRank(
+                  event: '马拉松', gender: '男', age: 42, timeSeconds: 13500)!
+              .grade,
+          '一级');
+      expect(
+          evaluateRank(
+                  event: '马拉松', gender: '男', age: 42, timeSeconds: 15301)!
+              .grade,
+          '未达标');
+    });
+
+    test('半马女子 40-44 岁组', () {
+      final r = evaluateRank(
+          event: '半程马拉松', gender: '女', age: 42, timeSeconds: 6120);
+      expect(r, isNotNull);
+      expect(r!.grade, '精英级');
+      expect(r.ageLabel, '40-44');
+    });
+
+    test('非法年龄或项目返回 null', () {
+      expect(
+          evaluateRank(
+              event: '马拉松', gender: '男', age: 0, timeSeconds: 10000),
+          isNull);
+      expect(
+          evaluateRank(
+              event: 'unknown', gender: '男', age: 30, timeSeconds: 10000),
+          isNull);
+    });
+
+    test('时间格式', () {
+      expect(formatRankTime(3661), '1:01:01');
+      expect(formatRankTime(61), '01:01');
+    });
   });
 }

@@ -13,14 +13,16 @@ class ManagePage extends StatelessWidget {
   Widget build(BuildContext context) {
     // 读取版本号
     GetStorage box = GetStorage();
-    final SettingsController sc = Get.find();
+    final SettingsController sc = Get.isRegistered<SettingsController>()
+        ? Get.find<SettingsController>()
+        : Get.put(SettingsController());
 
     final versionController = TextEditingController();
-    versionController.text = box.read('version') ?? '';
+    versionController.text = (box.read('version') ?? '').toString();
     final buildNameController = TextEditingController();
-    buildNameController.text = box.read('buildName') ?? '';
+    buildNameController.text = (box.read('buildName') ?? '').toString();
     final buildNumberController = TextEditingController();
-    buildNumberController.text = box.read('buildNumber').toString();
+    buildNumberController.text = (box.read('buildNumber') ?? 0).toString();
 
     return Scaffold(
         appBar: const MyAppBar(title: "管理页面"),
@@ -60,13 +62,15 @@ class ManagePage extends StatelessWidget {
                         text: '保存',
                         color: Colors.lightGreen,
                         onPressed: () {
-                          box.write('version', versionController.text);
-                          box.write('buildName', buildNameController.text);
-                          box.write('buildNumber', buildNumberController);
+                          final buildNumber =
+                              int.tryParse(buildNumberController.text.trim()) ?? 0;
+                          box.write('version', versionController.text.trim());
+                          box.write('buildName', buildNameController.text.trim());
+                          box.write('buildNumber', buildNumber);
                           sc.setNewVersion(
-                              versionController.text,
-                              buildNameController.text,
-                              int.parse(buildNumberController.text));
+                              versionController.text.trim(),
+                              buildNameController.text.trim(),
+                              buildNumber);
                           Get.snackbar('Success', "新版本号 写入成功！");
                         }),
                   ),

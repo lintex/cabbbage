@@ -1,82 +1,159 @@
 import 'package:cabbbage/components/empty_listview.dart';
-import 'package:cabbbage/components/my_bottom_sheet.dart';
-import 'package:cabbbage/components/my_float_action_button.dart';
-import 'package:cabbbage/components/my_todo_tile.dart';
-import 'package:cabbbage/models/database.dart';
-
-import 'package:flutter/material.dart';
 import 'package:cabbbage/components/my_app_bar.dart';
+import 'package:cabbbage/components/my_checkbox.dart';
+import 'package:cabbbage/components/my_float_action_button.dart';
+import 'package:cabbbage/components/my_input_field.dart';
+import 'package:cabbbage/models/database.dart';
+import 'package:cabbbage/models/note.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:get/get.dart';
 
+/// 待办：添加 / 编辑 / 勾选完成 / 左滑删除（二次确认）。
 class TodoPage extends StatelessWidget {
   const TodoPage({super.key});
 
+  void _snack(String title, String msg) {
+    Get.snackbar(title, msg,
+        duration: const Duration(seconds: 1),
+        snackPosition: SnackPosition.BOTTOM);
+  }
+
+  Future<void> _showEditor(BuildContext context, {Note? note}) async {
+    final ctl = TextEditingController(text: note?.text ?? '');
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(note == null ? '添加待办' : '编辑待办'),
+        content: MyInputField(
+          controller: ctl,
+          hint: '要完成什么事情？',
+          autofocus: true,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('取消'),
+          ),
+          TextButton(
+            onPressed: () {
+              final text = ctl.text.trim();
+              if (text.isEmpty) {
+                _snack('提示', '待办内容不能为空');
+                return;
+              }
+              final db = Get.find<Database>();
+              if (note == null) {
+                db.addNote(text, cabId: 0);
+              } else {
+                db.updateNote(note.id, text);
+              }
+              Navigator.pop(ctx);
+            },
+            child: Text(note == null ? '添加' : '保存'),
+          ),
+        ],
+      ),
+    );
+    ctl.dispose();
+  }
+
+  Future<void> _confirmDelete(BuildContext context, Note todo) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('删除待办'),
+        content: Text('确定删除「${todo.text}」吗？'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('取消'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('删除'),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) {
+      Get.find<Database>().deleteNote(todo.id);
+      _snack('已删除', '待办已删除');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    TextEditingController controller = TextEditingController();
-    Database db = Get.find();
-
+    final db = Get.find<Database>();
+    final scheme = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: const MyAppBar(title: "待办"),
+      appBar: const MyAppBar(title: '待办'),
       body: EmptyListView(
         items: db.todos,
-        onPressed: () => Get.bottomSheet(MyBottomSheet(
-          title: '添加待办',
-          text: '',
-          controller: controller,
-          onPressed: () {
-            Get.find<Database>().addNote(controller.text, cabId: 0);
-            controller.clear();
-            Get.back();
-            Get.snackbar('success', '待办添加成功！',
-                duration: const Duration(seconds: 1));
-          },
-        )),
+        onPressed: () => _showEditor(context),
         child: GetBuilder<Database>(
-            init: Database(),
-            builder: (db) => ListView.builder(
-                  itemCount: db.todos.length,
-                  itemBuilder: (BuildContext context, int index) {
-                    final currentTodo = db.todos[index];
-                    bool taskCompleted = currentTodo.cabId == 1 ? true : false;
-                    return GestureDetector(
-                      onTap: () =>
-                          db.changeCabId(currentTodo.id, taskCompleted ? 0 : 1),
-                      onDoubleTap: () =>
-                          Get.toNamed('/editNote', arguments: currentTodo),
-                      child: MyTodoTile(
-                        noteId: currentTodo.id,
-                        taskName: currentTodo.text
-                            .replaceAll('\n', ' '), // 多行待办显示成一行,
-                        taskCompleted: taskCompleted,
-                        onChanged: (bool) {
-                          db.changeCabId(currentTodo.id, taskCompleted ? 0 : 1);
-                        },
-                        deleteFunction: (v) {
-                          db.deleteNote(currentTodo.id);
-                          Get.snackbar("success", "${currentTodo.text}删除成功！",
-                              duration: const Duration(seconds: 1));
-                        },
+          builder: (db) {
+            final list = db.todos;
+            return ListView.builder(
+              padding: const EdgeInsets.only(top: 8, bottom: 92),
+              itemCount: list.length,
+              itemBuilder: (BuildContext context, int index) {
+                final todo = list[index];
+                final completed = todo.cabId == 1;
+                return Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 6, 18, 6),
+                  child: Slidable(
+                    key: ValueKey(todo.id),
+                    endActionPane: ActionPane(
+                      motion: const StretchMotion(),
+                      children: [
+                        SlidableAction(
+                          onPressed: (_) => _confirmDelete(context, todo),
+                          icon: Icons.delete_outline_rounded,
+                          backgroundColor: Colors.red.shade400,
+                          foregroundColor: Colors.white,
+                          borderRadius: BorderRadius.circular(14),
+                          label: '删除',
+                        ),
+                      ],
+                    ),
+                    child: Container(
+                      padding: const EdgeInsets.fromLTRB(8, 6, 4, 6),
+                      decoration: BoxDecoration(
+                        color: scheme.primaryContainer,
+                        borderRadius: BorderRadius.circular(14),
                       ),
-                    );
-                  },
-                )),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: MyCheckbox(
+                              taskCompleted: completed,
+                              noteId: todo.id,
+                              text: todo.text,
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: '编辑',
+                            visualDensity: VisualDensity.compact,
+                            icon: Icon(
+                              Icons.edit_outlined,
+                              size: 18,
+                              color: scheme.tertiary,
+                            ),
+                            onPressed: () => _showEditor(context, note: todo),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              },
+            );
+          },
+        ),
       ),
       floatingActionButton: MyFloatActionButton(
-        onPressed: () {
-          Get.bottomSheet(MyBottomSheet(
-            title: '添加待办',
-            text: '',
-            controller: controller,
-            onPressed: () {
-              Get.find<Database>().addNote(controller.text, cabId: 0);
-              controller.clear();
-              Get.back();
-              Get.snackbar('success', '待办添加成功！',
-                  duration: const Duration(seconds: 1));
-            },
-          ));
-        },
+        onPressed: () => _showEditor(context),
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
     );

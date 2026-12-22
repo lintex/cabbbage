@@ -13,23 +13,22 @@ class MyDrawer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // 初始化SettingsController
-    final sc = Get.put(SettingsController());
-    // 读取版本号
-    GetStorage box = GetStorage();
-    sc.userName.value = box.read('userName');
-    sc.version.value = box.read('version');
-    sc.buildName.value = box.read('buildName');
-    sc.buildNumber.value = box.read('buildNumber');
+    final sc = Get.isRegistered<SettingsController>()
+        ? Get.find<SettingsController>()
+        : Get.put(SettingsController());
+    final GetStorage box = GetStorage();
+    sc.userName.value = (box.read('userName') ?? 'Guest').toString();
+    sc.version.value = (box.read('version') ?? '').toString();
+    sc.buildName.value = (box.read('buildName') ?? '').toString();
+    final bn = box.read('buildNumber');
+    sc.buildNumber.value = bn is int ? bn : int.tryParse('$bn') ?? 0;
 
     return Drawer(
       width: 250,
-      //backgroundColor: greyBg,
       shadowColor: Colors.lightGreen[300],
       surfaceTintColor: Colors.lightGreen[300],
       child: Container(
         color: Theme.of(context).colorScheme.background,
-        // 使用Container控制边距
         padding: const EdgeInsets.fromLTRB(10, 60, 10, 10),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -39,16 +38,16 @@ class MyDrawer extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.only(left: 18),
                 child: Obx(() => Text(
-                      sc.userName.value,
-                      style: const TextStyle(fontSize: 25, fontFamily: "方正大标宋"),
+                      sc.userName.value.isEmpty ? 'Guest' : sc.userName.value,
+                      style:
+                          const TextStyle(fontSize: 25, fontFamily: "方正大标宋"),
                     )),
               ),
             ),
-            const SizedBox(
-              height: 10,
-            ),
+            const SizedBox(height: 10),
             Expanded(
-              child: Column(
+              child: ListView(
+                padding: EdgeInsets.zero,
                 children: [
                   ListTile(
                     leading: const MyIcon(
@@ -71,7 +70,7 @@ class MyDrawer extends StatelessWidget {
                       CupertinoIcons.doc_text,
                       color: Colors.green,
                     ),
-                    title: const Text("笔记 "),
+                    title: const Text("笔记"),
                     onTap: () => Get.toNamed('/note'),
                   ),
                   ListTile(
@@ -83,7 +82,22 @@ class MyDrawer extends StatelessWidget {
                     onTap: () => Get.toNamed('/todo'),
                   ),
                   ListTile(
-                    // leading: const Icon(Icons.scatter_plot_outlined),
+                    leading: const MyIcon(
+                      Icons.monitor_heart_outlined,
+                      color: Colors.pinkAccent,
+                    ),
+                    title: const Text("健康记录"),
+                    onTap: () => Get.toNamed('/health'),
+                  ),
+                  ListTile(
+                    leading: const MyIcon(
+                      Icons.run_circle_outlined,
+                      color: Colors.orange,
+                    ),
+                    title: const Text("比赛助手"),
+                    onTap: () => Get.toNamed('/marathon'),
+                  ),
+                  ListTile(
                     leading: const MyIcon(
                       Icons.apps_rounded,
                       color: Colors.indigo,
@@ -108,7 +122,6 @@ class MyDrawer extends StatelessWidget {
                     onTap: () {
                       BetterFeedback.of(context)
                           .show((UserFeedback feedback) async {
-                        // draft an email and send to developer
                         final screenshotFilePath =
                             await Tools.writeImageToStorage(
                                 feedback.screenshot);
@@ -149,9 +162,7 @@ class MyDrawer extends StatelessWidget {
                     )),
               ),
             ),
-            const SizedBox(
-              height: 20,
-            )
+            const SizedBox(height: 20),
           ],
         ),
       ),

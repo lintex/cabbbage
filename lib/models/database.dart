@@ -27,9 +27,17 @@ class Database extends GetxController {
   final List expiredMarathons = [].obs;
   final List noChosenMarathons = [].obs;
   final List currentMarathon = [].obs;
+  // 全部赛事原始列表（不筛选，供升级版比赛助手使用）
+  final List rawMarathons = [].obs;
+
+  Future<void> fetchRawMarathons() async {
+    final list = await isar.marathons.where().sortByTime().findAll();
+    rawMarathons.clear();
+    rawMarathons.addAll(list);
+  }
 
   // 添加比赛
-  Future<void> addMarathon(
+  Future<int> addMarathon(
       String name,
       DateTime time,
       String start,
@@ -48,14 +56,16 @@ class Database extends GetxController {
       ..bibNumber = bibNumber
       ..isChosen = isChosen;
 
-    await isar.writeTxn(() => isar.marathons.put(newMarathon));
+    final id = await isar.writeTxn(() => isar.marathons.put(newMarathon));
     debugPrint("[成功][Marathon]添加比赛数据成功！");
     update();
-    fetchMarathons();
+    await fetchMarathons();
+    return id;
   }
 
   // 读取马拉松比赛数据
   Future<void> fetchMarathons() async {
+    await fetchRawMarathons();
     // 获取未过期且还未出签的全部马拉松赛事
     List<Marathon> fetchMarathons = await isar.marathons
         .filter()
@@ -175,15 +185,20 @@ class Database extends GetxController {
 
   // 读取Note数据
   Future<void> fetchNotes() async {
-    List<Note> fetchNotes = await isar.notes
+    // 笔记（含置顶）按置顶优先、创建时间倒序；图片记录（cabId=8）附在后面
+    List<Note> normalNotes = await isar.notes
         .filter()
         .cabIdGreaterThan(249)
         .sortByCabIdDesc()
         .thenByCreatedTimeDesc()
-        .limit(50)
+        .findAll();
+    List<Note> imageNotes = await isar.notes
+        .filter()
+        .cabIdEqualTo(8)
+        .sortByCreatedTimeDesc()
         .findAll();
     currentNotes.clear();
-    currentNotes.addAll(fetchNotes);
+    currentNotes.addAll([...normalNotes, ...imageNotes].take(50));
     fetchLastNote();
     fetchTodos();
     fetchAllNotes();
@@ -249,13 +264,13 @@ class Database extends GetxController {
 
   // 置顶note
   Future<void> setTopNote(int id) async {
-    changeCabId(id, 255);
+    await changeCabId(id, 255);
     debugPrint("[成功][Note]置顶成功！");
   }
 
   // 取消置顶note
   Future<void> cancelTopNote(int id) async {
-    changeCabId(id, 250);
+    await changeCabId(id, 250);
     debugPrint("[成功][Note]取消置顶成功！");
   }
 

@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:cabbbage/components/my_input_field.dart';
 import 'package:cabbbage/models/database.dart';
 import 'package:cabbbage/models/note.dart';
 import 'package:clipboard/clipboard.dart';
@@ -5,281 +8,318 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import 'my_tools_bar.dart';
-
-// 初始化Controller读取输入框
-final noteTextController = TextEditingController();
-// 初始化NoteDatabase
-final Database ndb = Get.find();
-
-class EditNotePage extends StatelessWidget {
+/// 编辑笔记：局部 controller + 600ms 防抖自动保存 + 菜单（置顶/复制/保存/删除/转换类型）。
+class EditNotePage extends StatefulWidget {
   const EditNotePage({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    Note note = Get.arguments;
-    noteTextController.text = note.text;
-    var roundBorder = OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
-        borderSide: const BorderSide(style: BorderStyle.none));
-    return Scaffold(
-        appBar: AppBar(
-          title: const Text(
-            "修改笔记",
-            style: TextStyle(fontSize: 18),
+  State<EditNotePage> createState() => _EditNotePageState();
+}
+
+class _EditNotePageState extends State<EditNotePage> {
+  final Database ndb = Get.find<Database>();
+  late final Note _note;
+  late final TextEditingController _controller;
+  Timer? _debounce;
+  String _savedText = '';
+  int _cabId = 250;
+
+  @override
+  void initState() {
+    super.initState();
+    _note = Get.arguments as Note;
+    _cabId = _note.cabId;
+    _controller = TextEditingController(text: _note.text);
+    _savedText = _note.text;
+    _controller.addListener(_onChanged);
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _controller.removeListener(_onChanged);
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _onChanged() {
+    if (_controller.text == _savedText) return;
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 300), _flush);
+  }
+
+  Future<void> _flush() async {
+    _debounce?.cancel();
+    final text = _controller.text;
+    if (text == _savedText) return;
+    _savedText = text;
+    await ndb.updateNote(_note.id, text);
+  }
+
+  void _snack(String msg) {
+    Get.snackbar('成功', msg,
+        duration: const Duration(seconds: 1),
+        snackPosition: SnackPosition.BOTTOM);
+  }
+
+  void _wrapSelection(String left, String right) {
+    final text = _controller.text;
+    final sel = _controller.selection;
+    var start = sel.start < 0 ? text.length : sel.start;
+    var end = sel.end < 0 ? text.length : sel.end;
+    if (start > end) {
+      final t = start;
+      start = end;
+      end = t;
+    }
+    final selected = text.substring(start, end);
+    final newText = text.replaceRange(start, end, '$left$selected$right');
+    _controller.value = TextEditingValue(
+      text: newText,
+      selection: TextSelection.collapsed(
+          offset: start + left.length + selected.length),
+    );
+  }
+
+  Future<void> _pasteAtCursor() async {
+    final value = await FlutterClipboard.paste();
+    if (value.isEmpty) return;
+    final text = _controller.text;
+    final sel = _controller.selection;
+    final start = sel.start < 0 ? text.length : sel.start;
+    final end = sel.end < 0 ? text.length : sel.end;
+    final newText = text.replaceRange(start, end, value);
+    _controller.value = TextEditingValue(
+      text: newText,
+      selection: TextSelection.collapsed(offset: start + value.length),
+    );
+  }
+
+  Future<void> _convert(int newCabId, String message) async {
+    await _flush();
+    await ndb.changeCabId(_note.id, newCabId);
+    _snack(message);
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  Future<void> _toggleTop() async {
+    await _flush();
+    if (_cabId == 255) {
+      await ndb.cancelTopNote(_note.id);
+      if (mounted) setState(() => _cabId = 250);
+      _snack('已取消置顶');
+    } else {
+      await ndb.setTopNote(_note.id);
+      if (mounted) setState(() => _cabId = 255);
+      _snack('笔记置顶成功！');
+    }
+  }
+
+  Future<void> _copyContent() async {
+    await FlutterClipboard.copy(_controller.text);
+    _snack('笔记内容已复制到剪贴板！');
+  }
+
+  Future<void> _saveAndBack() async {
+    await _flush();
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  Future<void> _confirmDelete() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('删除笔记'),
+        content: const Text('删除后无法恢复，确定删除吗？'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('取消'),
           ),
-          centerTitle: true,
-          leading: IconButton(
-              onPressed: () => Get.back(),
-              icon: const Icon(
-                Icons.arrow_back_ios_new_rounded,
-                size: 25,
-              )),
-          actions: [
-            PopupMenuButton(
-              icon: const Icon(
-                CupertinoIcons.arrow_2_squarepath,
-                size: 25,
-              ),
-              itemBuilder: (BuildContext context) {
-                return [
-                  // 判断是note还是todo 使用...排列运算符插入列表
-                  // if () ...[
-                  // ] else ...[
-                  // ]
-                  PopupMenuItem(
-                    enabled: note.cabId < 250 ? true : false,
-                    value: "toNote",
-                    child: const Row(
-                      children: [
-                        Icon(
-                          CupertinoIcons.doc,
-                          size: 18,
-                        ),
-                        SizedBox(
-                          width: 5,
-                        ),
-                        Text("转成笔记"),
-                      ],
-                    ),
-                  ),
-                  PopupMenuItem(
-                    enabled: note.cabId == 0 || note.cabId == 1 ? false : true,
-                    value: "toTodo",
-                    child: const Row(
-                      children: [
-                        Icon(
-                          Icons.check_box_outlined,
-                          size: 18,
-                        ),
-                        SizedBox(
-                          width: 5,
-                        ),
-                        Text('转成待办'),
-                      ],
-                    ),
-                  ),
-                  PopupMenuItem(
-                    enabled: note.cabId == 10 ? false : true,
-                    value: "toDraft",
-                    child: const Row(
-                      children: [
-                        Icon(
-                          CupertinoIcons.scribble,
-                          size: 18,
-                        ),
-                        SizedBox(
-                          width: 5,
-                        ),
-                        Text("转成草稿"),
-                      ],
-                    ),
-                  ),
-                ];
-              },
-              onSelected: (Object object) {
-                switch (object) {
-                  case 'toTodo':
-                    ndb.changeCabId(note.id, 0);
-                    Get.snackbar("success", "已经转成待办！");
-                    break;
-                  case 'toNote':
-                    ndb.changeCabId(note.id, 250);
-                    Get.snackbar("success", "已经转成笔记！");
-                    break;
-                  case 'toDraft':
-                    ndb.changeCabId(note.id, 10);
-                    Get.snackbar("success", "已经转成笔记！");
-                    break;
-                }
-              },
-              color: Theme.of(context).colorScheme.primary,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-                side: BorderSide.none,
-              ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('删除'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    _debounce?.cancel();
+    await ndb.deleteNote(_note.id);
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('修改笔记', style: TextStyle(fontSize: 18)),
+        centerTitle: true,
+        leading: IconButton(
+          onPressed: _saveAndBack,
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 25),
+        ),
+        actions: [
+          PopupMenuButton<String>(
+            icon: const Icon(CupertinoIcons.arrow_2_squarepath, size: 24),
+            color: scheme.primary,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
             ),
-            Padding(
-              padding: const EdgeInsets.only(right: 10),
-              child: PopupMenuButton(
-                icon: const Icon(
-                  Icons.more_vert,
-                  size: 25,
+            itemBuilder: (BuildContext context) {
+              return [
+                PopupMenuItem(
+                  enabled: _cabId != 250 && _cabId != 255,
+                  value: 'toNote',
+                  child: const Row(
+                    children: [
+                      Icon(CupertinoIcons.doc, size: 18),
+                      SizedBox(width: 5),
+                      Text('转成笔记'),
+                    ],
+                  ),
                 ),
-                itemBuilder: (BuildContext context) {
-                  return [
-                    const PopupMenuItem(
-                      value: "top",
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.publish_rounded,
-                            size: 18,
-                          ),
-                          SizedBox(
-                            width: 5,
-                          ),
-                          Text("置顶"),
-                        ],
-                      ),
-                    ),
-                    const PopupMenuItem(
-                      value: "share",
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.share_rounded,
-                            size: 18,
-                          ),
-                          SizedBox(
-                            width: 5,
-                          ),
-                          Text("分享"),
-                        ],
-                      ),
-                    ),
-                    const PopupMenuItem(
-                      value: "copy",
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.copy_rounded,
-                            size: 18,
-                          ),
-                          SizedBox(
-                            width: 5,
-                          ),
-                          Text("复制内容"),
-                        ],
-                      ),
-                    ),
-                    const PopupMenuItem(
-                      value: "save",
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.save_rounded,
-                            size: 18,
-                          ),
-                          SizedBox(
-                            width: 5,
-                          ),
-                          Text("保存"),
-                        ],
-                      ),
-                    ),
-                    const PopupMenuItem(
-                      value: "delete",
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.delete_rounded,
-                            size: 18,
-                          ),
-                          SizedBox(
-                            width: 5,
-                          ),
-                          Text("删除"),
-                        ],
-                      ),
-                    ),
-                  ];
-                },
-                onSelected: (Object object) {
-                  switch (object) {
-                    case 'top':
-                      ndb.setTopNote(note.id);
-                      Get.snackbar("success", "笔记置顶成功！");
-                      break;
-                    case 'copy':
-                      FlutterClipboard.copy(noteTextController.text)
-                          .then((value) => debugPrint('copied'));
-                      Get.snackbar("success", "笔记内容复制成功！");
-                      break;
-                    case 'save':
-                      ndb.updateNote(note.id, noteTextController.text);
-                      noteTextController.clear();
-                      Navigator.pop(context);
-                      break;
-                    case 'delete':
-                      ndb.deleteNote(note.id);
-                      noteTextController.clear();
-                      Navigator.pop(context);
-                      break;
-                  }
-                },
-                color: Theme.of(context).colorScheme.primary,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  side: BorderSide.none,
+                PopupMenuItem(
+                  enabled: _cabId != 0 && _cabId != 1,
+                  value: 'toTodo',
+                  child: const Row(
+                    children: [
+                      Icon(Icons.check_box_outlined, size: 18),
+                      SizedBox(width: 5),
+                      Text('转成待办'),
+                    ],
+                  ),
                 ),
-              ),
-            )
+                PopupMenuItem(
+                  enabled: _cabId != 10,
+                  value: 'toDraft',
+                  child: const Row(
+                    children: [
+                      Icon(CupertinoIcons.scribble, size: 18),
+                      SizedBox(width: 5),
+                      Text('转成草稿'),
+                    ],
+                  ),
+                ),
+              ];
+            },
+            onSelected: (value) {
+              if (value == 'toTodo') {
+                _convert(0, '已经转成待办！');
+              } else if (value == 'toNote') {
+                _convert(250, '已经转成笔记！');
+              } else if (value == 'toDraft') {
+                _convert(10, '已经转成草稿！');
+              }
+            },
+          ),
+          PopupMenuButton<String>(
+            icon: const Icon(Icons.more_vert, size: 25),
+            color: scheme.primary,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+            itemBuilder: (BuildContext context) {
+              return [
+                PopupMenuItem(
+                  value: 'top',
+                  child: Row(
+                    children: [
+                      Icon(
+                          _cabId == 255
+                              ? Icons.get_app_rounded
+                              : Icons.publish_rounded,
+                          size: 18),
+                      const SizedBox(width: 5),
+                      Text(_cabId == 255 ? '取消置顶' : '置顶'),
+                    ],
+                  ),
+                ),
+                const PopupMenuItem(
+                  value: 'copy',
+                  child: Row(
+                    children: [
+                      Icon(Icons.copy_rounded, size: 18),
+                      SizedBox(width: 5),
+                      Text('复制内容'),
+                    ],
+                  ),
+                ),
+                const PopupMenuItem(
+                  value: 'save',
+                  child: Row(
+                    children: [
+                      Icon(Icons.save_rounded, size: 18),
+                      SizedBox(width: 5),
+                      Text('保存'),
+                    ],
+                  ),
+                ),
+                const PopupMenuItem(
+                  value: 'delete',
+                  child: Row(
+                    children: [
+                      Icon(Icons.delete_rounded, size: 18),
+                      SizedBox(width: 5),
+                      Text('删除'),
+                    ],
+                  ),
+                ),
+              ];
+            },
+            onSelected: (value) {
+              if (value == 'top') {
+                _toggleTop();
+              } else if (value == 'copy') {
+                _copyContent();
+              } else if (value == 'save') {
+                _saveAndBack();
+              } else if (value == 'delete') {
+                _confirmDelete();
+              }
+            },
+          ),
+        ],
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(15, 10, 15, 20),
+        child: Column(
+          children: [
+            MyInputField(
+              controller: _controller,
+              hint: '现在的想法是...',
+              maxLines: 12,
+              autofocus: true,
+            ),
+            const SizedBox(height: 2),
+            Row(
+              children: [
+                IconButton(
+                  tooltip: '加粗',
+                  onPressed: () => _wrapSelection('**', '**'),
+                  icon: const Icon(Icons.format_bold),
+                ),
+                IconButton(
+                  tooltip: '行内代码',
+                  onPressed: () => _wrapSelection('`', '`'),
+                  icon: const Icon(Icons.code),
+                ),
+                IconButton(
+                  tooltip: '引用',
+                  onPressed: () => _wrapSelection('> ', ''),
+                  icon: const Icon(Icons.format_quote_rounded),
+                ),
+                IconButton(
+                  tooltip: '粘贴',
+                  onPressed: _pasteAtCursor,
+                  icon: const Icon(Icons.paste_rounded),
+                ),
+              ],
+            ),
           ],
         ),
-        body: Padding(
-          padding: const EdgeInsets.fromLTRB(15, 10, 15, 10),
-          child: Column(
-            children: [
-              TextField(
-                controller: noteTextController,
-                autofocus: true,
-                minLines: 5,
-                maxLines: 20,
-                onChanged: (v) {
-                  // 输入改变时将内容存入数据库
-                  ndb.updateNote(note.id, v);
-                },
-                cursorColor: Colors.green,
-                decoration: InputDecoration(
-                  isCollapsed: true, //根据文字大小调整输入框高度
-                  contentPadding: const EdgeInsets.fromLTRB(10, 15, 10, 15),
-                  // * border 和 enabledBorder都配置才能实现圆角无边框
-                  border: roundBorder,
-                  enabledBorder: roundBorder,
-                  filled: true, // * 只有filled为true时，下面的fillColor才有效
-                  fillColor: Theme.of(context).colorScheme.primary,
-                  focusedBorder: OutlineInputBorder(
-                    borderSide:
-                        BorderSide(color: Colors.green.shade200, width: 2),
-                    borderRadius: const BorderRadius.all(Radius.circular(8)),
-                  ),
-                  // hitText 和 labelText 同时存在有些问题
-                  hintText: "现在的想法是...",
-                  hintStyle: TextStyle(
-                      color: Theme.of(context).colorScheme.inversePrimary),
-                  // labelText: labelText,
-                  // labelStyle:
-                  //     TextStyle(color: Theme.of(context).colorScheme.inversePrimary),
-                ),
-              ),
-              // 文本输入框下部工具栏按钮
-              MyToolsBar(
-                controller: noteTextController,
-                noteId: note.id,
-              ),
-            ],
-          ),
-        ));
+      ),
+    );
   }
 }

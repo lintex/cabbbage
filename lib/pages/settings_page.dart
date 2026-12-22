@@ -1,237 +1,245 @@
-import 'package:cabbbage/components/medium_sliver_appbar.dart';
-import 'package:cabbbage/components/my_bottom_sheet.dart';
+import 'package:cabbbage/components/my_app_bar.dart';
+import 'package:cabbbage/components/my_input_field.dart';
 import 'package:cabbbage/components/my_settings_tile.dart';
 import 'package:cabbbage/components/my_trailing.dart';
+import 'package:cabbbage/controllers/font_scale_controller.dart';
 import 'package:cabbbage/controllers/settings_controller.dart';
-import 'package:cabbbage/theme/theme.dart';
-import 'package:clipboard/clipboard.dart';
-import 'package:flutter/cupertino.dart';
-
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 
-// class SwitchController extends GetxController {
-//   RxBool isFirstRun = true.obs;
-//   void isFirstRunToggle() => isFirstRun.value = !isFirstRun.value;
-// }
-
-class SettingPage extends StatelessWidget {
+/// 设置页：昵称、UUID、深色模式（自动跟随系统 / 手动）、字体三档、系统管理、关于。
+class SettingPage extends StatefulWidget {
   const SettingPage({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    // 获取 userName
-    final SettingsController sc = Get.find();
-    // 读取UUID
-    GetStorage box = GetStorage();
-    String uuid = box.read('uuid');
-    bool isFirstRun = box.read('isFirstRun');
-    var autoDarkMode = true.obs;
-    autoDarkMode.value = box.read('autoDarkMode');
-    bool isDarkMode = box.read('isDarkMode');
-    // 控制子空间显示隐藏
-    var isShow = true.obs;
-    isShow.value = autoDarkMode.value;
-    // SwitchController sxc = Get.put(SwitchController());
+  State<SettingPage> createState() => _SettingPageState();
+}
 
-    TextEditingController controller = TextEditingController();
+class _SettingPageState extends State<SettingPage> {
+  final GetStorage box = GetStorage();
+
+  String _userName = 'Guest';
+  String _uuid = '';
+  bool _autoDarkMode = true;
+  bool _isDarkMode = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _userName = (box.read('userName') ?? 'Guest').toString();
+    _uuid = (box.read('uuid') ?? '').toString();
+    _autoDarkMode = box.read('autoDarkMode') ?? true;
+    _isDarkMode = box.read('isDarkMode') ?? false;
+  }
+
+  void _applyThemeMode() {
+    final mode = _autoDarkMode
+        ? ThemeMode.system
+        : (_isDarkMode ? ThemeMode.dark : ThemeMode.light);
+    Get.changeThemeMode(mode);
+  }
+
+  Future<void> _editNickname() async {
+    final ctl = TextEditingController(text: _userName);
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('设置昵称'),
+        content: MyInputField(
+          controller: ctl,
+          hint: '输入你想用的昵称',
+          autofocus: true,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('取消'),
+          ),
+          TextButton(
+            onPressed: () {
+              final value = ctl.text.trim();
+              if (value.isEmpty) return;
+              box.write('userName', value);
+              if (Get.isRegistered<SettingsController>()) {
+                Get.find<SettingsController>().setUserName(value);
+              }
+              setState(() => _userName = value);
+              Navigator.pop(ctx);
+              Get.snackbar('已保存', '昵称已设置为：$value',
+                  duration: const Duration(seconds: 1),
+                  snackPosition: SnackPosition.BOTTOM);
+            },
+            child: const Text('确定'),
+          ),
+        ],
+      ),
+    );
+    ctl.dispose();
+  }
+
+  Future<void> _copyUuid() async {
+    if (_uuid.isEmpty) {
+      Get.snackbar('提示', '暂无 UUID',
+          duration: const Duration(seconds: 1),
+          snackPosition: SnackPosition.BOTTOM);
+      return;
+    }
+    await Clipboard.setData(ClipboardData(text: _uuid));
+    Get.snackbar('已复制', 'UUID 已复制到剪贴板',
+        duration: const Duration(seconds: 1),
+        snackPosition: SnackPosition.BOTTOM);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final accent = Theme.of(context).focusColor;
+    final fontCtrl = Get.find<FontScaleController>();
+    final shortUuid = _uuid.isEmpty
+        ? '未知'
+        : '${_uuid.substring(0, _uuid.length < 8 ? _uuid.length : 8)}...';
 
     return Scaffold(
-      body: CustomScrollView(slivers: [
-        // 显示自定义的SliverAppBar
-        // const SliverAppBar.medium(
-        //   title: Padding(
-        //     padding: EdgeInsets.only(left: 10),
-        //     child: Text("设置"),
-        //   ),
-        // ),
-        _buildSliverBar(),
-        _buildTitleText(),
-        _buildSliverSearch(context),
-        SliverList(
-          delegate: SliverChildListDelegate([
-            Obx(() => MySettingsTile(
-                  title: '昵称',
-                  trailing: MyTrailing(text: sc.userName.value),
-                  onPressed: () {
-                    Get.bottomSheet(MyBottomSheet(
-                      title: '设置昵称',
-                      text: sc.userName.value,
-                      controller: controller,
-                      onPressed: () {
-                        GetStorage box = GetStorage();
-                        box.write('userName', controller.text);
-                        sc.setUserName(controller.text);
-                        debugPrint(sc.userName.value);
-                        Get.back();
-                        Get.snackbar("success", "昵称已设置为：${controller.text}");
-                      },
-                    ));
-                  },
-                )),
-            MySettingsTile(
-              title: 'UUID',
-              subtitle: '系统自动生成',
-              trailing: MyTrailing(text: '${uuid.substring(0, 8)}...'),
-              onPressed: () {
-                FlutterClipboard.copy(uuid)
-                    .then((value) => debugPrint('uuid is copied'));
-                Get.snackbar("success", "uuid已复制到剪贴板！");
+      appBar: const MyAppBar(title: '设置'),
+      body: ListView(
+        padding: const EdgeInsets.only(top: 8, bottom: 40),
+        children: [
+          MySettingsTile(
+            title: '昵称',
+            trailing: MyTrailing(text: _userName),
+            onPressed: _editNickname,
+          ),
+          MySettingsTile(
+            title: 'UUID',
+            subtitle: '系统自动生成，点击复制',
+            trailing: MyTrailing(text: shortUuid),
+            onPressed: _copyUuid,
+          ),
+          MySettingsTile(
+            title: '自动切换黑夜模式',
+            subtitle: '跟随系统深浅色自动切换',
+            trailing: Switch(
+              value: _autoDarkMode,
+              activeColor: Colors.lightGreen,
+              onChanged: (v) {
+                setState(() => _autoDarkMode = v);
+                box.write('autoDarkMode', v);
+                _applyThemeMode();
               },
             ),
+            onPressed: () {
+              setState(() => _autoDarkMode = !_autoDarkMode);
+              box.write('autoDarkMode', _autoDarkMode);
+              _applyThemeMode();
+            },
+          ),
+          if (!_autoDarkMode)
             MySettingsTile(
-              title: '第一次登录',
-              subtitle: '会重置部分系统设置',
-              trailing: ValueBuilder<bool?>(
-                initialValue: isFirstRun,
-                builder: (value, update) => Switch.adaptive(
-                  value: value!,
-                  onChanged: (flag) => update(flag),
-                  activeColor: Colors.green,
-                ),
-                onUpdate: (value) {
-                  box.write('isFirstRun', !isFirstRun);
-                  debugPrint('autoDarkMode:${!isFirstRun}');
+              title: '黑夜模式',
+              subtitle: '手动切换深色 / 浅色',
+              trailing: Switch(
+                value: _isDarkMode,
+                activeColor: Colors.lightGreen,
+                onChanged: (v) {
+                  setState(() => _isDarkMode = v);
+                  box.write('isDarkMode', v);
+                  _applyThemeMode();
                 },
-                // onDispose: () => print("Widget unmounted"),
               ),
-              onPressed: () {},
+              onPressed: () {
+                setState(() => _isDarkMode = !_isDarkMode);
+                box.write('isDarkMode', _isDarkMode);
+                _applyThemeMode();
+              },
             ),
-            MySettingsTile(
-              title: '自动切换黑夜模式',
-              subtitle: '更随系统自动切换模式',
-              trailing: ValueBuilder<bool?>(
-                initialValue: autoDarkMode.value,
-                builder: (value, update) => Switch(
-                  value: value!,
-                  onChanged: (flag) => update(flag),
-                  activeColor: Colors.green,
+          const SizedBox(height: 4),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(30, 14, 30, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('字体大小', style: TextStyle(fontSize: 18)),
+                const SizedBox(height: 2),
+                Text(
+                  '调整全应用文字缩放，立即生效并自动记忆',
+                  style: TextStyle(fontSize: 13, color: scheme.tertiary),
                 ),
-                onUpdate: (value) {
-                  isShow.value = !autoDarkMode.value;
-                  if (autoDarkMode.value == false) {
-                    Future.delayed(const Duration(milliseconds: 300))
-                        .then((val) {
-                      debugPrint('延时300毫秒');
-                      autoDarkMode.value = !autoDarkMode.value;
-                    });
-                  } else {
-                    autoDarkMode.value = !autoDarkMode.value;
-                  }
-
-                  box.write('autoDarkMode', autoDarkMode.value);
-                  debugPrint('autoDarkMode:${autoDarkMode.value}');
-                },
-                // onDispose: () => print("Widget unmounted"),
-              ),
-              onPressed: () {},
-            ),
-            Obx(() => Offstage(
-                  offstage: autoDarkMode.value,
-                  child: AnimatedOpacity(
-                    opacity: isShow.value ? 0.0 : 1.0,
-                    duration: const Duration(milliseconds: 300),
-                    child: MySettingsTile(
-                      title: '黑夜模式',
-                      subtitle: '手动切换黑夜和白天模式',
-                      trailing: ValueBuilder<bool?>(
-                        initialValue: isDarkMode,
-                        builder: (value, update) => Switch(
-                          value: value!,
-                          onChanged: (flag) => update(flag),
-                          activeColor: Colors.lightGreen,
+                const SizedBox(height: 10),
+                Obx(() {
+                  const keys = ['small', 'medium', 'large'];
+                  const labels = {'small': '小', 'medium': '中', 'large': '大'};
+                  const scales = {
+                    'small': '0.88×',
+                    'medium': '1.00×',
+                    'large': '1.16×'
+                  };
+                  return Row(
+                    children: keys.map((key) {
+                      final selected = fontCtrl.level.value == key;
+                      return Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          child: GestureDetector(
+                            onTap: () => fontCtrl.setLevel(key),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(vertical: 10),
+                              decoration: BoxDecoration(
+                                color: selected
+                                    ? accent
+                                    : scheme.primary,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Column(
+                                children: [
+                                  Text(
+                                    labels[key]!,
+                                    style: TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.bold,
+                                      color: selected
+                                          ? Colors.white
+                                          : scheme.inversePrimary,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    scales[key]!,
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      color: selected
+                                          ? Colors.white70
+                                          : scheme.tertiary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
                         ),
-                        onUpdate: (value) {
-                          isDarkMode = !isDarkMode;
-                          box.write('isDarkMode', isDarkMode);
-                          debugPrint('isDarkMode:$isDarkMode');
-                          isDarkMode
-                              ? Get.changeTheme(darkMode)
-                              : Get.changeTheme(lightMode);
-                        },
-                        // onDispose: () => print("Widget unmounted"),
-                      ),
-                      onPressed: () {},
-                    ),
-                  ),
-                )),
-            MySettingsTile(
-              title: '系统管理',
-              subtitle: '系统参数设置',
-              onPressed: () => Get.toNamed('/manage'),
+                      );
+                    }).toList(),
+                  );
+                }),
+              ],
             ),
-            Container(
-              height: 500,
-            ),
-          ]),
-        ),
-      ]),
+          ),
+          const SizedBox(height: 14),
+          MySettingsTile(
+            title: '系统管理',
+            subtitle: '本地版本号等参数',
+            trailing: const MyTrailing(),
+            onPressed: () => Get.toNamed('/manage'),
+          ),
+          MySettingsTile(
+            title: '关于开笔记',
+            subtitle: '版本信息、检查更新',
+            trailing: const MyTrailing(),
+            onPressed: () => Get.toNamed('/about'),
+          ),
+        ],
+      ),
     );
   }
-}
-
-Widget _buildSliverBar() {
-  const Icon icon = Icon(CupertinoIcons.settings, color: Colors.blue);
-  const TextStyle style = TextStyle(
-    fontSize: 16,
-  );
-  const Text text = Text('Settings', style: style);
-  Widget action = IconButton(onPressed: () {}, icon: icon);
-  return SliverLayoutBuilder(builder: (_, scs) {
-    double factor = (scs.scrollOffset / kToolbarHeight).clamp(0, 1);
-    factor = factor < 0.2 ? 0 : factor;
-    AppBar header = AppBar(
-      backgroundColor: Colors.white,
-      surfaceTintColor: Colors.transparent,
-      actions: [action],
-      centerTitle: true,
-      title: Opacity(opacity: factor, child: text),
-    );
-    return PinnedHeaderSliver(child: header);
-  });
-}
-
-Widget _buildTitleText() {
-  const TextStyle style =
-      TextStyle(fontSize: 23, fontWeight: FontWeight.normal);
-  const Text text = Text('Settings', style: style);
-  return const SliverToBoxAdapter(
-    child: Padding(
-      padding: EdgeInsets.fromLTRB(20, 10, 15, 5),
-      child: text,
-    ),
-  );
-}
-
-Widget _buildSliverSearch(BuildContext context) {
-  BoxDecoration decoration = BoxDecoration(
-      color: Colors.white, borderRadius: BorderRadius.circular(8));
-  Widget prefix = const Padding(
-      padding: EdgeInsets.only(left: 8.0),
-      child: Icon(CupertinoIcons.search, size: 20, color: Color(0xff808082)));
-  return PinnedHeaderSliver(
-      child: ColoredBox(
-    color:
-        const Color.fromARGB(255, 244, 245, 247), //搜索外框背景色，不能设置成透明，不然会看到底部文字滚动
-    child: Column(
-      children: [
-        Padding(
-          padding:
-              const EdgeInsets.only(top: 8, bottom: 8, right: 15, left: 15),
-          child: CupertinoTextField(
-            readOnly: true,
-            placeholder: '搜索',
-            onTap: () {},
-            decoration: decoration,
-            prefix: prefix,
-            style: const TextStyle(fontSize: 14),
-            placeholderStyle: const TextStyle(color: Color(0xff808082)),
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-          ),
-        ),
-        //const Divider(),
-      ],
-    ),
-  ));
 }

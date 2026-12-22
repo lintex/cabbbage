@@ -3,7 +3,7 @@ import 'package:cabbbage/pages/marathonPage/marathon_func.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:cabbbage/models/marathon.dart';
-import 'package:cabbbage/tools/Tools.dart';
+import 'package:cabbbage/tools/tools.dart';
 import 'dart:async';
 
 class MarathonDetailPage extends StatefulWidget {

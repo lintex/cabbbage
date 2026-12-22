@@ -56,6 +56,44 @@ class Tools {
     return const Uuid().v1();
   }
 
+  //* 两位补零
+  static String pad2(int n) => n < 10 ? '0$n' : '$n';
+
+  //* 生成日期字符串 "yyyy-MM-dd"（offsetDays 可为负，表示往前推）
+  static String dateStr([int offsetDays = 0]) {
+    final now = DateTime.now();
+    final d = DateTime(now.year, now.month, now.day)
+        .add(Duration(days: offsetDays));
+    return '${d.year}-${pad2(d.month)}-${pad2(d.day)}';
+  }
+
+  //* 把 "yyyy-MM-dd" 显示成 "MM-dd"（用于列表）
+  static String fmtMD(String date) {
+    if (date.length >= 10) return date.substring(5);
+    return date;
+  }
+
+  //* 生成简短唯一 id（用于本地 JSON 存储的清单/语录等）
+  static int _idSeq = 0;
+  static String newId() {
+    _idSeq++;
+    return '${DateTime.now().microsecondsSinceEpoch}_$_idSeq';
+  }
+
+  //* 把用户选中的图片复制到应用文档目录，返回持久化路径（避免相册缓存失效）
+  static Future<String> savePickedImageToAppDir(String sourcePath) async {
+    final dir = await getApplicationDocumentsDirectory();
+    final folder = Directory('${dir.path}/note_images');
+    if (!await folder.exists()) {
+      await folder.create(recursive: true);
+    }
+    final dot = sourcePath.lastIndexOf('.');
+    final ext = dot >= 0 ? sourcePath.substring(dot) : '.jpg';
+    final target = '${folder.path}/${newId()}$ext';
+    await File(sourcePath).copy(target);
+    return target;
+  }
+
   //* 图片保存到临时目录
   static Future<String> writeImageToStorage(
       Uint8List feedbackScreenshot) async {

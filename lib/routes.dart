@@ -16,8 +16,13 @@ import 'pages/about_page.dart';
 import 'pages/dashboard_page.dart';
 import 'pages/grid_page.dart';
 import 'pages/manage_page.dart';
-import 'pages/marathon_page2.dart';
 import 'pages/note_page.dart';
+import 'pages/race_assistant_page.dart';
+import 'pages/raceEditPage/race_edit_page.dart';
+import 'pages/health_page.dart';
+import 'pages/rank_page.dart';
+import 'pages/checklist_page.dart';
+import 'pages/quotes_page.dart';
 import 'pages/pace_calculate_page.dart';
 import 'pages/ruler_page.dart';
 import 'pages/settings_page.dart';
@@ -66,7 +71,32 @@ class Routes {
     ),
     GetPage(
       name: '/marathon',
-      page: () => const MarathonPage2(),
+      page: () => const RaceAssistantPage(),
+      binding: ControllerBind(),
+    ),
+    GetPage(
+      name: '/raceEdit',
+      page: () => const RaceEditPage(),
+      binding: ControllerBind(),
+    ),
+    GetPage(
+      name: '/health',
+      page: () => const HealthPage(),
+      binding: ControllerBind(),
+    ),
+    GetPage(
+      name: '/rank',
+      page: () => const RankPage(),
+      binding: ControllerBind(),
+    ),
+    GetPage(
+      name: '/checklist',
+      page: () => const CheckListPage(),
+      binding: ControllerBind(),
+    ),
+    GetPage(
+      name: '/quotes',
+      page: () => const QuotesPage(),
       binding: ControllerBind(),
     ),
     GetPage(

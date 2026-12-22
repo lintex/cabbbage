@@ -1,321 +1,409 @@
-import 'package:cabbbage/components/my_barchart.dart';
-import 'package:cabbbage/components/my_bottom_sheet.dart';
 import 'package:cabbbage/components/my_card_content.dart';
 import 'package:cabbbage/components/my_circle_tool_button.dart';
-import 'package:cabbbage/components/my_circularPercentIndicator.dart';
+import 'package:cabbbage/components/my_dashboard_tile.dart';
+import 'package:cabbbage/components/my_drawer.dart';
 import 'package:cabbbage/components/my_footer.dart';
-import 'package:cabbbage/pages/dashboardPage/my_dashboard_marathon_tile.dart';
+import 'package:cabbbage/components/my_input_field.dart';
+import 'package:cabbbage/controllers/health_controller.dart';
+import 'package:cabbbage/models/database.dart';
+import 'package:cabbbage/models/health_models.dart';
+import 'package:cabbbage/tools/tools.dart';
 import 'package:clipboard/clipboard.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:cabbbage/components/my_dashboard_tile.dart';
-import 'package:cabbbage/components/my_drawer.dart';
-import 'package:cabbbage/models/database.dart';
-import 'package:cabbbage/tools/tools.dart';
 import 'package:image_picker/image_picker.dart';
 
-class DashboardPage extends StatelessWidget {
+class DashboardPage extends StatefulWidget {
   const DashboardPage({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    //
-    final ColorScheme colorScheme = Theme.of(context).colorScheme;
+  State<DashboardPage> createState() => _DashboardPageState();
+}
 
-    Database db = Get.put(Database());
-    // 获取马拉松数据，显示还未过期三条记录
+class _DashboardPageState extends State<DashboardPage> {
+  late final Database db;
+
+  @override
+  void initState() {
+    super.initState();
+    db = Get.isRegistered<Database>()
+        ? Get.find<Database>()
+        : Get.put(Database());
     db.fetchMarathons();
-    TextEditingController controller = TextEditingController();
-    // 读取最后一条note，读取数据存储在db.lastNote，已经是obs
-    db.fetchLastNote();
-    db.fetchLastTodos();
-    // 每日积分柱状图
-    List myBarData = [
-      4.5,
-      54.7,
-      22.6,
-      78.9,
-      99.5,
-      19.5,
-      89.2,
-    ];
-    // 马拉松倒计时，用于CircularPercentIndicator显示数据
-    List<int> marathonStillDays = [];
-    List<Color> progressColor = [
-      Colors.lightGreen.shade600,
-      Colors.lightGreen.shade500,
-      Colors.lightGreen.shade400
-    ];
-    List<Color> backgroundColor = [
-      Colors.lightGreen.shade300,
-      Colors.lightGreen.shade200,
-      Colors.lightGreen.shade100
-    ];
-    return Theme(
-      // 这段代码是为了去除persistentFooterButtons顶部一条分割线
-      data: Theme.of(context).copyWith(
-        dividerTheme: const DividerThemeData(
-          color: Colors.transparent,
+    db.fetchNotes();
+  }
+
+  void _snack(String title, String msg, {bool error = false}) {
+    Get.snackbar(title, msg,
+        duration: const Duration(seconds: 1),
+        snackPosition: SnackPosition.BOTTOM);
+  }
+
+  Future<void> _showAddTodoDialog() async {
+    final ctl = TextEditingController();
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('添加待办'),
+        content: MyInputField(
+          controller: ctl,
+          hint: '要完成什么事情？',
+          autofocus: true,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('取消'),
+          ),
+          TextButton(
+            onPressed: () {
+              final text = ctl.text.trim();
+              if (text.isEmpty) {
+                _snack('提示', '待办内容不能为空');
+                return;
+              }
+              db.addNote(text, cabId: 0);
+              Navigator.pop(ctx);
+              _snack('成功', '待办添加成功！');
+            },
+            child: const Text('添加'),
+          ),
+        ],
+      ),
+    );
+    ctl.dispose();
+  }
+
+  void _pasteQuickNote() {
+    FlutterClipboard.paste().then((value) {
+      final text = value.trim();
+      if (text.isEmpty) {
+        _snack('提示', '剪贴板内容为空！');
+      } else {
+        db.addNote(text);
+        _snack('成功', '笔记快捷添加成功！');
+      }
+    });
+  }
+
+  Future<void> _pickImage() async {
+    try {
+      final pickedImage =
+          await ImagePicker().pickImage(source: ImageSource.gallery);
+      if (pickedImage != null) {
+        final savedPath = await Tools.savePickedImageToAppDir(pickedImage.path);
+        await db.addNote(savedPath, cabId: 8);
+        _snack('成功', '图片已存入笔记');
+      }
+    } catch (e) {
+      _snack('失败', '图片添加失败：$e');
+    }
+  }
+
+  String _exerciseSummary(ExerciseRecord? rec) {
+    if (rec == null) return '未记录';
+    final parts = <String>[];
+    if (rec.run > 0) parts.add('跑${rec.run}km');
+    if (rec.ride > 0) parts.add('骑${rec.ride}km');
+    if (parts.isEmpty) {
+      final strength = rec.pushups + rec.situps + rec.squats + rec.curl;
+      if (strength > 0) parts.add('力量$strength次');
+    }
+    return parts.isEmpty ? '已记录' : parts.join(' ');
+  }
+
+  Widget _metric(String label, String value, String sub) {
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: TextStyle(fontSize: 11, color: scheme.tertiary)),
+        const SizedBox(height: 2),
+        Text(
+          value,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.bold,
+            color: scheme.inversePrimary,
+          ),
+        ),
+        if (sub.isNotEmpty)
+          Text(sub, style: TextStyle(fontSize: 10, color: scheme.tertiary)),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final health = Get.find<HealthController>();
+    return Scaffold(
+      appBar: AppBar(
+        centerTitle: true,
+        backgroundColor: scheme.surface,
+        title: GestureDetector(
+          onTap: () => Get.toNamed('/timeline'),
+          child: Text(
+            Tools.getTitle(),
+            style: const TextStyle(fontSize: 18),
+            strutStyle: const StrutStyle(fontWeight: FontWeight.normal),
+          ),
         ),
       ),
-      child: Scaffold(
-        appBar: AppBar(
-            centerTitle: true,
-            backgroundColor: colorScheme.surface,
-            title: GestureDetector(
-              onTap: () => Get.toNamed('/timeline'),
-              child: Text(
-                Tools.getTitle(),
-                style: const TextStyle(
-                  fontSize: 18,
-                ),
-                // ? 避免字体加粗的问题
-                strutStyle: const StrutStyle(fontWeight: FontWeight.normal),
-              ),
-            )),
-        drawer: const MyDrawer(),
-        // persistentFooterAlignment: AlignmentDirectional.center,
-        // persistentFooterButtons: myFooterButtons(controller), // 底部图标工具
-        body: SingleChildScrollView(
-          child: Obx(
-            () => Column(
-              children: [
-                MyDashboardTile(
-                    child: Container(
-                  height: 150,
-                  // width: 230,
-                  margin: const EdgeInsets.only(top: 20),
-                  padding: const EdgeInsets.all(8),
-                  child: MyBarChart(myBarData),
-                )),
-                // 马拉松倒计时模块
-                GestureDetector(
-                  onTap: () => Get.toNamed('/marathon'),
-                  child: MyDashboardTile(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(0, 0, 15, 0),
-                      // 使用Stack堆叠一个percent指示器
-                      child: Stack(
+      drawer: const MyDrawer(),
+      body: SingleChildScrollView(
+        child: Column(
+          children: [
+            // 赛事倒计时
+            Obx(() {
+              final list = db.stillMarathons;
+              return GestureDetector(
+                onTap: () => Get.toNamed('/marathon'),
+                child: MyDashboardTile(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
                         children: [
-                          // 左边马拉松列表
-                          Column(
-                              children: db.stillMarathons.map((m) {
-                            // 将倒计时天数存入数组
-                            if (marathonStillDays.length >= 3) {
-                              //? 这个地方在马拉松不足三个时会出错
-                              marathonStillDays.clear();
-                            }
-                            marathonStillDays.add(
-                              int.parse(Tools.diffDays(m.time!)),
-                            );
-                            return MyDashboardMarathonTile(marathon: m);
-                          }).toList()),
-                          // 右边圆圈百分比指示器
-                          Align(
-                            alignment: Alignment.centerRight,
-                            child: SizedBox(
-                              height: 100,
-                              width: 100,
-                              child: Stack(
-                                children: marathonStillDays
-                                    .asMap()
-                                    .keys
-                                    .map(
-                                      (index) => Align(
-                                          alignment: Alignment.center,
-                                          child: MyCircularPercentIndicator(
-                                            value: marathonStillDays[index],
-                                            lineWidth: 8,
-                                            radius: 28 + 8.5 * index,
-                                            progressColor: progressColor[index],
-                                            backgroundColor:
-                                                backgroundColor[index],
-                                            center: Text(
-                                                "${marathonStillDays.first}天"),
-                                          )),
-                                    )
-                                    .toList(),
+                          Text('马拉松比赛助手',
+                              style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.bold,
+                                  color: scheme.inversePrimary)),
+                          const Spacer(),
+                          Text('查看全部 ›',
+                              style: TextStyle(
+                                  fontSize: 12, color: scheme.tertiary)),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      if (list.isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 6),
+                          child: Text(
+                            '暂无即将开始的赛事，点这里添加 →',
+                            style:
+                                TextStyle(fontSize: 12, color: scheme.tertiary),
+                          ),
+                        )
+                      else
+                        ...list.take(3).map((m) => Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 5),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      m.name,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 15,
+                                        fontFamily: '霞鹜文楷',
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  if (m.time != null) ...[
+                                    Text(
+                                      Tools.diffDays(m.time!),
+                                      style: TextStyle(
+                                        fontSize: 20,
+                                        fontFamily: 'DigitalNumbers',
+                                        fontWeight: FontWeight.bold,
+                                        color: scheme.inversePrimary,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 2),
+                                    Text('天',
+                                        style: TextStyle(
+                                            fontSize: 11,
+                                            color: scheme.tertiary)),
+                                  ],
+                                ],
                               ),
-                            ),
+                            )),
+                    ],
+                  ),
+                ),
+              );
+            }),
+
+            // 健康记录概览
+            Obx(() {
+              final latestWeight = health.latestWeight;
+              final today = Tools.dateStr(0);
+              final todayExercise = health.exerciseOf(today);
+              final todayDiet = health.dietOf(today);
+              final weightText = latestWeight == null
+                  ? '未记录'
+                  : '${latestWeight.value.toStringAsFixed(2)} 斤';
+              final weightSub = latestWeight == null
+                  ? ''
+                  : Tools.fmtMD(latestWeight.date);
+              final dietText = todayDiet == null
+                  ? '未记录'
+                  : '早${todayDiet.breakfast} 午${todayDiet.lunch} 晚${todayDiet.dinner}';
+              return GestureDetector(
+                onTap: () => Get.toNamed('/health'),
+                child: MyDashboardTile(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Text('健康记录',
+                              style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.bold,
+                                  color: scheme.inversePrimary)),
+                          const Spacer(),
+                          Text('体重 · 锻炼 · 饮食 ›',
+                              style: TextStyle(
+                                  fontSize: 12, color: scheme.tertiary)),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _metric('最新体重', weightText, weightSub),
+                          ),
+                          Expanded(
+                            child: _metric('今日锻炼',
+                                _exerciseSummary(todayExercise), ''),
+                          ),
+                          Expanded(
+                            child: _metric('今日饮食', dietText, ''),
                           ),
                         ],
                       ),
-                    ),
+                    ],
                   ),
                 ),
-                // 显示最后三条未完成待办
-                MyDashboardTile(
-                  child: Padding(
-                    padding: const EdgeInsets.only(left: 10),
-                    child: Stack(children: [
-                      db.lastTodos.isEmpty
-                          ? const SizedBox(
-                              height: 50,
-                              child: Align(
-                                alignment: Alignment.centerLeft,
-                                child: Text("没有需要完成的待办事项！"),
-                              ),
-                            )
-                          : GestureDetector(
-                              onTap: () => Get.toNamed('/todo'),
-                              child: Column(
-                                  children:
-                                      // Text('hello'.tr),
-                                      db.lastTodos
-                                          .map((todo) =>
-                                              MyCardContent(note: todo))
-                                          .toList()),
-                            ),
-                      // 右上角新建待办按钮
+              );
+            }),
+
+            // 待办事项（最近 3 条）
+            Obx(() {
+              final todos = db.lastTodos;
+              return MyDashboardTile(
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 10),
+                  child: Stack(
+                    children: [
+                      if (todos.isEmpty)
+                        const SizedBox(
+                          height: 50,
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: Text("没有需要完成的待办事项！"),
+                          ),
+                        )
+                      else
+                        GestureDetector(
+                          onTap: () => Get.toNamed('/todo'),
+                          child: Column(
+                            children: todos
+                                .map((todo) => MyCardContent(note: todo))
+                                .toList(),
+                          ),
+                        ),
                       Align(
                         alignment: Alignment.topRight,
                         child: MyCircleToolButton(
                           icon: CupertinoIcons.plus_app,
-                          onPressed: () {
-                            Get.bottomSheet(MyBottomSheet(
-                              title: '添加待办',
-                              text: '',
-                              controller: controller,
-                              onPressed: () {
-                                Get.find<Database>()
-                                    .addNote(controller.text, cabId: 0);
-                                controller.clear();
-                                Get.back();
-                                Get.snackbar('success', '待办添加成功！',
-                                    duration: const Duration(seconds: 2));
-                              },
-                            ));
-                          },
+                          onPressed: _showAddTodoDialog,
                         ),
                       ),
-                      // 右下角显示“待办事项”文字
-                      db.lastTodos.length > 1
-                          ? const Positioned(
-                              right: 10,
-                              bottom: 0,
-                              child: Text(
-                                "待办事项",
-                                style: TextStyle(fontFamily: '方正大标宋'),
-                              ),
-                            )
-                          : Container(),
-                    ]),
+                      if (todos.length > 1)
+                        const Positioned(
+                          right: 10,
+                          bottom: 0,
+                          child: Text(
+                            "待办事项",
+                            style: TextStyle(fontFamily: '方正大标宋'),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
-                // note 显示模块
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  height: 178,
-                  child: ListView.builder(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: db.lastNotes.length,
-                    itemBuilder: (BuildContext context, int index) {
-                      return Container(
-                        width: 200,
-                        margin: const EdgeInsets.fromLTRB(10, 10, 10, 0),
-                        padding: const EdgeInsets.all(20),
-                        decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(16),
-                            color: colorScheme.primary),
-                        child: Center(
-                            child: GestureDetector(
-                          onTap: () => Get.toNamed('/note'),
-                          child: MyCardContent(note: db.lastNotes[index]),
-                        )),
-                      );
-                    },
-                  ),
-                ),
-                // * 测试新的CarouselView
-                Padding(
-                  padding: const EdgeInsets.all(8.0),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxHeight: 200),
-                    child: CarouselView(
-                      itemExtent: 230,
-                      shrinkExtent: 200,
-                      backgroundColor: colorScheme.primary,
-                      children: List<Widget>.generate(20, (int index) {
-                        return Center(child: Text('Item $index'));
-                      }),
+              );
+            }),
+
+            // 最近笔记（横向卡片）
+            Obx(() {
+              final notes = db.lastNotes;
+              if (notes.isEmpty) {
+                return MyDashboardTile(
+                  child: Padding(
+                    padding: const EdgeInsets.all(10),
+                    child: Text(
+                      '还没有笔记，点下方 + 记一条',
+                      style: TextStyle(fontSize: 12, color: scheme.tertiary),
                     ),
                   ),
+                );
+              }
+              return Container(
+                padding: const EdgeInsets.all(8),
+                height: 170,
+                child: ListView.builder(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: notes.length,
+                  itemBuilder: (BuildContext context, int index) {
+                    return Container(
+                      width: 200,
+                      margin: const EdgeInsets.fromLTRB(10, 10, 10, 0),
+                      padding: const EdgeInsets.all(20),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(16),
+                        color: scheme.primary,
+                      ),
+                      child: Center(
+                        child: GestureDetector(
+                          onTap: () => Get.toNamed('/note'),
+                          child: MyCardContent(note: notes[index]),
+                        ),
+                      ),
+                    );
+                  },
                 ),
-                // 快捷输入模块
-                MyDashboardTile(
-                    child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: myFooterButtons(controller),
-                )),
-                // 小西三项模块
-                const MyDashboardTile(
-                    child: Row(
-                  children: [
-                    Spacer(),
-                  ],
-                )),
-                // 页面底部标语
-                const MyFooter(),
-              ],
+              );
+            }),
+
+            // 快捷输入
+            MyDashboardTile(
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  MyCircleToolButton(
+                    icon: Icons.image_outlined,
+                    onPressed: _pickImage,
+                  ),
+                  MyCircleToolButton(
+                    icon: Icons.check_box_outlined,
+                    onPressed: _showAddTodoDialog,
+                  ),
+                  MyCircleToolButton(
+                    icon: Icons.paste_rounded,
+                    onPressed: _pasteQuickNote,
+                  ),
+                  MyCircleToolButton(
+                    icon: CupertinoIcons.add,
+                    onPressed: () => Get.toNamed('/newNote'),
+                  ),
+                ],
+              ),
             ),
-          ),
+
+            // 今日语录/底部
+            const MyFooter(),
+          ],
         ),
       ),
     );
-  }
-
-  List<Widget> myFooterButtons(TextEditingController controller) {
-    return [
-      // 选择图片按钮
-      MyCircleToolButton(
-        icon: Icons.image_outlined,
-        onPressed: () async {
-          final pickedImage =
-              await ImagePicker().pickImage(source: ImageSource.gallery);
-          if (pickedImage != null) {
-            debugPrint('pickedImage:${pickedImage.path}');
-            Get.find<Database>().addNote(pickedImage.path, cabId: 8);
-            Get.snackbar("success", "图片添加成功！");
-          }
-        },
-      ),
-      // 添加todo按钮
-      MyCircleToolButton(
-        icon: Icons.check_box_outlined,
-        onPressed: () {
-          Get.bottomSheet(MyBottomSheet(
-            title: '添加待办',
-            text: '',
-            controller: controller,
-            onPressed: () {
-              Get.find<Database>().addNote(controller.text, cabId: 0);
-              controller.clear();
-              Get.back();
-              Get.snackbar('success', '待办添加成功！',
-                  duration: const Duration(seconds: 2));
-            },
-          ));
-        },
-      ),
-      // 剪贴板按钮
-      MyCircleToolButton(
-        icon: Icons.paste_rounded,
-        onPressed: () {
-          FlutterClipboard.paste().then((value) {
-            if (value.trim() == '') {
-              Get.snackbar("error", "剪贴板内容为空！");
-            } else {
-              Get.find<Database>().addNote(value.trim()); //去除首尾空格换行
-              Get.snackbar("success", "笔记快捷添加成功！");
-            }
-          });
-        },
-      ),
-      MyCircleToolButton(
-        icon: CupertinoIcons.add,
-        onPressed: () => Get.toNamed('/newNote'),
-      ),
-    ];
   }
 }

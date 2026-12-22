@@ -4,7 +4,7 @@ import 'package:get/get.dart';
 import 'package:cabbbage/components/my_button.dart';
 import 'package:cabbbage/components/my_textfield.dart';
 import 'package:cabbbage/models/database.dart';
-import 'package:cabbbage/tools/Tools.dart';
+import 'package:cabbbage/tools/tools.dart';
 
 class NewMarathonPage extends StatelessWidget {
   NewMarathonPage({super.key});

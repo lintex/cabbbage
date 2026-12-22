@@ -8,7 +8,7 @@ import 'package:cabbbage/components/my_button.dart';
 import 'package:cabbbage/components/my_textfield.dart';
 import 'package:cabbbage/models/marathon.dart';
 import 'package:cabbbage/models/database.dart';
-import 'package:cabbbage/tools/Tools.dart';
+import 'package:cabbbage/tools/tools.dart';
 
 class EditMarathonPage extends StatelessWidget {
   EditMarathonPage({

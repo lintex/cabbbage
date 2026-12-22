@@ -7,6 +7,12 @@ import 'package:get/get.dart';
 import 'models/database.dart';
 import 'theme/theme.dart';
 import 'package:get_storage/get_storage.dart';
+import 'controllers/font_scale_controller.dart';
+import 'controllers/health_controller.dart';
+import 'controllers/kit_controller.dart';
+import 'controllers/quote_controller.dart';
+import 'controllers/race_extra_controller.dart';
+import 'controllers/timetable_controller.dart';
 import 'routes.dart';
 
 // flutter build apk --release --build-number=14 --build-name="0.1.4"
@@ -44,13 +50,41 @@ Future<void> main() async {
   // 初始化GetStorage，不然读取不到配置信息
   await GetStorage.init();
 
+  // 注册全局控制器（本地 JSON 存储，不依赖 Isar 代码生成）
+  Get.put(FontScaleController(), permanent: true);
+  Get.put(HealthController(), permanent: true);
+  Get.put(QuoteController(), permanent: true);
+  Get.put(KitController(), permanent: true);
+  Get.put(TimetableController(), permanent: true);
+  Get.put(RaceExtraController(), permanent: true);
+
+  final storage = GetStorage();
+  final bool autoDarkMode = storage.read('autoDarkMode') ?? true;
+  final bool isDarkMode = storage.read('isDarkMode') == true;
+  final ThemeMode themeMode = autoDarkMode
+      ? ThemeMode.system
+      : (isDarkMode ? ThemeMode.dark : ThemeMode.light);
+
   runApp(BetterFeedback(
     child: GetMaterialApp(
       title: '开笔记',
       // showPerformanceOverlay: true,
       debugShowCheckedModeBanner: false,
-      theme: GetStorage().read('isDarkMode') == true ? darkMode : lightMode,
+      theme: lightMode,
       darkTheme: darkMode,
+      themeMode: themeMode,
+      builder: (context, child) {
+        final fontCtrl = Get.find<FontScaleController>();
+        return ValueListenableBuilder<double>(
+          valueListenable: fontCtrl.scaleNotifier,
+          builder: (_, scale, __) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              textScaler: TextScaler.linear(scale),
+            ),
+            child: child ?? const SizedBox.shrink(),
+          ),
+        );
+      },
       // 第一次运行程序，显示欢迎界面
       // home: isFirstRun() ? const WelcomePage() : const DashboardPage(),
       initialRoute: isFirstRun() ? '/welcome' : '/dashboard',

@@ -1,0 +1,62 @@
+import 'package:flutter/material.dart';
+
+/// 统一风格的表单输入框：圆角描边 + 主题色文字，适配深浅色。
+class MyInputField extends StatelessWidget {
+  const MyInputField({
+    super.key,
+    required this.controller,
+    this.label = '',
+    this.hint = '',
+    this.keyboardType,
+    this.onChanged,
+    this.maxLines = 1,
+    this.autofocus = false,
+    this.textAlign = TextAlign.start,
+  });
+
+  final TextEditingController controller;
+  final String label;
+  final String hint;
+  final TextInputType? keyboardType;
+  final ValueChanged<String>? onChanged;
+  final int maxLines;
+  final bool autofocus;
+  final TextAlign textAlign;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final focus = Theme.of(context).focusColor;
+    final border = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(10),
+      borderSide: BorderSide(color: scheme.outline, width: 1),
+    );
+    return TextField(
+      controller: controller,
+      keyboardType: keyboardType,
+      onChanged: onChanged,
+      maxLines: maxLines,
+      autofocus: autofocus,
+      textAlign: textAlign,
+      cursorColor: focus,
+      style: TextStyle(fontSize: 15, color: scheme.inversePrimary),
+      decoration: InputDecoration(
+        isDense: true,
+        filled: true,
+        fillColor: scheme.surface,
+        labelText: label.isEmpty ? null : label,
+        hintText: hint.isEmpty ? null : hint,
+        labelStyle: TextStyle(color: scheme.tertiary, fontSize: 13),
+        hintStyle: TextStyle(color: scheme.tertiary, fontSize: 13),
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+        border: border,
+        enabledBorder: border,
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: BorderSide(color: focus, width: 1.6),
+        ),
+      ),
+    );
+  }
+}

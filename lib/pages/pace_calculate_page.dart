@@ -1,8 +1,12 @@
+import 'package:cabbbage/components/my_app_bar.dart';
+import 'package:cabbbage/components/my_input_field.dart';
+import 'package:cabbbage/components/my_section_card.dart';
+import 'package:cabbbage/components/my_segmented_tabs.dart';
+import 'package:cabbbage/tools/pace_math.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:cabbbage/components/my_app_bar.dart';
-import 'package:cabbbage/pages/paceCalculatePage/my_pace_calculate_textfield.dart';
 
+/// 配速工具：Tab1 配速计算器（时间 ↔ 配速 ↔ 时速），Tab2 配速员分段表。
 class PaceCalculatePage extends StatefulWidget {
   const PaceCalculatePage({super.key});
 
@@ -11,532 +15,731 @@ class PaceCalculatePage extends StatefulWidget {
 }
 
 class _PaceCalculatePageState extends State<PaceCalculatePage> {
-  final TextEditingController distanceController = TextEditingController();
-  final TextEditingController hourController = TextEditingController();
-  final TextEditingController minuteController = TextEditingController();
-  final TextEditingController secondController = TextEditingController();
-  final TextEditingController paceMinuteController = TextEditingController();
-  final TextEditingController paceSecondController = TextEditingController();
-  final speedController = TextEditingController();
-  var distance = 0.0.obs;
-  var speed = 0.0.obs;
+  int _tab = 0;
 
-  List<List<String>> costTimeList = [
-    ['公里', '用时'],
-  ].obs;
-  var speedLevelText = ''.obs;
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: const MyAppBar(title: '配速工具'),
+      body: Column(
+        children: [
+          MySegmentedTabs(
+            labels: const ['配速计算', '配速员分段'],
+            index: _tab,
+            onChanged: (i) => setState(() => _tab = i),
+          ),
+          Expanded(
+            child: IndexedStack(
+              index: _tab,
+              children: const [
+                _PaceCalculatorTab(),
+                _PacerTab(),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
 
-  final List speedList = [
-    [DateTime(2000, 1, 1, 3, 15), '精英级'], //3小时15分 40岁 精英级
-    [DateTime(2000, 1, 1, 3, 45), '大众一级'],
-    [DateTime(2000, 1, 1, 4, 15), '大众二级'],
-  ];
+// ============================================================
+// Tab 1：配速计算器
+// ============================================================
+class _PaceCalculatorTab extends StatefulWidget {
+  const _PaceCalculatorTab();
 
-  countSpeedLevel(int hour, int minute) {
-    DateTime mySpeed = DateTime(2000, 1, 1, hour, minute);
-    for (List s in speedList) {
-      if (mySpeed.isBefore(s[0])) {
-        speedLevelText.value = s[1];
-        break;
-      }
+  @override
+  State<_PaceCalculatorTab> createState() => _PaceCalculatorTabState();
+}
+
+class _PaceCalculatorTabState extends State<_PaceCalculatorTab> {
+  double _distance = 42.195;
+  final _h = TextEditingController(text: '3');
+  final _m = TextEditingController(text: '30');
+  final _s = TextEditingController(text: '0');
+  final _paceMin = TextEditingController();
+  final _paceSec = TextEditingController();
+  final _speed = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _calcFromTime(silent: true);
+  }
+
+  @override
+  void dispose() {
+    _h.dispose();
+    _m.dispose();
+    _s.dispose();
+    _paceMin.dispose();
+    _paceSec.dispose();
+    _speed.dispose();
+    super.dispose();
+  }
+
+  String _fmtDistance(double d) {
+    if (d == d.roundToDouble()) return d.toStringAsFixed(1);
+    return d.toString();
+  }
+
+  void _setTimeFields(PaceInfo info) {
+    final total = info.totalSeconds.round();
+    _h.text = '${total ~/ 3600}';
+    _m.text = '${(total % 3600) ~/ 60}';
+    _s.text = '${total % 60}';
+  }
+
+  void _setPaceFields(PaceInfo info) {
+    final paceRounded = info.paceSecondsPerKm.round();
+    _paceMin.text = '${paceRounded ~/ 60}';
+    _paceSec.text = '${paceRounded % 60}';
+  }
+
+  void _setSpeedField(PaceInfo info) {
+    _speed.text = info.speedKmh.toStringAsFixed(2);
+  }
+
+  void _snack(String msg) {
+    Get.snackbar('提示', msg,
+        duration: const Duration(seconds: 1),
+        snackPosition: SnackPosition.BOTTOM);
+  }
+
+  void _calcFromTime({bool silent = false}) {
+    final h = int.tryParse(_h.text.trim()) ?? 0;
+    final m = int.tryParse(_m.text.trim()) ?? 0;
+    final s = int.tryParse(_s.text.trim()) ?? 0;
+    if (m > 59 || s > 59) {
+      if (!silent) _snack('分钟和秒需小于 60');
+      return;
+    }
+    final total = totalSecondsFromHms(h, m, s);
+    if (total <= 0) return;
+    final info = paceFromTotalSeconds(_distance, total.toDouble());
+    if (info == null) return;
+    _setPaceFields(info);
+    _setSpeedField(info);
+  }
+
+  void _calcFromPace() {
+    final pm = int.tryParse(_paceMin.text.trim()) ?? 0;
+    final ps = int.tryParse(_paceSec.text.trim()) ?? 0;
+    if (pm < 0 || ps < 0 || ps > 59) {
+      _snack('配速秒数需小于 60');
+      return;
+    }
+    final paceSec = pm * 60 + ps;
+    if (paceSec <= 0) return;
+    final info = paceFromPaceSeconds(_distance, paceSec.toDouble());
+    if (info == null) return;
+    _setTimeFields(info);
+    _setSpeedField(info);
+  }
+
+  void _calcFromSpeed() {
+    final speed = double.tryParse(_speed.text.trim()) ?? 0;
+    if (speed <= 0) return;
+    final info = paceFromSpeedKmh(_distance, speed);
+    if (info == null) return;
+    _setTimeFields(info);
+    _setPaceFields(info);
+  }
+
+  void _recalc() {
+    final h = int.tryParse(_h.text.trim()) ?? 0;
+    final m = int.tryParse(_m.text.trim()) ?? 0;
+    final s = int.tryParse(_s.text.trim()) ?? 0;
+    if (totalSecondsFromHms(h, m, s) > 0) {
+      _calcFromTime(silent: true);
+    } else {
+      _calcFromPace();
     }
   }
 
-  addCostTime(int paceMinute, int paceSecond) {
-    costTimeList.clear();
-    costTimeList.add(['公里', '用时', '公里', '用时']);
-
-    for (int i = 1; i <= distance.value ~/ 2; i++) {
-      // int hour = i ~/ speed.value;
-      // int minute = (i / speed.value * 60 - hour * 60).toInt();
-      // int second =
-      //     (i / speed.value * 60 * 60 - hour * 60 * 60 - minute * 60).toInt();
-      int i2 = distance.value ~/ 2 + i;
-      int allSecond = i * (paceMinute * 60 + paceSecond);
-      int hour = allSecond ~/ 3600;
-      int minute = (allSecond - hour * 3600) ~/ 60;
-      int second = (allSecond - minute * 60 - hour * 3600);
-
-      int allSecond2 = i2 * (paceMinute * 60 + paceSecond);
-      int hour2 = allSecond2 ~/ 3600;
-      int minute2 = (allSecond2 - hour2 * 3600) ~/ 60;
-      int second2 = (allSecond2 - minute2 * 60 - hour2 * 3600);
-
-      costTimeList.add([
-        i.toString(),
-        '${hour == 0 ? "" : "$hour:"}${hour == 0 ? minute : minute.toString().padLeft(2, '0')}:${second.toString().padLeft(2, '0')}',
-        i2.toString(),
-        '${hour2 == 0 ? "" : "$hour2:"}${hour2 == 0 ? minute2 : minute2.toString().padLeft(2, '0')}:${second2.toString().padLeft(2, '0')}',
-      ]);
-      // print("$i公里用时：${i / speed.value * 60}分");
-    }
+  void _setDistance(double d) {
+    setState(() => _distance = d);
+    _recalc();
   }
 
-  void timeToPace() {
-    if (distanceController.text != "" &&
-        (hourController.text != "" || minuteController.text != '')) {
-      distance.value = double.parse(distanceController.text);
-      // 解决输入框为空的问题
-      if (hourController.text == '') {
-        hourController.text = '0';
-      }
-      if (minuteController.text == '') {
-        minuteController.text = '0';
-      }
-      if (secondController.text == '') {
-        secondController.text = '0';
-      }
-      int hours = int.parse(hourController.text);
-      int minutes = int.parse(minuteController.text);
-      int seconds = int.parse(secondController.text);
-      if (minutes > 60) {
-        minuteController.text = '59';
-        minutes = 59;
-        Get.snackbar("error", "分钟不能大于60");
-      }
-      if (seconds > 60) {
-        secondController.text = '59';
-        seconds = 59;
-        Get.snackbar("error", "秒不能大于60");
-      }
-      double secondsPerKM =
-          (hours * 3600 + minutes * 60 + seconds) / distance.value;
-      int paceMinute = secondsPerKM ~/ 60;
-      int paceSecond = (secondsPerKM % 60).toInt();
-
-      paceMinuteController.text = paceMinute.toString();
-      paceSecondController.text = paceSecond.toString();
-      // 时速计算
-      speed.value = distance / (hours + minutes / 60 + seconds / 3600);
-      speedController.text = speed.value.toStringAsFixed(2);
-
-      addCostTime(paceMinute, paceSecond);
-      countSpeedLevel(hours, minutes);
-    }
+  void _setTargetTime(int h, int m, int s) {
+    _h.text = '$h';
+    _m.text = '$m';
+    _s.text = '$s';
+    _calcFromTime(silent: true);
+    setState(() {});
   }
 
-  void paceToTime() {
-    if (distanceController.text != "" &&
-        (paceMinuteController.text != "" || paceSecondController.text != "")) {
-      distance.value = double.parse(distanceController.text);
-      if (paceMinuteController.text == '') {
-        paceMinuteController.text = '0';
-      }
-      if (paceSecondController.text == '') {
-        paceSecondController.text = '0';
-      }
-      int paceMinute = int.parse(paceMinuteController.text);
-      int paceSecond = int.parse(paceSecondController.text);
+  Future<void> _showCustomDistance() async {
+    final ctl = TextEditingController(text: _fmtDistance(_distance));
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('自定义距离'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            MyInputField(
+              controller: ctl,
+              hint: '输入公里数，如 30',
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+              autofocus: true,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              '支持小数，范围 0.1 ~ 1000 km',
+              style: TextStyle(
+                  fontSize: 11, color: Theme.of(ctx).colorScheme.tertiary),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('取消'),
+          ),
+          TextButton(
+            onPressed: () {
+              final d = double.tryParse(ctl.text.trim());
+              if (d == null || d <= 0 || d > 1000) {
+                Get.snackbar('提示', '请输入有效的距离（0.1 ~ 1000 km）',
+                    duration: const Duration(seconds: 1),
+                    snackPosition: SnackPosition.BOTTOM);
+                return;
+              }
+              Navigator.pop(ctx);
+              _setDistance(d);
+            },
+            child: const Text('确定'),
+          ),
+        ],
+      ),
+    );
+    ctl.dispose();
+  }
 
-      if (paceSecond > 60) {
-        paceSecondController.text = '59';
-        paceSecond = 59;
-        Get.snackbar("error", "配速秒不能大于60");
-      }
+  Widget _chip(String label, bool selected, VoidCallback onTap) {
+    final scheme = Theme.of(context).colorScheme;
+    final accent = Theme.of(context).focusColor;
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          color: selected ? accent : scheme.surface,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: selected ? accent : scheme.outline),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: selected ? FontWeight.bold : FontWeight.normal,
+            color: selected ? Colors.white : scheme.inversePrimary,
+          ),
+        ),
+      ),
+    );
+  }
 
-      if (paceMinute < 2) {
-        Get.snackbar("alert", "配速过快！超过人类最快速度...");
-      }
-      if (paceMinute >= 9) {
-        Get.snackbar("alert", "配速过慢！超过马拉松关门时间...");
-      }
-
-      double secondsAll = (paceMinute * 60 + paceSecond) * distance.value;
-      int hours = secondsAll ~/ 3600;
-      int minutes = (secondsAll - hours * 3600) ~/ 60;
-      int seconds = (secondsAll - hours * 3600 - minutes * 60).toInt();
-
-      hourController.text = hours.toString();
-      minuteController.text = minutes.toString();
-      secondController.text = seconds.toString();
-
-      // 时速计算
-      speed.value = distance / (hours + minutes / 60 + seconds / 3600);
-      speedController.text = speed.value.toStringAsFixed(2);
-
-      addCostTime(paceMinute, paceSecond);
-      countSpeedLevel(hours, minutes);
-    }
+  String _summaryText() {
+    final pm = int.tryParse(_paceMin.text.trim()) ?? -1;
+    final ps = int.tryParse(_paceSec.text.trim()) ?? -1;
+    if (pm < 0 || ps < 0) return '输入距离与时间后自动计算配速和时速';
+    return '平均配速 ${formatPace((pm * 60 + ps).toDouble())} /km · 时速 ${_speed.text} km/h';
   }
 
   @override
   Widget build(BuildContext context) {
-    //一般我们设置默认显示的内容时可以这样
-    //_textEditingController.text ="早起的年轻人";
-    //这样导致的问题就是设置值后，输入框的光标会显示在文本最前面，用户体验不好，我们期望的是光标保持在文本最后，所以可以这样来设置
-    var textStr = "42.195".obs;
-    distanceController.value = TextEditingValue(
-        text: textStr.value,
-        selection: TextSelection.fromPosition(TextPosition(
-            offset: textStr.value.length, affinity: TextAffinity.downstream)));
-    hourController.text = "0";
-    minuteController.text = "0";
-    secondController.text = "0";
-    paceMinuteController.text = "0";
-    paceSecondController.text = "0";
-    speedController.text = "0";
-
-    return Scaffold(
-        appBar: const MyAppBar(title: "马拉松配速计算器"),
-        body: SingleChildScrollView(
-          child: Padding(
-            padding: const EdgeInsets.all(30.0),
-            child: Column(
-              children: [
-                const SizedBox(
-                  height: 10,
-                ),
-                Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  const SizedBox(
-                    width: 5,
+    final scheme = Theme.of(context).colorScheme;
+    final distances = <double>[42.195, 21.0975, 10.0, 5.0];
+    final distanceLabels = <String>['全马', '半马', '10公里', '5公里'];
+    return ListView(
+      padding: const EdgeInsets.only(bottom: 40),
+      children: [
+        MySectionCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Text('跑步距离',
+                      style: TextStyle(
+                          fontSize: 16, fontWeight: FontWeight.bold)),
+                  const Spacer(),
+                  Text('${_fmtDistance(_distance)} km',
+                      style: TextStyle(
+                          fontSize: 13,
+                          fontFamily: 'DigitalNumbers',
+                          color: scheme.tertiary)),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (var i = 0; i < distances.length; i++)
+                    _chip(distanceLabels[i],
+                        (_distance - distances[i]).abs() < 1e-6, () {
+                      _setDistance(distances[i]);
+                    }),
+                  _chip(
+                    '自定义',
+                    !distances
+                        .any((d) => (_distance - d).abs() < 1e-6),
+                    _showCustomDistance,
                   ),
-                  //Row 不允许直接嵌套 TextField，外面要包裹Expanded
-                  Expanded(
-                    child: SizedBox(
-                      child: TextField(
-                        controller: distanceController,
-                        textAlign: TextAlign.center,
-                        keyboardType: TextInputType.number,
-                        //autofocus: true,
-                        textInputAction: TextInputAction.go,
-                        style: TextStyle(
-                            fontSize: 28,
-                            letterSpacing: 4, //字符间距
-                            fontFamily: "DigitalNumbers",
-                            // 文字阴影
-                            shadows: const [
-                              Shadow(
-                                offset: Offset(1.0, 1.0),
-                                blurRadius: 1.0,
-                                color: Color.fromARGB(255, 50, 50, 50),
-                              ),
-                            ],
-                            color:
-                                Theme.of(context).colorScheme.inversePrimary),
-                        decoration: InputDecoration(
-                          filled: true,
-                          fillColor: Theme.of(context).colorScheme.primary,
-                          contentPadding:
-                              const EdgeInsets.fromLTRB(20, 10, 20, 10),
-                          border: const OutlineInputBorder(
-                              borderRadius:
-                                  BorderRadius.all(Radius.circular(12))),
-                          enabledBorder: OutlineInputBorder(
-                              borderSide: BorderSide(
-                                  color: Theme.of(context).focusColor,
-                                  width: 1),
-                              borderRadius:
-                                  const BorderRadius.all(Radius.circular(12))),
-                          focusedBorder: OutlineInputBorder(
-                            borderSide: BorderSide(
-                                color: Theme.of(context).focusColor, width: 2),
-                            borderRadius:
-                                const BorderRadius.all(Radius.circular(10)),
-                          ),
-                          labelText: "跑步距离",
-                          labelStyle:
-                              TextStyle(color: Theme.of(context).focusColor),
-                        ),
-                      ),
-                    ),
-                  ),
-                ]),
-                const SizedBox(
-                  height: 15,
-                ),
-                Obx(() => Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        OutlinedButton(
-                          onPressed: () {
-                            distanceController.text = "42.195";
-                            textStr.value = "42.195";
-                          },
-                          style: ButtonStyle(
-                            backgroundColor: MaterialStatePropertyAll(
-                                textStr.value == "42.195"
-                                    ? Theme.of(context).focusColor
-                                    : Colors.transparent),
-                            side: MaterialStateProperty.all(
-                              BorderSide(
-                                  color:
-                                      Theme.of(context).focusColor, // 设置边框颜色为蓝色
-                                  width: 1),
-                            ),
-                            padding: MaterialStateProperty.all(EdgeInsets.zero),
-                          ),
-                          child: Text(
-                            "全马",
-                            style: TextStyle(
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .inversePrimary),
-                          ),
-                        ),
-                        const SizedBox(
-                          width: 5,
-                        ),
-                        OutlinedButton(
-                          onPressed: () {
-                            distanceController.text = "21.0975";
-                            textStr.value = "21.0975";
-                          },
-                          style: ButtonStyle(
-                            backgroundColor: MaterialStatePropertyAll(
-                                textStr.value == "21.0975"
-                                    ? Theme.of(context).focusColor
-                                    : Colors.transparent),
-                            side: MaterialStateProperty.all(
-                              BorderSide(
-                                  color:
-                                      Theme.of(context).focusColor, // 设置边框颜色为蓝色
-                                  width: 1),
-                            ),
-                            padding: MaterialStateProperty.all(EdgeInsets.zero),
-                          ),
-                          child: Text(
-                            "半马",
-                            style: TextStyle(
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .inversePrimary),
-                          ),
-                        ),
-                        const SizedBox(
-                          width: 5,
-                        ),
-                        OutlinedButton(
-                          onPressed: () {
-                            distanceController.text = "10.00";
-                            textStr.value = "10.00";
-                          },
-                          style: ButtonStyle(
-                            backgroundColor: MaterialStatePropertyAll(
-                                textStr.value == "10.00"
-                                    ? Theme.of(context).focusColor
-                                    : Colors.transparent),
-                            side: MaterialStateProperty.all(
-                              BorderSide(
-                                  color: Theme.of(context).focusColor,
-                                  width: 1),
-                            ),
-                            padding: MaterialStateProperty.all(EdgeInsets.zero),
-                          ),
-                          child: Text(
-                            "十公里",
-                            style: TextStyle(
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .inversePrimary),
-                          ),
-                        ),
-                        const SizedBox(
-                          width: 5,
-                        ),
-                        OutlinedButton(
-                          onPressed: () {
-                            distanceController.text = "5.00";
-                            textStr.value = "5.00";
-                          },
-                          style: ButtonStyle(
-                            backgroundColor: MaterialStatePropertyAll(
-                                textStr.value == "5.00"
-                                    ? Theme.of(context).focusColor
-                                    : Colors.transparent),
-                            side: MaterialStateProperty.all(
-                              BorderSide(
-                                  color:
-                                      Theme.of(context).focusColor, // 设置边框颜色为蓝色
-                                  width: 1),
-                            ),
-                            padding: MaterialStateProperty.all(EdgeInsets.zero),
-                          ),
-                          child: Text(
-                            "五公里",
-                            style: TextStyle(
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .inversePrimary),
-                          ),
-                        ),
-                      ],
-                    )),
-                const SizedBox(
-                  height: 20,
-                ),
-                Container(
-                  decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.primary,
-                      borderRadius: BorderRadius.circular(12)),
-                  padding: const EdgeInsets.all(15),
-                  child: Row(
-                    children: [
-                      Expanded(
-                          child: MyPaceCalculateTextField(
-                              text: "小时", controller: hourController)),
-                      const SizedBox(
-                        width: 10,
-                      ),
-                      Expanded(
-                          child: MyPaceCalculateTextField(
-                              text: "分钟", controller: minuteController)),
-                      const SizedBox(
-                        width: 10,
-                      ),
-                      Expanded(
-                          child: MyPaceCalculateTextField(
-                              text: "秒", controller: secondController)),
-                    ],
-                  ),
-                ),
-                const SizedBox(
-                  height: 10,
-                ),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
-                  children: [
-                    MaterialButton(
-                      elevation: 0,
-                      onPressed: () => timeToPace(),
-                      color: Theme.of(context).colorScheme.primary,
-                      padding: const EdgeInsets.all(16),
-                      shape: const CircleBorder(),
-                      child: Icon(
-                        Icons.arrow_downward_rounded,
-                        color: Theme.of(context).colorScheme.onPrimary,
-                        size: 50,
-                      ),
-                    ),
-                    MaterialButton(
-                      elevation: 0,
-                      onPressed: () => paceToTime(),
-                      color: Theme.of(context).colorScheme.primary,
-                      padding: const EdgeInsets.all(16),
-                      shape: const CircleBorder(),
-                      child: Icon(
-                        Icons.arrow_upward_rounded,
-                        color: Theme.of(context).colorScheme.onPrimary,
-                        size: 50,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(
-                  height: 10,
-                ),
-                Container(
-                  decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.primary,
-                      borderRadius: BorderRadius.circular(12)),
-                  padding: const EdgeInsets.all(15),
-                  child: Row(
-                    children: [
-                      Expanded(
-                          child: MyPaceCalculateTextField(
-                              text: "分", controller: paceMinuteController)),
-                      const SizedBox(
-                        width: 10,
-                      ),
-                      Expanded(
-                        child: MyPaceCalculateTextField(
-                            text: "秒", controller: paceSecondController),
-                      ),
-                      const SizedBox(
-                        width: 10,
-                      ),
-                      Expanded(
-                        child: MyPaceCalculateTextField(
-                            text: "时速", controller: speedController),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(
-                  height: 25,
-                ),
-                Obx(() => Text(
-                      "大众等级成绩：$speedLevelText",
-                      style: const TextStyle(fontFamily: '方正大标宋', fontSize: 20),
-                    )),
-                const SizedBox(
-                  height: 25,
-                ),
-                const Text(
-                  "每公里用时表",
-                  style: TextStyle(fontFamily: '方正大标宋', fontSize: 20),
-                ),
-                const SizedBox(
-                  height: 10,
-                ),
-                Obx(() => Table(
-                      columnWidths: const {
-                        0: FixedColumnWidth(60),
-                        2: FixedColumnWidth(60),
-                      },
-                      border: TableBorder.all(
-                          color: Theme.of(context).focusColor,
-                          width: 1,
-                          borderRadius: BorderRadius.circular(8)),
-                      children: costTimeList
-                          .map((row) => TableRow(
-                                children: row
-                                    .map((cell) => TableCell(
-                                            child: Center(
-                                                child: Padding(
-                                          padding: const EdgeInsets.symmetric(
-                                              vertical: 4),
-                                          child: Text(
-                                            cell,
-                                          ),
-                                        ))))
-                                    .toList(),
-                              ))
-                          .toList(),
-                    )),
-                const SizedBox(
-                  height: 40,
-                ),
-              ],
-            ),
+                ],
+              ),
+            ],
           ),
-        ));
+        ),
+        MySectionCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('完赛时间 ↔ 配速',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 4),
+              Text('修改任意一栏，其余自动联动计算',
+                  style: TextStyle(fontSize: 11, color: scheme.tertiary)),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: MyInputField(
+                      controller: _h,
+                      label: '小时',
+                      keyboardType: TextInputType.number,
+                      textAlign: TextAlign.center,
+                      onChanged: (_) {
+                        _calcFromTime();
+                        setState(() {});
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: MyInputField(
+                      controller: _m,
+                      label: '分钟',
+                      keyboardType: TextInputType.number,
+                      textAlign: TextAlign.center,
+                      onChanged: (_) {
+                        _calcFromTime();
+                        setState(() {});
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: MyInputField(
+                      controller: _s,
+                      label: '秒',
+                      keyboardType: TextInputType.number,
+                      textAlign: TextAlign.center,
+                      onChanged: (_) {
+                        _calcFromTime();
+                        setState(() {});
+                      },
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Text('快捷目标时间',
+                  style: TextStyle(fontSize: 12, color: scheme.tertiary)),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  _chip('4:00', false, () => _setTargetTime(4, 0, 0)),
+                  _chip('3:30', false, () => _setTargetTime(3, 30, 0)),
+                  _chip('3:00', false, () => _setTargetTime(3, 0, 0)),
+                  _chip('2:30', false, () => _setTargetTime(2, 30, 0)),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Divider(color: scheme.outline, height: 1),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: MyInputField(
+                      controller: _paceMin,
+                      label: '配速·分',
+                      keyboardType: TextInputType.number,
+                      textAlign: TextAlign.center,
+                      onChanged: (_) {
+                        _calcFromPace();
+                        setState(() {});
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: MyInputField(
+                      controller: _paceSec,
+                      label: '配速·秒',
+                      keyboardType: TextInputType.number,
+                      textAlign: TextAlign.center,
+                      onChanged: (_) {
+                        _calcFromPace();
+                        setState(() {});
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: MyInputField(
+                      controller: _speed,
+                      label: '时速 km/h',
+                      keyboardType:
+                          const TextInputType.numberWithOptions(decimal: true),
+                      textAlign: TextAlign.center,
+                      onChanged: (_) {
+                        _calcFromSpeed();
+                        setState(() {});
+                      },
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Container(
+                width: double.infinity,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                decoration: BoxDecoration(
+                  color: scheme.surface,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  _summaryText(),
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.bold,
+                    color: scheme.inversePrimary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
+          child: Text(
+            '配速 = 每公里用时；时速 = 每小时跑的公里数，两者互为倒数换算。',
+            style: TextStyle(fontSize: 11, color: scheme.tertiary),
+          ),
+        ),
+      ],
+    );
   }
 }
 
+// ============================================================
+// Tab 2：配速员分段表
+// ============================================================
+class _PacerTab extends StatefulWidget {
+  const _PacerTab();
 
-// 不知道怎么把obs变量当作参数传递
+  @override
+  State<_PacerTab> createState() => _PacerTabState();
+}
 
-// class MyOutlinedButton extends StatelessWidget {
-//   const MyOutlinedButton(
-//       {super.key, required this.distance, required this.text, required this.controller});
-//   final String distance;
-//   final String text;
-//   final TextEditingController controller;
+class _PacerTabState extends State<_PacerTab> {
+  String _type = 'full';
+  int _finishHour = 3;
+  int _finishMin = 30;
+  int _startHour = 7;
+  int _startMin = 30;
 
-//   @override
-//   Widget build(BuildContext context) {
-//     return OutlinedButton(
-//       onPressed: () {
-//         controller.text = distance;
-//         textStr.value = distance;
-//       },
-//       style: ButtonStyle(
-//         backgroundColor: MaterialStatePropertyAll(textStr.value == distance
-//             ? Theme.of(context).focusColor
-//             : Colors.transparent),
-//         side: MaterialStateProperty.all(
-//           BorderSide(
-//               color: Theme.of(context)
-//                   .colorScheme
-//                   .onSecondaryContainer, // 设置边框颜色为蓝色
-//               width: 1),
-//         ),
-//         padding: MaterialStateProperty.all(EdgeInsets.zero),
-//       ),
-//       child: Text(
-//         text,
-//         style: TextStyle(color: Theme.of(context).colorScheme.inversePrimary),
-//       ),
-//     );
-//   }
-// }
+  double get _distance => _type == 'half' ? 21.0975 : 42.195;
+
+  List<int> get _finishHours =>
+      _type == 'half' ? const [0, 1, 2, 3] : const [0, 1, 2, 3, 4, 5, 6];
+
+  static const List<int> _quarterMins = [0, 15, 30, 45];
+  static const List<int> _startHours = [
+    0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11,
+    12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
+  ];
+
+  Widget _chip(String label, bool selected, VoidCallback onTap) {
+    final scheme = Theme.of(context).colorScheme;
+    final accent = Theme.of(context).focusColor;
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+        decoration: BoxDecoration(
+          color: selected ? accent : scheme.surface,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: selected ? accent : scheme.outline),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: selected ? FontWeight.bold : FontWeight.normal,
+            color: selected ? Colors.white : scheme.inversePrimary,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _miniDropdown({
+    required int value,
+    required List<int> values,
+    required ValueChanged<int> onChanged,
+    required String suffix,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    final safeValue = values.contains(value) ? value : values.first;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: scheme.outline),
+      ),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<int>(
+          value: safeValue,
+          dropdownColor: scheme.surface,
+          iconEnabledColor: scheme.tertiary,
+          style: TextStyle(color: scheme.inversePrimary, fontSize: 14),
+          items: values
+              .map((v) => DropdownMenuItem<int>(
+                    value: v,
+                    child: Text('$v$suffix'),
+                  ))
+              .toList(),
+          onChanged: (v) {
+            if (v != null) {
+              setState(() {
+                onChanged(v);
+              });
+            }
+          },
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final accent = Theme.of(context).focusColor;
+    final finishSeconds = _finishHour * 3600 + _finishMin * 60;
+    final startSeconds = _startHour * 3600 + _startMin * 60;
+    final splits = buildPacerSplits(
+      distanceKm: _distance,
+      finishSeconds: finishSeconds,
+      startSeconds: startSeconds,
+    );
+    final paceText =
+        splits.isEmpty ? '--' : formatPace(finishSeconds / _distance);
+
+    return ListView(
+      padding: const EdgeInsets.only(bottom: 40),
+      children: [
+        MySectionCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('配速员工具',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 4),
+              Text('设定完赛时间与起跑时间，生成每公里累计用时与到达时刻',
+                  style: TextStyle(fontSize: 11, color: scheme.tertiary)),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                children: [
+                  _chip('全马 42.195km', _type == 'full', () {
+                    setState(() {
+                      _type = 'full';
+                    });
+                  }),
+                  _chip('半马 21.0975km', _type == 'half', () {
+                    setState(() {
+                      _type = 'half';
+                      if (_finishHour > 3) _finishHour = 3;
+                    });
+                  }),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  SizedBox(
+                    width: 64,
+                    child: Text('完赛时间',
+                        style: TextStyle(
+                            fontSize: 13, color: scheme.inversePrimary)),
+                  ),
+                  _miniDropdown(
+                    value: _finishHour,
+                    values: _finishHours,
+                    suffix: ' 小时',
+                    onChanged: (v) {
+                      _finishHour = v;
+                    },
+                  ),
+                  const SizedBox(width: 8),
+                  _miniDropdown(
+                    value: _finishMin,
+                    values: _quarterMins,
+                    suffix: ' 分',
+                    onChanged: (v) {
+                      _finishMin = v;
+                    },
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  SizedBox(
+                    width: 64,
+                    child: Text('起跑时间',
+                        style: TextStyle(
+                            fontSize: 13, color: scheme.inversePrimary)),
+                  ),
+                  _miniDropdown(
+                    value: _startHour,
+                    values: _startHours,
+                    suffix: ' 时',
+                    onChanged: (v) {
+                      _startHour = v;
+                    },
+                  ),
+                  const SizedBox(width: 8),
+                  _miniDropdown(
+                    value: _startMin,
+                    values: _quarterMins,
+                    suffix: ' 分',
+                    onChanged: (v) {
+                      _startMin = v;
+                    },
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Container(
+                width: double.infinity,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                decoration: BoxDecoration(
+                  color: scheme.surface,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  finishSeconds <= 0
+                      ? '完赛时间需大于 0'
+                      : '平均配速 $paceText /km',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                    color: scheme.inversePrimary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (splits.isNotEmpty)
+          MySectionCard(
+            padding: const EdgeInsets.fromLTRB(8, 10, 8, 12),
+            child: Column(
+              children: [
+                const Row(
+                  children: [
+                    Expanded(
+                        child: Text('公里',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                                fontSize: 12, fontWeight: FontWeight.bold))),
+                    Expanded(
+                        child: Text('累计用时',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                                fontSize: 12, fontWeight: FontWeight.bold))),
+                    Expanded(
+                        child: Text('到达时刻',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                                fontSize: 12, fontWeight: FontWeight.bold))),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Divider(color: scheme.outline, height: 1),
+                ...splits.map((row) {
+                  final bold = row.bold;
+                  final color = row.isFinish ? accent : scheme.inversePrimary;
+                  return Container(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    decoration: BoxDecoration(
+                      color:
+                          row.isFinish ? scheme.surface : Colors.transparent,
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            row.km,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontFamily: 'DigitalNumbers',
+                              fontWeight:
+                                  bold ? FontWeight.bold : FontWeight.normal,
+                              color: color,
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          child: Text(
+                            row.cumulative,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontFamily: 'DigitalNumbers',
+                              fontWeight:
+                                  bold ? FontWeight.bold : FontWeight.normal,
+                              color: color,
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          child: Text(
+                            row.arrival,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontFamily: 'DigitalNumbers',
+                              fontWeight:
+                                  bold ? FontWeight.bold : FontWeight.normal,
+                              color: color,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
