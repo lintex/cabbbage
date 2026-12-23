@@ -604,6 +604,7 @@ class _UpdateDownloadDialogState extends State<_UpdateDownloadDialog>
 
   @override
   Widget build(BuildContext context) {
+    final isDownloading = _phase == _UpdatePhase.downloading;
     return PopScope(
       onPopInvokedWithResult: (didPop, result) {
         if (didPop) _canceled = true;
@@ -616,7 +617,12 @@ class _UpdateDownloadDialogState extends State<_UpdateDownloadDialog>
           width: 260,
           child: _buildContent(),
         ),
-        actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+        // 下载中：按钮居中，并与进度文字留出间距；其他阶段保持原有右对齐
+        actionsAlignment:
+            isDownloading ? MainAxisAlignment.center : MainAxisAlignment.end,
+        actionsPadding: isDownloading
+            ? const EdgeInsets.fromLTRB(16, 18, 16, 16)
+            : const EdgeInsets.fromLTRB(16, 0, 16, 12),
         actions: _buildActions(),
       ),
     );
