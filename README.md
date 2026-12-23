@@ -59,7 +59,7 @@
 | 小西语录 | `/quotes` | 语录增删（带日期）；仪表盘页脚随机展示一条 |
 | 课程表 | `/timeTable` | **可编辑**周课表：周一~周五（5 列）× 默认 8 节；点击左侧节次修改上课时间，点击格子编辑班级/老师/地点（可清空）；当前正在上课的节次自动淡红高亮；数据自动持久化 |
 | 尺子 | `/ruler` | 基于屏幕对角线估算物理尺寸的 `cm` / `inch` 双刻度尺（`CustomPainter` 绘制） |
-| 设置 | `/settings` | 昵称修改、UUID 复制、**自动切换黑夜模式（真正跟随系统）**、手动黑夜模式、**字体三档（小 0.88× / 中 1.00× / 大 1.16×，全局生效）**、系统管理、关于 |
+| 设置 | `/settings` | 昵称修改、UUID 复制、**自动切换黑夜模式（真正跟随系统）**、手动黑夜模式、**字体三档（小 0.88× / 中 1.00× / 大 1.16×，全局生效）**、**导出全部数据为 Markdown（可选保存文件夹，各分类一个 .md）**、系统管理、关于 |
 | 关于 | `/about` | 版本号、检查更新（腾讯云 API 网关接口）、版权信息；**连点 logo 7 次** 可进入隐藏的 `/manage` 管理页 |
 | 全部功能 | `/grid` | 功能宫格聚合入口（记录与效率 / 跑步工具 两组） |
 | 欢迎页 | `/welcome` | 首次运行 / 新构建号首次启动时展示，写入默认配置与示例数据（仅当本地无赛事/无笔记时） |
@@ -71,7 +71,7 @@
 - **字体**：内置 `霞鹜文楷`、`字语相思体`、`干就完事了`、`方正大标宋`、`DigitalNumbers`；设置页字体档位通过 `MediaQuery.textScaler` 全局缩放。
 - **图片**：仪表盘的图片快捷按钮调用 `image_picker` 选图，复制到应用文档目录 `note_images/` 后以 `cabId = 8` 存入 `Note.text`，笔记页可查看。
 - **反馈**：抽屉里的「反馈」使用 `feedback` 截图并通过系统邮件发送给 `cabbbage@qq.com`（需设备已配置邮件客户端）。
-- **不迁移的内容**：原小程序的微信登录 / 知晓云云同步依赖小程序端账号与 BaaS，未移植；本 App 保持纯本地（如需备份可后续加导出/导入）。小程序 `plan` 页面原为占位页，未迁移。
+- **不迁移的内容**：原小程序的微信登录 / 知晓云云同步依赖小程序端账号与 BaaS，未移植；本 App 保持纯本地，已提供设置页「导出全部数据（Markdown）」备份方案。小程序 `plan` 页面原为占位页，未迁移。
 
 ---
 
@@ -240,6 +240,23 @@ Isar 的 `Marathon` 模型字段保持不变（避免手改生成代码），赛
 | `autoDarkMode` / `isDarkMode` / `userName` / `uuid` 等 | 设置页 / 抽屉 | 主题与个人配置 |
 
 > 新增同类功能可仿照 `HealthController`：定义带 `toJson/fromJson` 的模型 + `RxList` + `_load/_persist`，在 `main()` 里 `Get.put` 注册即可。
+
+### 3.1 导出全部数据为 Markdown
+
+设置页「导出全部数据（Markdown）」调用 `lib/tools/markdown_exporter.dart`，把本地数据按分类写成独立 `.md` 文件：
+
+| 文件 | 数据来源 |
+| --- | --- |
+| `待办.md` / `笔记.md` / `草稿.md` / `图片记录.md` | Isar `Note`（按 `cabId` 分组） |
+| `马拉松赛事.md` | Isar `Marathon` + `RaceExtraController` 扩展信息（类型/状态/抽签） |
+| `体重记录.md` / `锻炼记录.md` / `饮食记录.md` | `HealthController` |
+| `参赛清单.md` | `KitController` |
+| `小西语录.md` | `QuoteController` |
+| `课程表.md` | `TimetableController`（节次时间表 + 每日课程表） |
+
+- **Android**：`MainActivity.kt` 通过原生 `MethodChannel('cabbbage/export')` 调 `ACTION_OPEN_DOCUMENT_TREE` 选择保存位置，再用 SAF `DocumentsContract` 写入/覆盖同名文件，无需存储权限。
+- **桌面端**：自动写入 `下载/开笔记Markdown/`（无下载目录则用应用文档目录）。
+- 导出为覆盖同名文件的操作，不会修改 App 内数据。
 
 ### 4. 路由与依赖注入
 

@@ -4,6 +4,7 @@ import 'package:cabbbage/components/my_settings_tile.dart';
 import 'package:cabbbage/components/my_trailing.dart';
 import 'package:cabbbage/controllers/font_scale_controller.dart';
 import 'package:cabbbage/controllers/settings_controller.dart';
+import 'package:cabbbage/tools/markdown_exporter.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -24,6 +25,7 @@ class _SettingPageState extends State<SettingPage> {
   String _uuid = '';
   bool _autoDarkMode = true;
   bool _isDarkMode = false;
+  bool _exporting = false;
 
   @override
   void initState() {
@@ -90,6 +92,35 @@ class _SettingPageState extends State<SettingPage> {
     Get.snackbar('已复制', 'UUID 已复制到剪贴板',
         duration: const Duration(seconds: 1),
         snackPosition: SnackPosition.BOTTOM);
+  }
+
+  Future<void> _exportMarkdown() async {
+    if (_exporting) return;
+    setState(() => _exporting = true);
+    try {
+      final result = await MarkdownExporter.exportAll();
+      if (!mounted) return;
+      if (result == null) {
+        Get.snackbar('已取消', '未选择保存位置',
+            duration: const Duration(seconds: 1),
+            snackPosition: SnackPosition.BOTTOM);
+      } else {
+        Get.snackbar(
+          '导出成功',
+          '已保存 ${result.count} 个 Markdown 文件到「${result.locationName}」',
+          duration: const Duration(seconds: 3),
+          snackPosition: SnackPosition.BOTTOM,
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        Get.snackbar('导出失败', e.toString(),
+            duration: const Duration(seconds: 3),
+            snackPosition: SnackPosition.BOTTOM);
+      }
+    } finally {
+      if (mounted) setState(() => _exporting = false);
+    }
   }
 
   @override
@@ -186,9 +217,7 @@ class _SettingPageState extends State<SettingPage> {
                             child: Container(
                               padding: const EdgeInsets.symmetric(vertical: 10),
                               decoration: BoxDecoration(
-                                color: selected
-                                    ? accent
-                                    : scheme.primary,
+                                color: selected ? accent : scheme.primary,
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: Column(
@@ -226,6 +255,12 @@ class _SettingPageState extends State<SettingPage> {
             ),
           ),
           const SizedBox(height: 14),
+          MySettingsTile(
+            title: '导出全部数据（Markdown）',
+            subtitle: _exporting ? '正在导出，请稍候…' : '各分类分别一个 .md 文件，可选择保存位置',
+            trailing: const MyTrailing(),
+            onPressed: _exportMarkdown,
+          ),
           MySettingsTile(
             title: '系统管理',
             subtitle: '本地版本号等参数',
