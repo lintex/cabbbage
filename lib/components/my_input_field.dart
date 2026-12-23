@@ -12,6 +12,7 @@ class MyInputField extends StatelessWidget {
     this.maxLines = 1,
     this.autofocus = false,
     this.textAlign = TextAlign.start,
+    this.obscureText = false,
   });
 
   final TextEditingController controller;
@@ -22,6 +23,7 @@ class MyInputField extends StatelessWidget {
   final int maxLines;
   final bool autofocus;
   final TextAlign textAlign;
+  final bool obscureText;
 
   @override
   Widget build(BuildContext context) {
@@ -38,6 +40,7 @@ class MyInputField extends StatelessWidget {
       maxLines: maxLines,
       autofocus: autofocus,
       textAlign: textAlign,
+      obscureText: obscureText,
       cursorColor: focus,
       style: TextStyle(fontSize: 15, color: scheme.inversePrimary),
       decoration: InputDecoration(

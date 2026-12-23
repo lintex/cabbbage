@@ -16,6 +16,11 @@ class RaceExtraController extends GetxController {
     _load();
   }
 
+  /// 重新从 GetStorage 读取（云端同步写回本地后调用）
+  void reload() {
+    _load();
+  }
+
   void _load() {
     final raw = _box.read(_key);
     final map = <int, RaceExtra>{};

@@ -14,6 +14,8 @@ import 'controllers/quote_controller.dart';
 import 'controllers/race_extra_controller.dart';
 import 'controllers/timetable_controller.dart';
 import 'routes.dart';
+import 'services/cloud/cloud_auth_service.dart';
+import 'services/cloud/cloud_sync_service.dart';
 
 // flutter build apk --release --build-number=14 --build-name="0.1.4"
 // flutter pub cache clean 主要用于清理 Flutter 包缓存
@@ -57,6 +59,10 @@ Future<void> main() async {
   Get.put(KitController(), permanent: true);
   Get.put(TimetableController(), permanent: true);
   Get.put(RaceExtraController(), permanent: true);
+
+  // 云端同步：登录态（本地持久化）+ 同步引擎（本地优先、离线可用、恢复后自动同步）
+  Get.put(CloudAuthService(), permanent: true);
+  Get.put(CloudSyncService(), permanent: true);
 
   final storage = GetStorage();
   final bool autoDarkMode = storage.read('autoDarkMode') ?? true;

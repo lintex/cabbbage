@@ -27,6 +27,7 @@ import 'pages/pace_calculate_page.dart';
 import 'pages/ruler_page.dart';
 import 'pages/settings_page.dart';
 import 'pages/timetable_page.dart';
+import 'pages/cloud_sync_page.dart';
 import 'pages/welcome_page.dart';
 
 class ControllerBind extends Bindings {
@@ -167,6 +168,11 @@ class Routes {
     GetPage(
       name: '/welcome',
       page: () => const WelcomePage(),
+      binding: ControllerBind(),
+    ),
+    GetPage(
+      name: '/cloud',
+      page: () => const CloudSyncPage(),
       binding: ControllerBind(),
     ),
   ];

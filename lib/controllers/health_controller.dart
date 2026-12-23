@@ -22,6 +22,13 @@ class HealthController extends GetxController {
     _loadDiets();
   }
 
+  /// 重新从 GetStorage 读取全部数据（云端同步写回本地后调用）
+  void reload() {
+    _loadWeights();
+    _loadExercises();
+    _loadDiets();
+  }
+
   // ---------------- 体重 ----------------
   void _loadWeights() {
     final raw = _box.read(_kWeights);

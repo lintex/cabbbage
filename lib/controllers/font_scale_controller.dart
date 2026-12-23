@@ -32,6 +32,17 @@ class FontScaleController extends GetxController {
 
   double get scale => levelScales[level.value] ?? 1.0;
 
+  /// 重新从 GetStorage 读取字体档位（云端同步写回本地后调用）
+  void reload() {
+    final saved = _box.read(_key);
+    if (saved is String && levelScales.containsKey(saved)) {
+      level.value = saved;
+    } else {
+      level.value = 'medium';
+    }
+    scaleNotifier.value = scale;
+  }
+
   String get label {
     switch (level.value) {
       case 'small':

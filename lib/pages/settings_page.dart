@@ -149,6 +149,12 @@ class _SettingPageState extends State<SettingPage> {
             onPressed: _copyUuid,
           ),
           MySettingsTile(
+            title: '云端同步',
+            subtitle: '登录账号，多设备同步数据',
+            trailing: const MyTrailing(),
+            onPressed: () => Get.toNamed('/cloud'),
+          ),
+          MySettingsTile(
             title: '自动切换黑夜模式',
             subtitle: '跟随系统深浅色自动切换',
             trailing: Switch(

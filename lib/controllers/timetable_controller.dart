@@ -29,6 +29,11 @@ class TimetableController extends GetxController {
     _load();
   }
 
+  /// 重新从 GetStorage 读取（云端同步写回本地后调用；存储为空时会恢复默认课表）
+  void reload() {
+    _load();
+  }
+
   String cellKey(int periodIndex, int dayIndex) => '${periodIndex}_$dayIndex';
 
   void _load() {
