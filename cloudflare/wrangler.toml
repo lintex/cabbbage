@@ -6,12 +6,17 @@ main = "src/index.js"
 compatibility_date = "2025-09-01"
 workers_dev = true
 
+# 自定义域名（国内网络直连 workers.dev 不可用；由 Cloudflare 自动创建 DNS 与证书）
+routes = [
+  { pattern = "cabbbage-sync.ixxj.com", custom_domain = true }
+]
+
 # D1 数据库绑定（Worker 里通过 env.DB 访问）
 [[d1_databases]]
 binding = "DB"
 database_name = "cabbbage-db"
 # 执行 `npx wrangler d1 create cabbbage-db` 后，把输出的 database_id 填到这里
-database_id = "REPLACE_WITH_YOUR_DATABASE_ID"
+database_id = "72efdf05-b5e6-4f64-9590-8e21d1c96e4e"
 
 # AUTH_SECRET（JWT 签名密钥）不要写在这里，请用命令设置，避免提交到仓库：
 #   npx wrangler secret put AUTH_SECRET

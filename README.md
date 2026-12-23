@@ -297,7 +297,7 @@ Isar 的 `Marathon` 模型字段保持不变（避免手改生成代码），赛
 
 ### 6. 云端同步（可选，Cloudflare Workers + D1）
 
-不登录时 App 完全是本地应用；部署好 `cloudflare/` 下的 Worker 并把地址填到 `lib/services/cloud/cloud_config.dart` 的 `baseUrl` 后，即可在「设置 → 云端同步」注册 / 登录并跨设备同步。完整部署步骤、接口表、安全注意事项见 **[docs/cloud-sync.md](docs/cloud-sync.md)**。
+不登录时 App 完全是本地应用；云同步 Worker 已部署在 `https://cabbbage-sync.ixxj.com`（Cloudflare Worker `cabbbage-sync` + D1 `cabbbage-db`，地址已写入 `lib/services/cloud/cloud_config.dart` 的 `baseUrl`），可在「设置 → 云端同步」注册 / 登录并跨设备同步。完整部署步骤、接口表、安全注意事项见 **[docs/cloud-sync.md](docs/cloud-sync.md)**。
 
 - **服务端**（`cloudflare/`）：`schema.sql` 三张表（`users` / `user_seq` / `records`），`src/index.js` 提供 `/api/auth/register`、`/api/auth/login`、`/api/auth/logout`、`/api/me`、`/api/sync`、`/api/records` CRUD；密码 PBKDF2-SHA256（100,000 次迭代 + 随机盐），token 为 HS256 JWT（30 天）；**所有 SQL 都以 `user_id = ?` 过滤，`user_id` 只来自 token 校验结果**；冲突按 `updatedAt` Last-Write-Wins，删除写墓碑。
 - **客户端**（`lib/services/cloud/`）：`CloudAuthService` 负责登录态（GetStorage 持久化，重启免登录）；`CloudSyncService` 负责同步：本地当前数据 vs「影子状态」做差分 → 分批推送（每批 ≤ 20 条）+ 按 `cursor` 增量拉取 → `CloudAdapters` 写回 Isar / GetStorage 并调用各 Controller 的 `reload()` 刷新界面。

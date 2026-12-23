@@ -4,9 +4,10 @@ class CloudConfig {
 
   /// Worker 地址（末尾不要带 /）。
   ///
-  /// 例如：`https://cabbbage-sync.your-name.workers.dev`
+  /// 当前部署的 Worker：`cabbbage-sync`（自定义域名 `cabbbage-sync.ixxj.com`，D1 数据库 `cabbbage-db`）。
+  /// 国内网络无法直连 `*.workers.dev`，因此使用 ixxj.com 自定义域名。
   /// 本地 `wrangler dev` 调试：Android 模拟器用 `http://10.0.2.2:8787`，真机用电脑局域网 IP。
-  static const String baseUrl = 'https://cabbbage-sync.your-name.workers.dev';
+  static const String baseUrl = 'https://cabbbage-sync.ixxj.com';
 
   /// 尚未替换成自己的 Worker 地址时给出明确提示
   static bool get isConfigured =>

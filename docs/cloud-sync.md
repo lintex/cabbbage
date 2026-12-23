@@ -3,6 +3,20 @@
 > 目标：在**不引入任何付费服务**的前提下，为 App 增加用户注册 / 登录 / 登出与跨设备数据同步；
 > 本地数据仍可离线读写，网络恢复后自动同步；不同用户的数据在服务端严格按 `user_id` 隔离。
 
+## 当前部署配置（2026-12-23）
+
+| 项目 | 值 |
+| --- | --- |
+| Worker 名称 | `cabbbage-sync` |
+| App 访问地址（`CloudConfig.baseUrl`） | `https://cabbbage-sync.ixxj.com`（`ixxj.com` 自定义域名，Cloudflare 自动管理 DNS 与证书） |
+| D1 数据库 | `cabbbage-db`（`database_id` 见 `cloudflare/wrangler.toml`） |
+| JWT 密钥 | 已通过 `wrangler secret put AUTH_SECRET` 写入 Cloudflare，不保存在仓库 |
+| 备用地址 | `https://cabbbage-sync.lintex.workers.dev`（国内网络常无法直连，仅供海外/调试） |
+
+> 国内网络下 `*.workers.dev` 存在 DNS 污染/不可达，因此正式地址使用自定义域名 `cabbbage-sync.ixxj.com`。
+> 已验证：`GET /api/health` 返回 `{"ok":true,...}`，未登录访问 `/api/sync` 返回 401，注册 → 推送 → 拉取链路正常，测试账号与记录已清理。
+> 重新部署：在 `cloudflare/` 目录执行 `npx wrangler deploy`（或 `npm install` 后用 `./node_modules/.bin/wrangler deploy`）。
+
 ## 1. 方案总览
 
 ```text
