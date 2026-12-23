@@ -453,6 +453,9 @@ A：服务端所有记录以 `(user_id, collection, record_id)` 为主键，`use
 **Q：同步冲突怎么处理？**
 A：按记录维度的 Last-Write-Wins：每条记录带最后修改时间 `updatedAt`，服务端只接受不旧于现有版本的写入，被覆盖一方的本地会自动采纳服务端版本。图片记录只同步路径文本，不同步图片文件。
 
+**Q：桌面图标为什么显小 / 以后怎么换图标？**
+A：Android 8.0+ 使用自适应图标（108dp 画布，中心 66dp 安全区）。本项目在 `android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml`（及 `ic_launcher_round.xml`）配置了白色背景 `drawable/ic_launcher_background.xml` + 前景 `@mipmap/ic_launcher_foreground`；各密度前景 PNG 在 `mipmap-*/ic_launcher_foreground.png`（108dp 换算尺寸，图案占 90%），旧系统用的白底图标在 `mipmap-*/ic_launcher.png`。替换图标时请同时更新前景与各密度 `ic_launcher.png`，图案尽量裁掉透明留白、居中且不要超过画布，否则系统缩放后会显小。
+
 ---
 
 ## 已知遗留与待办
