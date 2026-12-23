@@ -32,7 +32,7 @@
 
 - 结构化数据（笔记、待办、马拉松赛事）用 **Isar 3** 数据库；
 - 扩展功能（健康记录、参赛清单、语录、可编辑课表、赛事扩展字段、字体档位等）用 **GetStorage 存 JSON**，不需要重新生成 Isar 代码；
-- 轻量配置（主题、昵称、UUID、版本号）也存 `GetStorage`；
+- 轻量配置（主题、昵称、UUID）也存 `GetStorage`；版本号统一从安装包 `PackageInfo` 读取，不手动存储/填写；
 - 云端同步（可选）：Cloudflare Worker + D1 提供注册 / 登录 / 登出与增量同步接口，按 `user_id` 严格隔离；本地读写不依赖网络，断网照常使用，网络恢复后自动同步。
 
 - 当前版本：`26.1223.1958`（`pubspec.yaml` 写作 `26.12.23+26122319`，构建时用 `--build-name=26.1223.1958 --build-number=26122319`）
@@ -62,7 +62,7 @@
 | 尺子 | `/ruler` | 按屏幕**真实物理 DPI** 换算的 `cm` / `inch` 双刻度尺（`CustomPainter` 绘制）；右下角校准按钮可对照真实尺子微调（倍率存 `rulerScaleFactor`） |
 | 设置 | `/settings` | 昵称修改、UUID 复制、**云端同步入口**、**自动切换黑夜模式（真正跟随系统）**、手动黑夜模式、**字体三档（小 0.88× / 中 1.00× / 大 1.16×，全局生效）**、**导出全部数据为 Markdown（可选保存文件夹，各分类一个 .md）**、系统管理、关于 |
 | 云端同步 | `/cloud` | 注册 / 登录 / 登出（登录态本地持久化，重启免登录）；展示同步状态、待同步条数、上次同步时间；手动「立即同步」、自动同步开关；账号冲突时按记录最后修改时间 LWW 合并；换账号需确认清空本机数据。服务端代码在 `cloudflare/`，部署见 `docs/cloud-sync.md` |
-| 关于 | `/about` | 版本号、检查更新（读取 GitHub Releases 最新版本，可下载 APK 并调起系统安装器自动更新，下载中显示进度/支持取消，自动处理「安装未知应用」授权）、版权信息；**连点 logo 7 次** 可进入隐藏的 `/manage` 管理页 |
+| 关于 | `/about` | 版本号、检查更新（读取 GitHub Releases 最新版本，可下载 APK 并调起系统安装器自动更新，下载中显示进度/支持取消，自动处理「安装未知应用」授权）、版权信息；**连点 logo 7 次** 可进入隐藏的 `/manage` 管理页（只读显示当前版本） |
 | 全部功能 | `/grid` | 功能宫格聚合入口（记录与效率 / 跑步工具 两组） |
 | 欢迎页 | `/welcome` | 首次运行 / 新构建号首次启动时展示，写入默认配置与示例数据（仅当本地无赛事/无笔记时） |
 | 404 | `/notFound` | 未知路由兜底 |
@@ -103,7 +103,7 @@ cabbbage/
 │   ├── routes.dart                  # GetX 路由表 Routes.pages + 依赖注入 ControllerBind
 │   ├── messages.dart                # 国际化文案
 │   ├── controllers/
-│   │   ├── settings_controller.dart # 昵称、版本号等全局响应式状态
+│   │   ├── settings_controller.dart # 昵称等全局响应式状态
 │   │   ├── health_controller.dart   # 体重/锻炼/饮食本地 JSON 存储与 CRUD
 │   │   ├── quote_controller.dart    # 小西语录
 │   │   ├── kit_controller.dart      # 参赛清单
@@ -140,7 +140,7 @@ cabbbage/
 │   │   ├── rulerPage/               # display_metrics.dart（读取真实 DPI）
 │   │   ├── grid_page.dart           # 全部功能宫格
 │   │   ├── settings_page.dart       # 设置页
-│   │   ├── manage_page.dart         # 隐藏管理页（修改本地版本号等）
+│   │   ├── manage_page.dart         # 隐藏管理页（只读显示安装包当前版本）
 │   │   ├── about_page.dart          # 关于 / 检查更新
 │   │   ├── cloud_sync_page.dart     # 云端同步页（登录/注册/登出、同步状态与手动同步）
 │   │   └── unknown_route_page.dart  # 404
@@ -157,6 +157,7 @@ cabbbage/
 │   ├── theme/theme.dart             # lightMode / darkMode 与调色板变量
 │   └── tools/
 │       ├── tools.dart               # 日期、倒计时、UUID、图片落盘等
+│       ├── app_version.dart         # 读取安装包真实版本号（PackageInfo）与格式化
 │       └── pace_math.dart           # 配速/分段纯计算函数（可单测）
 ├── assets/
 │   ├── fonts/                       # 5 个自定义字体
@@ -203,7 +204,7 @@ main()
 2. 本地记录 `buildNumber < 13`（当前阈值，发新版时同步调整）；
 3. `isFirstRun == true`。
 
-`/welcome` 点击「进入程序」会写入默认配置：`isFirstRun = false`、`version = 240704`、`buildNumber = 13`、`buildName = 0.1.3`，初始化 `userName = Guest`、`uuid`、`autoDarkMode = true`、`isDarkMode = false`；仅当本地没有任何赛事/笔记时写入示例数据。
+`/welcome` 点击「进入程序」会写入默认配置：`isFirstRun = false`、`buildNumber`（从 `PackageInfo` 读取当前安装包构建号），初始化 `userName = Guest`、`uuid`、`autoDarkMode = true`、`isDarkMode = false`；仅当本地没有任何赛事/笔记时写入示例数据。
 
 ### 2. 数据层（`lib/models/database.dart`）
 
@@ -389,7 +390,7 @@ flutter pub cache clean  # 清 Flutter 包缓存（谨慎，会影响其他项�
 | 新增页面 | `lib/pages/` 新建 + `lib/routes.dart` 注册路由 + 在 `my_drawer.dart` 或 `grid_page.dart` 加入口 |
 | 全局配色 / 日夜主题 | `lib/theme/theme.dart` |
 | 通用组件 | `lib/components/my_*.dart` |
-| 日期/倒计时/UUID/图片落盘 | `lib/tools/tools.dart` |
+| 日期/倒计时/UUID/图片落盘 | `lib/tools/tools.dart`；版本号读取与格式化 `lib/tools/app_version.dart` |
 | 版本号与检查更新 | `lib/pages/about_page.dart`（关于页与更新弹窗）、`lib/services/update_service.dart`（GitHub Releases 查询/下载/安装），原生安装通道见 `MainActivity.kt`（`canInstallPackages` / `openInstallPermissionSettings` / `installApk`）、`AndroidManifest.xml` 的 `FileProvider` 与 `REQUEST_INSTALL_PACKAGES`、`res/xml/file_paths.xml` |
 | 首次运行初始化数据 | `lib/pages/welcome_page.dart`、`lib/main.dart` 的 `isFirstRun()` |
 | 云端同步（Worker 地址、同步范围、登录页） | `lib/services/cloud/cloud_config.dart`（`baseUrl` 与集合名）、`cloud_adapters.dart`（本地 ↔ 云端映射）、`cloud_sync_service.dart`（同步引擎）、`lib/pages/cloud_sync_page.dart`；服务端在 `cloudflare/src/index.js`、`cloudflare/schema.sql`；部署文档 `docs/cloud-sync.md` |
@@ -415,7 +416,7 @@ flutter pub cache clean  # 清 Flutter 包缓存（谨慎，会影响其他项�
 每次发版按顺序检查：
 
 1. `pubspec.yaml`：`version: <YY.MM.DD>+<YYMMDDHH>`（如 `26.12.23+26122319`，仅用于对齐构建号，展示名由 build-name 指定）；
-2. `lib/pages/welcome_page.dart`：同步更新 `version`（时分，如 `1958`）、`buildName`（两位年份.月日，如 `26.1223`）、`buildNumber`（如 `26122319`）三个写入值；
+2. `lib/pages/welcome_page.dart`：无需手动改版本号（`buildNumber` 已改为从 `PackageInfo` 自动读取）；
 3. `lib/main.dart`：`isFirstRun()` 中的 `buildNumber` 阈值（当前 `< 13`）按需调整——调大后老用户升级会再次进入欢迎页；
 4. 如有 Isar 模型变更：执行 `build_runner` 并确认旧数据兼容；
 5. 构建：`flutter build apk --release --build-name="26.1223.1958" --build-number=26122319`；

@@ -4,6 +4,7 @@ import 'package:cabbbage/tools/tools.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 class WelcomePage extends StatelessWidget {
   const WelcomePage({super.key});
@@ -31,10 +32,12 @@ class WelcomePage extends StatelessWidget {
                   onPressed: () async {
                     GetStorage box = GetStorage();
                     box.write('isFirstRun', false);
-                    // TODO 每次更新重写版本号
-                    box.write('version', '1958');
-                    box.write('buildNumber', 26122319);
-                    box.write('buildName', '26.1223');
+                    // 记录安装包的 buildNumber，供 isFirstRun() 判断；版本展示统一读取 PackageInfo
+                    final info = await PackageInfo.fromPlatform();
+                    final buildNumber = int.tryParse(info.buildNumber) ?? 0;
+                    if (buildNumber > 0) {
+                      box.write('buildNumber', buildNumber);
+                    }
 
                     if (!box.hasData('userName')) {
                       box.write('userName', 'Guest');

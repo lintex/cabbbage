@@ -3,36 +3,16 @@ import 'dart:io';
 import 'package:cabbbage/components/my_app_bar.dart';
 import 'package:cabbbage/components/my_button.dart';
 import 'package:cabbbage/services/update_service.dart';
+import 'package:cabbbage/tools/app_version.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
 
 String currentVersion = '';
 
-/// 拼装用于展示的完整版本号。
-/// 现行版本号为「两位年份.月日.时分」三段式（如 26.1223.1958），发版构建的
-/// build-name 已是完整版本号，此时直接使用，不再追加 buildNumber（26122319），
-/// 避免出现 26.1223.1958.26122319 这样的重复尾号。
-final RegExp _dateVersionPattern = RegExp(r'^\d{2}\.\d{4}\.\d{4}$');
-
-String formatAppVersion(String version, String buildNumber) {
-  if (_dateVersionPattern.hasMatch(version) ||
-      version.split('.').length >= 4) {
-    return version;
-  }
-  final lastPart = version.split('.').last;
-  final buildNum = int.tryParse(buildNumber);
-  if (buildNum != null && int.tryParse(lastPart) == buildNum) {
-    return version;
-  }
-  return buildNumber.isEmpty ? version : '$version.$buildNumber';
-}
-
 // 读取系统版本号
 Future<String> getAppVersion() async {
-  final info = await PackageInfo.fromPlatform();
-  currentVersion = formatAppVersion(info.version, info.buildNumber);
+  currentVersion = await readAppVersion();
   return currentVersion;
 }
 

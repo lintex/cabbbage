@@ -1,5 +1,6 @@
 import 'package:cabbbage/components/my_icon.dart';
 import 'package:cabbbage/controllers/settings_controller.dart';
+import 'package:cabbbage/tools/app_version.dart';
 import 'package:cabbbage/tools/tools.dart';
 import 'package:feedback/feedback.dart';
 import 'package:flutter/cupertino.dart';
@@ -18,10 +19,6 @@ class MyDrawer extends StatelessWidget {
         : Get.put(SettingsController());
     final GetStorage box = GetStorage();
     sc.userName.value = (box.read('userName') ?? 'Guest').toString();
-    sc.version.value = (box.read('version') ?? '').toString();
-    sc.buildName.value = (box.read('buildName') ?? '').toString();
-    final bn = box.read('buildNumber');
-    sc.buildNumber.value = bn is int ? bn : int.tryParse('$bn') ?? 0;
 
     return Drawer(
       width: 250,
@@ -155,11 +152,17 @@ class MyDrawer extends StatelessWidget {
               padding: const EdgeInsets.only(left: 15),
               child: GestureDetector(
                 onTap: () => Get.toNamed('/about'),
-                child: Obx(() => Text(
-                      "Version: ${sc.buildName.value}.${sc.version.value}",
-                      style:
-                          TextStyle(fontSize: 12, color: Colors.grey.shade400),
-                    )),
+                child: FutureBuilder<String>(
+                  future: readAppVersion(),
+                  builder: (context, snapshot) {
+                    final version = snapshot.data ?? '';
+                    return Text(
+                      version.isEmpty ? '' : 'Version: $version',
+                      style: TextStyle(
+                          fontSize: 12, color: Colors.grey.shade400),
+                    );
+                  },
+                ),
               ),
             ),
             const SizedBox(height: 20),
