@@ -9,6 +9,7 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.DocumentsContract
 import android.provider.Settings
+import android.util.DisplayMetrics
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -128,6 +129,33 @@ class MainActivity : FlutterActivity() {
                             result.success(true)
                         } catch (e: Exception) {
                             result.error("INSTALL_FAILED", e.message, null)
+                        }
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+
+        // 尺子校准：返回屏幕真实物理 DPI 与像素尺寸
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "cabbbage/display")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "getScreenMetrics" -> {
+                        try {
+                            val metrics = DisplayMetrics()
+                            @Suppress("DEPRECATION")
+                            windowManager.defaultDisplay.getRealMetrics(metrics)
+                            result.success(
+                                mapOf(
+                                    "xdpi" to metrics.xdpi.toDouble(),
+                                    "ydpi" to metrics.ydpi.toDouble(),
+                                    "density" to metrics.density.toDouble(),
+                                    "widthPx" to metrics.widthPixels,
+                                    "heightPx" to metrics.heightPixels,
+                                    "densityDpi" to metrics.densityDpi
+                                )
+                            )
+                        } catch (e: Exception) {
+                            result.error("METRICS_FAILED", e.message, null)
                         }
                     }
                     else -> result.notImplemented()

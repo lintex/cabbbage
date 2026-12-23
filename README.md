@@ -58,7 +58,7 @@
 | 参赛清单 | `/checklist` | 默认 6 大分类 65 项参赛物品；勾选已准备、统计 `已准备/总数`、新增/编辑/删除、上移下移、全部取消勾选、恢复默认；编辑模式开关 |
 | 小西语录 | `/quotes` | 语录增删（带日期）；仪表盘页脚随机展示一条 |
 | 课程表 | `/timeTable` | **可编辑**周课表：周一~周五（5 列）× 默认 8 节；点击左侧节次修改上课时间，点击格子编辑班级/老师/地点（可清空）；当前正在上课的节次自动淡红高亮；数据自动持久化 |
-| 尺子 | `/ruler` | 基于屏幕对角线估算物理尺寸的 `cm` / `inch` 双刻度尺（`CustomPainter` 绘制） |
+| 尺子 | `/ruler` | 按屏幕**真实物理 DPI** 换算的 `cm` / `inch` 双刻度尺（`CustomPainter` 绘制）；右下角校准按钮可对照真实尺子微调（倍率存 `rulerScaleFactor`） |
 | 设置 | `/settings` | 昵称修改、UUID 复制、**自动切换黑夜模式（真正跟随系统）**、手动黑夜模式、**字体三档（小 0.88× / 中 1.00× / 大 1.16×，全局生效）**、**导出全部数据为 Markdown（可选保存文件夹，各分类一个 .md）**、系统管理、关于 |
 | 关于 | `/about` | 版本号、检查更新（读取 GitHub Releases 最新版本，可下载 APK 并调起系统安装器自动更新，下载中显示进度/支持取消，自动处理「安装未知应用」授权）、版权信息；**连点 logo 7 次** 可进入隐藏的 `/manage` 管理页 |
 | 全部功能 | `/grid` | 功能宫格聚合入口（记录与效率 / 跑步工具 两组） |
@@ -134,6 +134,7 @@ cabbbage/
 │   │   ├── quotes_page.dart         # 小西语录
 │   │   ├── timetable_page.dart      # 可编辑课程表
 │   │   ├── ruler_page.dart          # 尺子
+│   │   ├── rulerPage/               # display_metrics.dart（读取真实 DPI）
 │   │   ├── grid_page.dart           # 全部功能宫格
 │   │   ├── settings_page.dart       # 设置页
 │   │   ├── manage_page.dart         # 隐藏管理页（修改本地版本号等）
@@ -239,6 +240,7 @@ Isar 的 `Marathon` 模型字段保持不变（避免手改生成代码），赛
 | `timetable_v1` | `TimetableController` | 课表：days（周一~周五）、periods（节次+时间）、cells（`"节次_星期"` → 班级/老师/地点） |
 | `race_extras` | `RaceExtraController` | 赛事 id → `{events, raceStatus, lotteryDate, lotteryTime}` |
 | `font_level` | `FontScaleController` | `small` / `medium` / `large` |
+| `rulerScaleFactor` | 尺子页 | 尺子刻度校准倍率（默认 `1.0`，范围 `0.85`–`1.15`） |
 | `autoDarkMode` / `isDarkMode` / `userName` / `uuid` 等 | 设置页 / 抽屉 | 主题与个人配置 |
 
 > 新增同类功能可仿照 `HealthController`：定义带 `toJson/fromJson` 的模型 + `RxList` + `_load/_persist`，在 `main()` 里 `Get.put` 注册即可。
@@ -257,6 +259,7 @@ Isar 的 `Marathon` 模型字段保持不变（避免手改生成代码），赛
 | `课程表.md` | `TimetableController`（节次时间表 + 每日课程表） |
 
 - **Android**：`MainActivity.kt` 通过原生 `MethodChannel('cabbbage/export')` 调 `ACTION_OPEN_DOCUMENT_TREE` 选择保存位置，再用 SAF `DocumentsContract` 写入/覆盖同名文件，无需存储权限。
+- **Android 屏幕物理 DPI**：`MainActivity.kt` 另注册 `MethodChannel('cabbbage/display')` 的 `getScreenMetrics`，返回 `xdpi` / `ydpi` / 像素尺寸，供尺子页换算真实厘米刻度（取不到时退回对角线 6.36 英寸估算，并可用校准按钮修正）。
 - **桌面端**：自动写入 `下载/开笔记Markdown/`（无下载目录则用应用文档目录）。
 - 导出为覆盖同名文件的操作，不会修改 App 内数据。
 
