@@ -4,6 +4,7 @@ import 'package:isar/isar.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:cabbbage/models/marathon.dart';
 import 'package:cabbbage/models/note.dart';
+import 'package:cabbbage/tools/tools.dart';
 
 class Database extends GetxController {
   static late Isar isar;
@@ -161,6 +162,57 @@ class Database extends GetxController {
   final List lastTodos = [].obs;
   final List allNotes = [].obs;
 
+  // 日记页：当前选中的日期、当天记录（按创建时间升序）、最近日期各自记录条数（用于日期条圆点）
+  final Rx<DateTime> timelineDay = Tools.dateOnly(DateTime.now()).obs;
+  final RxList<Note> dayNotes = <Note>[].obs;
+  final RxMap<String, int> dayCounts = <String, int>{}.obs;
+
+  // 切换日记页选中的日期并按时间顺序加载当天记录
+  Future<void> setTimelineDay(DateTime day) async {
+    final target = Tools.dateOnly(day);
+    timelineDay.value = target;
+    await _fetchDayNotes(target);
+    await _fetchDayCounts();
+  }
+
+  // 读取某一天（00:00 ~ 次日 00:00）创建的全部记录，按创建时间升序
+  Future<void> _fetchDayNotes(DateTime day) async {
+    final start = Tools.dateOnly(day);
+    final end = start.add(const Duration(days: 1));
+    List<Note> notes = await isar.notes
+        .filter()
+        .createdTimeBetween(start, end, includeLower: true, includeUpper: false)
+        .sortByCreatedTime()
+        .findAll();
+    // 快速切换日期时避免旧查询回填覆盖新日期
+    if (Tools.isSameDay(timelineDay.value, start)) {
+      dayNotes.assignAll(notes);
+    }
+    debugPrint("[成功][Note]${Tools.fmtYMD(start)} 日记记录 ${notes.length} 条");
+  }
+
+  // 统计日期条覆盖范围内的每日记录条数（最近 14 天 + 当前选中日期）
+  Future<void> _fetchDayCounts() async {
+    final today = Tools.dateOnly(DateTime.now());
+    final recentStart = today.subtract(const Duration(days: 13));
+    final selected = Tools.dateOnly(timelineDay.value);
+    final start = selected.isBefore(recentStart) ? selected : recentStart;
+    final end = today.add(const Duration(days: 1));
+    List<Note> notes = await isar.notes
+        .filter()
+        .createdTimeBetween(start, end, includeLower: true, includeUpper: false)
+        .findAll();
+    final counts = <String, int>{};
+    for (final note in notes) {
+      final t = note.createdTime;
+      if (t == null) continue;
+      final key = Tools.fmtYMD(t);
+      counts[key] = (counts[key] ?? 0) + 1;
+    }
+    dayCounts.clear();
+    dayCounts.addAll(counts);
+  }
+
   // 读取Note所有数据，包括笔记待办图片
   Future<void> fetchAllNotes() async {
     List<Note> fetchNotes =
@@ -170,17 +222,21 @@ class Database extends GetxController {
     debugPrint("[成功][Note]所有类型Note数据读取成功！");
   }
 
-  // 添加Note数据
-  Future<void> addNote(String textFromUser, {int cabId = 250}) async {
+  // 添加Note数据（createdTime 可指定，用于日记页补记历史日期）
+  Future<void> addNote(String textFromUser,
+      {int cabId = 250, DateTime? createdTime}) async {
+    final now = DateTime.now();
     final newNote = Note()
       ..text = textFromUser
-      ..cabId = cabId;
+      ..cabId = cabId
+      ..createdTime = createdTime ?? now
+      ..lastEditedTime = now;
 
     await isar.writeTxn(() => isar.notes.put(newNote));
     debugPrint("[成功][Note]添加Note成功！");
     // 必须update不然页面不会更新
     update();
-    fetchNotes();
+    await fetchNotes();
   }
 
   // 读取Note数据
@@ -203,6 +259,9 @@ class Database extends GetxController {
     fetchTodos();
     fetchAllNotes();
     fetchLastTodos();
+    // 同步刷新日记页当前日期数据与日期条圆点
+    await _fetchDayNotes(timelineDay.value);
+    await _fetchDayCounts();
     debugPrint("[成功][Note]Note数据读取成功！");
   }
 

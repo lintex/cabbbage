@@ -62,10 +62,42 @@ class Tools {
   //* 生成日期字符串 "yyyy-MM-dd"（offsetDays 可为负，表示往前推）
   static String dateStr([int offsetDays = 0]) {
     final now = DateTime.now();
-    final d = DateTime(now.year, now.month, now.day)
-        .add(Duration(days: offsetDays));
-    return '${d.year}-${pad2(d.month)}-${pad2(d.day)}';
+    return fmtYMD(DateTime(now.year, now.month, now.day)
+        .add(Duration(days: offsetDays)));
   }
+
+  //* DateTime -> "yyyy-MM-dd"
+  static String fmtYMD(DateTime d) =>
+      '${d.year}-${pad2(d.month)}-${pad2(d.day)}';
+
+  //* "yyyy-MM-dd" -> DateTime（解析失败时回退到今天）
+  static DateTime parseYMD(String s) {
+    final parts = s.split('-');
+    if (parts.length == 3) {
+      final y = int.tryParse(parts[0]);
+      final m = int.tryParse(parts[1]);
+      final d = int.tryParse(parts[2]);
+      if (y != null && m != null && d != null) return DateTime(y, m, d);
+    }
+    final now = DateTime.now();
+    return DateTime(now.year, now.month, now.day);
+  }
+
+  //* 是否同一天（只比较年月日）
+  static bool isSameDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
+
+  //* 去掉时分秒，只保留日期
+  static DateTime dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
+
+  //* "12月23日 星期三"
+  static String fmtMDWeek(DateTime d) {
+    const weekdays = ['', '一', '二', '三', '四', '五', '六', '日'];
+    return '${d.month}月${d.day}日 星期${weekdays[d.weekday]}';
+  }
+
+  //* DateTime -> "HH:mm"
+  static String fmtTime(DateTime d) => '${pad2(d.hour)}:${pad2(d.minute)}';
 
   //* 把 "yyyy-MM-dd" 显示成 "MM-dd"（用于列表）
   static String fmtMD(String date) {

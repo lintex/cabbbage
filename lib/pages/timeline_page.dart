@@ -4,6 +4,7 @@ import 'package:cabbbage/components/my_circle_tool_button.dart';
 import 'package:cabbbage/components/my_input_textfield.dart';
 import 'package:cabbbage/components/my_timeline_tile.dart';
 import 'package:cabbbage/models/database.dart';
+import 'package:cabbbage/tools/tools.dart';
 import 'package:flutter/material.dart';
 import 'package:cabbbage/components/my_app_bar.dart';
 import 'package:get/get.dart';
@@ -16,198 +17,304 @@ class TimelinePage extends StatefulWidget {
 }
 
 class _TimelinePageState extends State<TimelinePage> {
-  FocusNode myFocusNode = FocusNode();
+  late final Database _db;
+  final TextEditingController _controller = TextEditingController();
+  final FocusNode _focusNode = FocusNode();
+  final ScrollController _scrollController = ScrollController();
+  late DateTime _selectedDay;
+
   @override
   void initState() {
     super.initState();
-    myFocusNode.addListener(() {
-      if (myFocusNode.hasFocus) {
-        // 延时500毫秒等待键盘加载
-        Future.delayed(
-          const Duration(milliseconds: 500),
-          () => scrollDown(),
-        );
-      }
-    });
+    _db = Get.isRegistered<Database>() ? Get.find<Database>() : Get.put(Database());
+    _selectedDay = Tools.dateOnly(DateTime.now());
+    _focusNode.addListener(_onFocusChanged);
 
-    // 等待500毫秒listview build，然后滚动到底部
-    Future.delayed(
-      const Duration(milliseconds: 500),
-      () => scrollDown(),
-    );
+    // 首次进入：加载今天的数据，并把列表定位到当天最新一条
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await _db.setTimelineDay(_selectedDay);
+      if (!mounted) return;
+      await _scrollToBottom(animate: false);
+    });
+  }
+
+  void _onFocusChanged() {
+    if (_focusNode.hasFocus) {
+      Future.delayed(const Duration(milliseconds: 320), () {
+        if (mounted) _scrollToBottom();
+      });
+    }
   }
 
   @override
   void dispose() {
-    myFocusNode.dispose();
+    _focusNode.removeListener(_onFocusChanged);
+    _focusNode.dispose();
+    _controller.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
-  final ScrollController _scrollController = ScrollController();
+  Future<void> _scrollToBottom({bool animate = true}) async {
+    await Future.delayed(const Duration(milliseconds: 60));
+    if (!mounted || !_scrollController.hasClients) return;
+    final target = _scrollController.position.maxScrollExtent;
+    if (animate) {
+      await _scrollController.animateTo(
+        target,
+        duration: const Duration(milliseconds: 320),
+        curve: Curves.easeOutCubic,
+      );
+    } else {
+      _scrollController.jumpTo(target);
+    }
+  }
 
-  void scrollDown() {
-    _scrollController.animateTo(_scrollController.position.maxScrollExtent,
-        duration: const Duration(seconds: 1), curve: Curves.fastOutSlowIn);
+  Future<void> _selectDay(DateTime day) async {
+    final target = Tools.dateOnly(day);
+    if (Tools.isSameDay(target, _selectedDay)) return;
+    setState(() => _selectedDay = target);
+    await _db.setTimelineDay(target);
+    if (!mounted) return;
+    await _scrollToBottom(animate: false);
+  }
+
+  void _backToToday() => _selectDay(Tools.dateOnly(DateTime.now()));
+
+  bool get _isToday => Tools.isSameDay(_selectedDay, Tools.dateOnly(DateTime.now()));
+
+  Color _accent(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+          ? Colors.lightGreen.shade300
+          : Colors.lightGreen.shade700;
+
+  Future<void> _send() async {
+    final content = _controller.text.trim();
+    if (content.isEmpty) {
+      Get.snackbar('error', '内容为空！', duration: const Duration(seconds: 1));
+      return;
+    }
+    final now = DateTime.now();
+    // 查看历史日期时补记：时间使用所选日期的当天此刻，方便按时间顺序归入那一天
+    final DateTime created = _isToday
+        ? now
+        : DateTime(_selectedDay.year, _selectedDay.month, _selectedDay.day,
+            now.hour, now.minute, now.second);
+    _controller.clear();
+    await _db.addNote(content, cabId: 10, createdTime: created);
+    if (!mounted) return;
+    _scrollToBottom();
+    Get.snackbar(
+      'success',
+      _isToday ? '草稿添加成功！' : '已补记到 ${Tools.fmtMD(Tools.fmtYMD(_selectedDay))}',
+      duration: const Duration(seconds: 1),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    Database db = Get.find<Database>();
-    TextEditingController controller = TextEditingController();
+    final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       resizeToAvoidBottomInset: true,
       appBar: const MyAppBar(title: '日记'),
       body: Column(
         children: [
-          const MyCalendarBar(),
-          Expanded(
-            child: contentList(),
-          ),
-          // contentList(),
-          // const MyFooter(),
-
-          // 底部输入框
-          bottomInput(controller, db),
+          const SizedBox(height: 2),
+          Obx(() => MyCalendarBar(
+                selectedDate: _selectedDay,
+                counts: Map<String, int>.from(_db.dayCounts),
+                onChanged: _selectDay,
+              )),
+          _dayHeader(scheme),
+          Expanded(child: _dayContent(scheme)),
+          _bottomInput(),
         ],
       ),
-
-      // persistentFooterAlignment: AlignmentDirectional.center,
-      // persistentFooterButtons: [
-
-      // // 选择图片按钮
-      // MyCircleToolButton(
-      //   icon: Icons.image_outlined,
-      //   onPressed: () async {
-      //     final pickedImage =
-      //         await ImagePicker().pickImage(source: ImageSource.gallery);
-      //     if (pickedImage != null) {
-      //       // _updateSelectedImage(File(pickedImage.path));
-      //       // _saveImagePath(pickedImage.path);
-      //       debugPrint('pickedImage:${pickedImage.path}');
-      //       db.addNote(pickedImage.path, cabId: 8);
-      //       Get.snackbar("success", "图片添加成功！");
-      //     }
-      //   },
-      // ),
-      // // 添加todo按钮
-      // MyCircleToolButton(
-      //   icon: Icons.check_box_outlined,
-      //   onPressed: () {
-      //     Get.bottomSheet(MyBottomSheet(
-      //       title: '添加待办',
-      //       text: '',
-      //       controller: controller,
-      //       onPressed: () {
-      //         String content = controller.text.trim();
-      //         if (content.isNotEmpty) {
-      //           db.addNote(controller.text.trim(), cabId: 0);
-      //           controller.clear();
-      //           Get.back();
-      //           Get.snackbar('success', '待办添加成功！',
-      //               duration: const Duration(seconds: 1));
-      //         } else {
-      //           Get.snackbar('error', '内容为空！',
-      //               duration: const Duration(seconds: 1));
-      //         }
-      //       },
-      //     ));
-      //   },
-      // ),
-      // // 剪贴板按钮
-      // MyCircleToolButton(
-      //   icon: Icons.paste_rounded,
-      //   onPressed: () {
-      //     FlutterClipboard.paste().then((value) {
-      //       if (value.trim() == '') {
-      //         Get.snackbar("error", "剪贴板内容为空！");
-      //       } else {
-      //         db.addNote(value.trim());
-      //         Get.snackbar("success", "笔记快捷添加成功！",
-      //             duration: const Duration(seconds: 1));
-      //       }
-      //     });
-      //   },
-      // ),
-      // MyCircleToolButton(
-      //     icon: CupertinoIcons.add,
-      //     onPressed: () => Get.bottomSheet(
-      //           MyBottomSheet(
-      //             title: '添加草稿',
-      //             text: '',
-      //             controller: controller,
-      //             onPressed: () {
-      //               String content = controller.text.trim();
-      //               if (content.isNotEmpty) {
-      //                 db.addNote(controller.text.trim(), cabId: 10);
-      //                 controller.clear();
-      //                 Get.back();
-      //                 Get.snackbar('success', '草稿添加成功！',
-      //                     duration: const Duration(seconds: 1));
-      //               } else {
-      //                 Get.snackbar('error', '内容为空！',
-      //                     duration: const Duration(seconds: 1));
-      //               }
-      //             },
-      //           ),
-      //         )),
-      // ],
     );
   }
 
-  GetBuilder<Database> contentList() {
-    return GetBuilder<Database>(
-        init: Database(),
-        builder: (db) => ListView.builder(
-              shrinkWrap: true, //这一行不要列表无法显示
-              controller: _scrollController,
-              // physics:
-              //     const NeverScrollableScrollPhysics(), //不要无法滚动
-              itemCount: db.allNotes.length,
-              itemBuilder: (BuildContext context, int index) {
-                final currentNote = db.allNotes[index];
-                return GestureDetector(
-                    onDoubleTap: () =>
-                        Get.toNamed('/editNote', arguments: currentNote),
-                    child: MyTimelineTile(MyCardContent(
-                      note: currentNote,
-                      textCollapsed: false,
-                    )
-                        // Text(currentNote.text)
-                        ));
-              },
-            ));
-  }
-
-  Padding bottomInput(TextEditingController controller, Database db) {
+  Widget _dayHeader(ColorScheme scheme) {
+    final accent = _accent(context);
+    final today = _isToday;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 10, 0, 25),
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
       child: Row(
         children: [
           Expanded(
-              // height: 60,
-              // width: 300,
-              child: MyInputTextField(
-            controller: controller,
-            focusNode: myFocusNode,
-          )),
-          MyCircleToolButton(
-            icon: Icons.send_rounded,
-            onPressed: () {
-              String content = controller.text.trim();
-              if (content.isNotEmpty) {
-                db.addNote(controller.text.trim(), cabId: 10);
-                controller.clear();
-                scrollDown();
-                // Get.back();
-                Get.snackbar('success', '草稿添加成功！',
-                    duration: const Duration(seconds: 1));
-              } else {
-                Get.snackbar('error', '内容为空！',
-                    duration: const Duration(seconds: 1));
-              }
-            },
-          )
+            child: Text(
+              Tools.fmtMDWeek(_selectedDay),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 0.2,
+                color: scheme.inversePrimary,
+              ),
+            ),
+          ),
+          Obx(() => Text(
+                '共 ${_db.dayNotes.length} 条',
+                style: TextStyle(fontSize: 12, color: scheme.tertiary),
+              )),
+          if (!today) ...[
+            const SizedBox(width: 10),
+            GestureDetector(
+              onTap: _backToToday,
+              behavior: HitTestBehavior.opaque,
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                decoration: BoxDecoration(
+                  color: accent.withOpacity(0.12),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.today_rounded, size: 13, color: accent),
+                    const SizedBox(width: 3),
+                    Text(
+                      '回今天',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: accent,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ],
+      ),
+    );
+  }
+
+  Widget _dayContent(ColorScheme scheme) {
+    return Obx(() {
+      final notes = _db.dayNotes;
+      if (notes.isEmpty) return _emptyState(scheme);
+      return ListView.builder(
+        controller: _scrollController,
+        padding: const EdgeInsets.fromLTRB(0, 8, 16, 12),
+        itemCount: notes.length,
+        itemBuilder: (context, index) {
+          final note = notes[index];
+          final created =
+              note.createdTime ?? DateTime.fromMillisecondsSinceEpoch(0);
+          return GestureDetector(
+            onDoubleTap: () => Get.toNamed('/editNote', arguments: note),
+            child: MyTimelineTile(
+              MyCardContent(note: note, textCollapsed: false),
+              timeLabel: Tools.fmtTime(created),
+              tag: note.cabId == 10 ? '草稿' : null,
+              isFirst: index == 0,
+              isLast: index == notes.length - 1,
+            ),
+          );
+        },
+      );
+    });
+  }
+
+  Widget _emptyState(ColorScheme scheme) {
+    final accent = _accent(context);
+    final today = _isToday;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 64,
+              height: 64,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: scheme.primary,
+              ),
+              child: Icon(
+                Icons.auto_stories_outlined,
+                size: 28,
+                color: scheme.tertiary,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              '这一天还没有记录',
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                color: scheme.inversePrimary,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              today ? '在下方写下此刻的想法吧' : '在下方补记这一天的片段，或切换到其他日期',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 12,
+                height: 1.5,
+                color: scheme.tertiary,
+              ),
+            ),
+            if (!today) ...[
+              const SizedBox(height: 16),
+              GestureDetector(
+                onTap: _backToToday,
+                behavior: HitTestBehavior.opaque,
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: accent.withOpacity(0.12),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    '回到今天',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: accent,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _bottomInput() {
+    final today = _isToday;
+    final hint = today
+        ? '写下此刻的想法…'
+        : '补记 ${Tools.fmtMD(Tools.fmtYMD(_selectedDay))} 的片段…';
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Expanded(
+              child: MyInputTextField(
+                controller: _controller,
+                focusNode: _focusNode,
+                hintText: hint,
+              ),
+            ),
+            const SizedBox(width: 8),
+            MyCircleToolButton(
+              icon: Icons.send_rounded,
+              onPressed: _send,
+            ),
+          ],
+        ),
       ),
     );
   }

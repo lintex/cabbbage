@@ -72,7 +72,7 @@ class MyInputTextField extends StatelessWidget {
         // hitText 和 labelText 同时存在有些问题
         hintText: hintText,
         hintStyle:
-            TextStyle(color: Theme.of(context).colorScheme.inversePrimary),
+            TextStyle(color: Theme.of(context).colorScheme.tertiary),
         // labelText: labelText,
         // labelStyle:
         //     TextStyle(color: Theme.of(context).colorScheme.inversePrimary),
