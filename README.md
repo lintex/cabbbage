@@ -35,8 +35,8 @@
 - 轻量配置（主题、昵称、UUID、版本号）也存 `GetStorage`；
 - 云端同步（可选）：Cloudflare Worker + D1 提供注册 / 登录 / 登出与增量同步接口，按 `user_id` 严格隔离；本地读写不依赖网络，断网照常使用，网络恢复后自动同步。
 
-- 当前版本：`26.1223.1521`（`pubspec.yaml` 写作 `26.12.23+26122315`，构建时用 `--build-name=26.1223.1521 --build-number=26122315`）
-- 版本规则：统一使用「两位年份.月日.时分」三段式，如 `26.1223.1521`（月日四位、24 小时制两位时分）；Android `versionCode` 取 `YYMMDDHH`（如 `26122315`，不超过 2100000000）
+- 当前版本：`26.1223.1958`（`pubspec.yaml` 写作 `26.12.23+26122319`，构建时用 `--build-name=26.1223.1958 --build-number=26122319`）
+- 版本规则：统一使用「两位年份.月日.时分」三段式，如 `26.1223.1958`（月日四位、24 小时制两位时分）；Android `versionCode` 取 `YYMMDDHH`（如 `26122319`，不超过 2100000000）
 - 状态管理：**GetX**（路由、依赖注入、响应式）
 - 融合自「小西跑步助手」微信小程序（XiaoxiTools）的全部实用功能，并修复了原 cabbbage 的多处缺陷
 
@@ -341,8 +341,8 @@ flutter test
 ### 构建
 
 ```bash
-# Android（版本号规则：两位年份.月日.时分，如 26.1223.1521）
-flutter build apk --release --build-name="26.1223.1521" --build-number=26122315
+# Android（版本号规则：两位年份.月日.时分，如 26.1223.1958）
+flutter build apk --release --build-name="26.1223.1958" --build-number=26122319
 
 # iOS
 flutter build ios --release
@@ -350,7 +350,7 @@ flutter build ios --release
 
 ### 发布到 GitHub Releases
 
-1. 构建：`flutter build apk --release --build-name="26.1223.1521" --build-number=26122315`；
+1. 构建：`flutter build apk --release --build-name="26.1223.1958" --build-number=26122319`；
 2. 产物在 `build/app/outputs/flutter-apk/app-release.apk`，重命名为 `Cabbbage.<version>.apk`；
 3. 推送 tag `v<version>` 并在 GitHub 创建 Release，上传上述 APK。
 
@@ -410,16 +410,16 @@ flutter pub cache clean  # 清 Flutter 包缓存（谨慎，会影响其他项�
 
 ## 版本发布清单
 
-版本号规则：统一为「两位年份.月日.时分」三段式（24 小时制），如 `26.1223.1521`；Android `versionCode` 取 `YYMMDDHH`（如 `26122315`，上限 2100000000，可沿用至 2099 年）。
+版本号规则：统一为「两位年份.月日.时分」三段式（24 小时制），如 `26.1223.1958`；Android `versionCode` 取 `YYMMDDHH`（如 `26122319`，上限 2100000000，可沿用至 2099 年）。
 
 每次发版按顺序检查：
 
-1. `pubspec.yaml`：`version: <YY.MM.DD>+<YYMMDDHH>`（如 `26.12.23+26122315`，仅用于对齐构建号，展示名由 build-name 指定）；
-2. `lib/pages/welcome_page.dart`：同步更新 `version`（时分，如 `1521`）、`buildName`（两位年份.月日，如 `26.1223`）、`buildNumber`（如 `26122315`）三个写入值；
+1. `pubspec.yaml`：`version: <YY.MM.DD>+<YYMMDDHH>`（如 `26.12.23+26122319`，仅用于对齐构建号，展示名由 build-name 指定）；
+2. `lib/pages/welcome_page.dart`：同步更新 `version`（时分，如 `1958`）、`buildName`（两位年份.月日，如 `26.1223`）、`buildNumber`（如 `26122319`）三个写入值；
 3. `lib/main.dart`：`isFirstRun()` 中的 `buildNumber` 阈值（当前 `< 13`）按需调整——调大后老用户升级会再次进入欢迎页；
 4. 如有 Isar 模型变更：执行 `build_runner` 并确认旧数据兼容；
-5. 构建：`flutter build apk --release --build-name="26.1223.1521" --build-number=26122315`；
-6. 关于页「检查更新」直接读取 GitHub 仓库 `lintex/cabbbage` 的最新 Release（`tag_name` 形如 `v26.1223.1521`，安装包取 Release 中的 `.apk` 资产）；**发版时必须创建 Release、打 `v<完整版本号>` tag 并上传 `Cabbbage.<完整版本号>.apk`**，否则客户端检查更新会提示「已是最新版本」或找不到安装包。
+5. 构建：`flutter build apk --release --build-name="26.1223.1958" --build-number=26122319`；
+6. 关于页「检查更新」直接读取 GitHub 仓库 `lintex/cabbbage` 的最新 Release（`tag_name` 形如 `v26.1223.1958`，安装包取 Release 中的 `.apk` 资产）；**发版时必须创建 Release、打 `v<完整版本号>` tag 并上传 `Cabbbage.<完整版本号>.apk`**，否则客户端检查更新会提示「已是最新版本」或找不到安装包。
 
 ---
 

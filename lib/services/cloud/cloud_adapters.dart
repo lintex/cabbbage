@@ -12,6 +12,7 @@ import 'package:cabbbage/services/cloud/cloud_models.dart';
 import 'package:cabbbage/tools/tools.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
+import 'package:isar/isar.dart';
 
 /// 某个集合的本地数据：云端 record_id -> 记录 data
 typedef LocalRecords = Map<String, Map<String, dynamic>>;
@@ -83,7 +84,7 @@ class CloudAdapters {
   static Future<LocalRecords> _collectNotes() async {
     final map = _readMap(_kNoteMap);
     final out = <String, Map<String, dynamic>>{};
-    final notes = await Database.isar.notes.where().findAll();
+    final notes = await Database.isar.notes.where().anyId().findAll();
     for (final n in notes) {
       final rid = _remoteIdFor('${n.id}', map);
       out[rid] = <String, dynamic>{
@@ -100,7 +101,7 @@ class CloudAdapters {
   static Future<LocalRecords> _collectMarathons() async {
     final map = _readMap(_kMarathonMap);
     final out = <String, Map<String, dynamic>>{};
-    final marathons = await Database.isar.marathons.where().findAll();
+    final marathons = await Database.isar.marathons.where().anyId().findAll();
     for (final m in marathons) {
       final rid = _remoteIdFor('${m.id}', map);
       out[rid] = <String, dynamic>{

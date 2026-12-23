@@ -11,9 +11,9 @@ import 'package:path_provider/path_provider.dart';
 String currentVersion = '';
 
 /// 拼装用于展示的完整版本号。
-/// 现行版本号为「两位年份.月日.时分」三段式（如 26.1223.1521），发版构建的
-/// build-name 已是完整版本号，此时直接使用，不再追加 buildNumber（26122315），
-/// 避免出现 26.1223.1521.26122315 这样的重复尾号。
+/// 现行版本号为「两位年份.月日.时分」三段式（如 26.1223.1958），发版构建的
+/// build-name 已是完整版本号，此时直接使用，不再追加 buildNumber（26122319），
+/// 避免出现 26.1223.1958.26122319 这样的重复尾号。
 final RegExp _dateVersionPattern = RegExp(r'^\d{2}\.\d{4}\.\d{4}$');
 
 String formatAppVersion(String version, String buildNumber) {

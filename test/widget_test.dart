@@ -97,9 +97,9 @@ void main() {
 
   group('关于页版本号格式', () {
     test('两位年份.月日.时分 三段式版本号直接展示，不追加 buildNumber', () {
-      expect(formatAppVersion('26.1223.1521', '26122315'), '26.1223.1521');
+      expect(formatAppVersion('26.1223.1958', '26122319'), '26.1223.1958');
       expect(formatAppVersion('26.0803.1501', '26080315'), '26.0803.1501');
-      expect(formatAppVersion('26.1223.1521', ''), '26.1223.1521');
+      expect(formatAppVersion('26.1223.1958', ''), '26.1223.1958');
     });
 
     test('build-name 已含 buildNumber 时不重复追加', () {
