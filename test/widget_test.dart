@@ -96,6 +96,12 @@ void main() {
   });
 
   group('关于页版本号格式', () {
+    test('年.月.日.时分 四段式版本号直接展示，不追加 buildNumber', () {
+      expect(formatAppVersion('2026.12.23.1501', '2026122315'),
+          '2026.12.23.1501');
+      expect(formatAppVersion('2026.12.23.1501', ''), '2026.12.23.1501');
+    });
+
     test('build-name 已含 buildNumber 时不重复追加', () {
       expect(formatAppVersion('0.2.1.061222', '61222'), '0.2.1.061222');
       expect(formatAppVersion('0.2.1.061223', '61223'), '0.2.1.061223');

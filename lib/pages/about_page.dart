@@ -11,9 +11,13 @@ import 'package:path_provider/path_provider.dart';
 String currentVersion = '';
 
 /// 拼装用于展示的完整版本号。
-/// 发版构建的 build-name 已是完整版本号（如 0.2.1.061223，末段即 buildNumber 61223），
-/// 此时直接使用，不再追加 buildNumber，避免出现 0.2.1.061223.61223 这样的重复尾号。
+/// 现行版本号为「年.月.日.时分」四段式（如 2026.12.23.1501），发版构建的
+/// build-name 已是完整版本号，此时直接使用，不再追加 buildNumber（2026122315），
+/// 避免出现 2026.12.23.1501.2026122315 这样的重复尾号。
 String formatAppVersion(String version, String buildNumber) {
+  if (version.split('.').length >= 4) {
+    return version;
+  }
   final lastPart = version.split('.').last;
   final buildNum = int.tryParse(buildNumber);
   if (buildNum != null && int.tryParse(lastPart) == buildNum) {

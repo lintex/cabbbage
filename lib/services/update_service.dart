@@ -27,10 +27,10 @@ class LatestRelease {
     required this.assetSize,
   });
 
-  /// 规范化后的版本号，如 0.2.1.061224。
+  /// 规范化后的版本号，如 2026.12.23.1501。
   final String version;
 
-  /// Release 的 tag，如 v0.2.1.061224。
+  /// Release 的 tag，如 v2026.12.23.1501。
   final String tagName;
 
   /// Release 更新说明。

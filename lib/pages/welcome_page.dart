@@ -32,9 +32,9 @@ class WelcomePage extends StatelessWidget {
                     GetStorage box = GetStorage();
                     box.write('isFirstRun', false);
                     // TODO 每次更新重写版本号
-                    box.write('version', '061225');
-                    box.write('buildNumber', 61225);
-                    box.write('buildName', '0.2.1');
+                    box.write('version', '1501');
+                    box.write('buildNumber', 2026122315);
+                    box.write('buildName', '2026.12.23');
 
                     if (!box.hasData('userName')) {
                       box.write('userName', 'Guest');
