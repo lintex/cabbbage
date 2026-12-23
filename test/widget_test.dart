@@ -96,10 +96,10 @@ void main() {
   });
 
   group('关于页版本号格式', () {
-    test('年.月.日.时分 四段式版本号直接展示，不追加 buildNumber', () {
-      expect(formatAppVersion('2026.12.23.1501', '2026122315'),
-          '2026.12.23.1501');
-      expect(formatAppVersion('2026.12.23.1501', ''), '2026.12.23.1501');
+    test('两位年份.月日.时分 三段式版本号直接展示，不追加 buildNumber', () {
+      expect(formatAppVersion('26.1223.1512', '26122315'), '26.1223.1512');
+      expect(formatAppVersion('26.0803.1501', '26080315'), '26.0803.1501');
+      expect(formatAppVersion('26.1223.1512', ''), '26.1223.1512');
     });
 
     test('build-name 已含 buildNumber 时不重复追加', () {
