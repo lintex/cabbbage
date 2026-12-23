@@ -60,7 +60,7 @@
 | 课程表 | `/timeTable` | **可编辑**周课表：周一~周五（5 列）× 默认 8 节；点击左侧节次修改上课时间，点击格子编辑班级/老师/地点（可清空）；当前正在上课的节次自动淡红高亮；数据自动持久化 |
 | 尺子 | `/ruler` | 基于屏幕对角线估算物理尺寸的 `cm` / `inch` 双刻度尺（`CustomPainter` 绘制） |
 | 设置 | `/settings` | 昵称修改、UUID 复制、**自动切换黑夜模式（真正跟随系统）**、手动黑夜模式、**字体三档（小 0.88× / 中 1.00× / 大 1.16×，全局生效）**、**导出全部数据为 Markdown（可选保存文件夹，各分类一个 .md）**、系统管理、关于 |
-| 关于 | `/about` | 版本号、检查更新（腾讯云 API 网关接口）、版权信息；**连点 logo 7 次** 可进入隐藏的 `/manage` 管理页 |
+| 关于 | `/about` | 版本号、检查更新（读取 GitHub Releases 最新版本，可下载 APK 并调起系统安装器自动更新，下载中显示进度/支持取消，自动处理「安装未知应用」授权）、版权信息；**连点 logo 7 次** 可进入隐藏的 `/manage` 管理页 |
 | 全部功能 | `/grid` | 功能宫格聚合入口（记录与效率 / 跑步工具 两组） |
 | 欢迎页 | `/welcome` | 首次运行 / 新构建号首次启动时展示，写入默认配置与示例数据（仅当本地无赛事/无笔记时） |
 | 404 | `/notFound` | 未知路由兜底 |
@@ -139,6 +139,8 @@ cabbbage/
 │   │   ├── manage_page.dart         # 隐藏管理页（修改本地版本号等）
 │   │   ├── about_page.dart          # 关于 / 检查更新
 │   │   └── unknown_route_page.dart  # 404
+│   ├── services/
+│   │   └── update_service.dart      # 检查更新：GitHub Releases 查询/版本比较/APK 下载/调起安装
 │   ├── components/                  # 自定义 UI 组件（MyAppBar、MyLineChart、MyInputField、MySectionCard…）
 │   ├── theme/theme.dart             # lightMode / darkMode 与调色板变量
 │   └── tools/
@@ -355,7 +357,7 @@ flutter pub cache clean  # 清 Flutter 包缓存（谨慎，会影响其他项�
 | 全局配色 / 日夜主题 | `lib/theme/theme.dart` |
 | 通用组件 | `lib/components/my_*.dart` |
 | 日期/倒计时/UUID/图片落盘 | `lib/tools/tools.dart` |
-| 版本号与检查更新接口 | `lib/pages/about_page.dart`（`UserProvider.getVersion`） |
+| 版本号与检查更新 | `lib/pages/about_page.dart`（关于页与更新弹窗）、`lib/services/update_service.dart`（GitHub Releases 查询/下载/安装），原生安装通道见 `MainActivity.kt`（`canInstallPackages` / `openInstallPermissionSettings` / `installApk`）、`AndroidManifest.xml` 的 `FileProvider` 与 `REQUEST_INSTALL_PACKAGES`、`res/xml/file_paths.xml` |
 | 首次运行初始化数据 | `lib/pages/welcome_page.dart`、`lib/main.dart` 的 `isFirstRun()` |
 
 ### 新增页面模板
@@ -383,7 +385,7 @@ flutter pub cache clean  # 清 Flutter 包缓存（谨慎，会影响其他项�
 3. `lib/main.dart`：`isFirstRun()` 中的 `buildNumber` 阈值（当前 `< 13`）按需调整——调大后老用户升级会再次进入欢迎页；
 4. 如有 Isar 模型变更：执行 `build_runner` 并确认旧数据兼容；
 5. 构建：`flutter build apk --release --build-name="0.2.1.061224" --build-number=61224`；
-6. 关于页「检查更新」返回的版本由 `UserProvider.getVersion()` 指向的远程接口提供，发布后同步更新远端版本数据。
+6. 关于页「检查更新」直接读取 GitHub 仓库 `lintex/cabbbage` 的最新 Release（`tag_name` 形如 `v0.2.1.061224`，安装包取 Release 中的 `.apk` 资产）；**发版时必须创建 Release、打 `v<完整版本号>` tag 并上传 `Cabbbage.<完整版本号>.apk`**，否则客户端检查更新会提示「已是最新版本」或找不到安装包。
 
 ---
 
