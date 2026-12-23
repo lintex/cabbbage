@@ -21,6 +21,8 @@ class _RaceAssistantPageState extends State<RaceAssistantPage> {
   final RaceExtraController extraCtrl = Get.find<RaceExtraController>();
 
   bool _calendar = false;
+  bool _scrollCalendarOnBuild = false;
+  final GlobalKey _currentMonthKey = GlobalKey();
   bool _normalExpanded = true;
   bool _uncertainExpanded = true;
   bool _expiredExpanded = false;
@@ -137,7 +139,10 @@ class _RaceAssistantPageState extends State<RaceAssistantPage> {
             tooltip: '日历视图',
             icon: Icon(Icons.calendar_month_rounded,
                 color: _calendar ? accent : null),
-            onPressed: () => setState(() => _calendar = true),
+            onPressed: () {
+              if (!_calendar) _scrollCalendarOnBuild = true;
+              setState(() => _calendar = true);
+            },
           ),
           IconButton(
             tooltip: '添加比赛',
@@ -444,13 +449,31 @@ class _RaceAssistantPageState extends State<RaceAssistantPage> {
       if (month.isAfter(maxMonth)) maxMonth = month;
     }
 
+    final currentMonth = DateTime(now.year, now.month, 1);
     final months = <Widget>[];
     var cur = minMonth;
     var guard = 0;
     while (!cur.isAfter(maxMonth) && guard < 60) {
       guard++;
-      months.add(_calendarMonth(cur, all));
+      months.add(_calendarMonth(
+        cur,
+        all,
+        key: cur == currentMonth ? _currentMonthKey : null,
+      ));
       cur = DateTime(cur.year, cur.month + 1, 1);
+    }
+
+    // 进入日历视图后默认滚动到当月（数据未就绪时等下次重建再试）
+    if (_scrollCalendarOnBuild) {
+      _scrollCalendarOnBuild = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final ctx = _currentMonthKey.currentContext;
+        if (!mounted || ctx == null) {
+          _scrollCalendarOnBuild = true;
+          return;
+        }
+        Scrollable.ensureVisible(ctx, alignment: 0, duration: Duration.zero);
+      });
     }
 
     return ListView(
@@ -459,7 +482,7 @@ class _RaceAssistantPageState extends State<RaceAssistantPage> {
     );
   }
 
-  Widget _calendarMonth(DateTime month, List<Marathon> all) {
+  Widget _calendarMonth(DateTime month, List<Marathon> all, {Key? key}) {
     final scheme = Theme.of(context).colorScheme;
     final accent = Theme.of(context).focusColor;
     final year = month.year;
@@ -585,7 +608,7 @@ class _RaceAssistantPageState extends State<RaceAssistantPage> {
       ));
     }
 
-    return Container(
+    final card = Container(
       margin: const EdgeInsets.fromLTRB(18, 10, 18, 0),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
@@ -610,5 +633,9 @@ class _RaceAssistantPageState extends State<RaceAssistantPage> {
         ],
       ),
     );
+    // 当月卡片带一点顶部留白，滚动定位后不会紧贴顶部
+    return key == null
+        ? card
+        : Padding(key: key, padding: const EdgeInsets.only(top: 10), child: card);
   }
 }
