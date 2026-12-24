@@ -448,7 +448,7 @@ A：服务端所有记录以 `(user_id, collection, record_id)` 为主键，`use
 A：按记录维度的 Last-Write-Wins：每条记录带最后修改时间 `updatedAt`，服务端只接受不旧于现有版本的写入，被覆盖一方的本地会自动采纳服务端版本。图片记录只同步路径文本，不同步图片文件。
 
 **Q：桌面图标为什么显小 / 以后怎么换图标？**
-A：Android 8.0+ 使用自适应图标（108dp 画布，中心 66dp 安全区）。本项目在 `android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml`（及 `ic_launcher_round.xml`）配置了白色背景 `drawable/ic_launcher_background.xml` + 前景 `@mipmap/ic_launcher_foreground`；各密度前景 PNG 在 `mipmap-*/ic_launcher_foreground.png`（108dp 换算尺寸，图案占 90%），旧系统用的白底图标在 `mipmap-*/ic_launcher.png`。替换图标时请同时更新前景与各密度 `ic_launcher.png`，图案尽量裁掉透明留白、居中且不要超过画布，否则系统缩放后会显小。
+A：Android 8.0+ 使用自适应图标（108dp 画布，中心 66dp 安全区）。本项目在 `android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml`（及 `ic_launcher_round.xml`）配置了白色背景 `drawable/ic_launcher_background.xml` + 前景 `@mipmap/ic_launcher_foreground`；各密度前景 PNG 在 `mipmap-*/ic_launcher_foreground.png`（108dp 换算尺寸，图案占画布约 72%，须落在中心安全区内），旧系统用的白底图标在 `mipmap-*/ic_launcher.png`（图案约 84%）。替换图标：改好 `assets/images/logo.png` 后运行 `python3 tools/gen_icons.py` 即可一并重生 Android / 网页 / iOS / macOS / Windows 全部图标；图案居中、四周留出安全边距，超出画布会被桌面遮罩裁切，留白过多则会显小。
 
 ---
 
@@ -458,7 +458,7 @@ A：Android 8.0+ 使用自适应图标（108dp 画布，中心 66dp 安全区）
 - **旧路由保留**：`/newMarathon`、`/editMarathon`、`/marathonDetail` 仍指向旧页面，仅作兼容，可后续移除。
 - **设置页备份**：`lib/pages/settings_page_bak.dart` 为历史备份，可删除。
 - **天气模块**：`lib/models/weather_model.dart` 与 `assets/weatherAnimation/` 下的 Lottie 动画目前没有页面调用，为后续功能预留。
-- **包名**：Android `applicationId` 为 `com.example.xiao_note`，iOS Bundle ID 为 `com.example.xiaoNote`，正式发布前建议替换为正式域名包名。
+- **包名**：Android `applicationId` 为 `com.ixxj.cabbbage`（2026-12-24 由 `com.example.xiao_note` 迁入，供 OPPO 应用验证）；iOS Bundle ID 仍为 `com.example.xiaoNote`。
 - **未使用的依赖**：`provider` 当前未被引用，可在后续整理。
 - **原小程序未迁移**：微信登录、知晓云云同步/上传下载（依赖小程序账号与 BaaS），以及纯占位的 `plan` 训练课表页；云同步已改为可选的 Cloudflare Workers + D1 方案（`cloudflare/`、`docs/cloud-sync.md`）。
 - **云端同步的已知取舍**：图片文件本身不同步（仅同步路径文本，后续可接 R2）；无邮箱验证 / 找回密码 / 刷新 token；登出默认清本地 token，`POST /api/auth/logout {"all":true}` 才会让该账号所有 token 立即失效；客户端使用 `dart:io`，不支持 Flutter Web。
