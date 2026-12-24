@@ -36,18 +36,18 @@ class _TimelinePageState extends State<TimelinePage> {
     _selectedDay = Tools.dateOnly(DateTime.now());
     _focusNode.addListener(_onFocusChanged);
 
-    // 首次进入：加载今天的数据，并把列表定位到当天最新一条
+    // 首次进入：加载今天的数据（倒序展示，最新一条在最上方）
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await _db.setTimelineDay(_selectedDay);
       if (!mounted) return;
-      await _scrollToBottom(animate: false);
+      await _scrollToTop(animate: false);
     });
   }
 
   void _onFocusChanged() {
     if (_focusNode.hasFocus) {
       Future.delayed(const Duration(milliseconds: 320), () {
-        if (mounted) _scrollToBottom();
+        if (mounted) _scrollToTop();
       });
     }
   }
@@ -61,18 +61,17 @@ class _TimelinePageState extends State<TimelinePage> {
     super.dispose();
   }
 
-  Future<void> _scrollToBottom({bool animate = true}) async {
+  Future<void> _scrollToTop({bool animate = true}) async {
     await Future.delayed(const Duration(milliseconds: 60));
     if (!mounted || !_scrollController.hasClients) return;
-    final target = _scrollController.position.maxScrollExtent;
     if (animate) {
       await _scrollController.animateTo(
-        target,
+        0,
         duration: const Duration(milliseconds: 320),
         curve: Curves.easeOutCubic,
       );
     } else {
-      _scrollController.jumpTo(target);
+      _scrollController.jumpTo(0);
     }
   }
 
@@ -82,7 +81,7 @@ class _TimelinePageState extends State<TimelinePage> {
     setState(() => _selectedDay = target);
     await _db.setTimelineDay(target);
     if (!mounted) return;
-    await _scrollToBottom(animate: false);
+    await _scrollToTop(animate: false);
   }
 
   void _backToToday() => _selectDay(Tools.dateOnly(DateTime.now()));
@@ -110,7 +109,7 @@ class _TimelinePageState extends State<TimelinePage> {
     _controller.clear();
     await _db.addNote(content, cabId: 10, createdTime: created);
     if (!mounted) return;
-    _scrollToBottom();
+    _scrollToTop();
     Get.snackbar(
       'success',
       _isToday ? '草稿添加成功！' : '已补记到 ${Tools.fmtMD(Tools.fmtYMD(_selectedDay))}',

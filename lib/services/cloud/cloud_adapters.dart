@@ -6,6 +6,7 @@ import 'package:cabbbage/controllers/timetable_controller.dart';
 import 'package:cabbbage/models/database.dart';
 import 'package:cabbbage/models/marathon.dart';
 import 'package:cabbbage/models/note.dart';
+import 'package:cabbbage/models/seed_data.dart';
 import 'package:cabbbage/services/cloud/cloud_config.dart';
 import 'package:cabbbage/services/cloud/cloud_models.dart';
 import 'package:cabbbage/tools/tools.dart';
@@ -278,6 +279,26 @@ class CloudAdapters {
     for (final key in <String>[_kKitPanels, _kTimetable]) {
       await _box.remove(key);
     }
+  }
+
+  /// 删除本机的「内置默认种子」（首次进入 App 时写入的示例笔记 / 示例赛事）。
+  /// 仅用于新设备首次登录已有账号且云端已有数据时：这些种子不是用户数据，
+  /// 留着会在云端数据拉回后形成重复（并可能被当成新记录再上传一份），直接清掉。
+  static Future<void> removeLocalSeeds() async {
+    await Database.isar.writeTxn(() async {
+      final notes = await Database.isar.notes.where().anyId().findAll();
+      for (final n in notes) {
+        if (SeedData.isSeedNote(n.text)) {
+          await Database.isar.notes.delete(n.id);
+        }
+      }
+      final marathons = await Database.isar.marathons.where().anyId().findAll();
+      for (final m in marathons) {
+        if (SeedData.isSeedMarathon(name: m.name, time: m.time)) {
+          await Database.isar.marathons.delete(m.id);
+        }
+      }
+    });
   }
 
   /// 清空本机上的用户数据（切换账号时使用）。

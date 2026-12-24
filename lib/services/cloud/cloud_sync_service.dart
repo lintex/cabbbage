@@ -303,8 +303,9 @@ class CloudSyncService extends GetxController with WidgetsBindingObserver {
   /// 首次绑定账号时的远端探测：
   ///   - 云端为空（全新账号）：什么也不做，后续按正常流程把本地数据上传；
   ///   - 云端已有数据：先清空本地「整份文档型」集合（清单 / 课表）的默认种子，
-  ///     拉取全部远端数据写回本地，再把这些集合的本地现状记为同步基线（不再上传）。
-  /// 其余集合（笔记 / 赛事 / 健康记录 / 设置…）的本地数据仍会在随后正常上传合并。
+  ///     并删除本机自动写入的内置示例笔记 / 示例赛事，再拉取全部远端数据写回本地，
+  ///     最后把这些集合的本地现状记为同步基线（不再上传）。
+  /// 其余本地数据（用户自己写的笔记 / 赛事 / 健康记录 / 设置…）仍会在随后正常上传合并。
   Future<void> _pullRemoteFirstIfAccountHasData() async {
     final probe =
         await _auth.api.sync(since: 0, changes: const <CloudChange>[]);
@@ -315,6 +316,9 @@ class CloudSyncService extends GetxController with WidgetsBindingObserver {
       return;
     }
     await CloudAdapters.clearDocumentCollections();
+    // 本机首次进入时写入的示例笔记 / 示例赛事不是用户数据：不删的话，
+    // 云端原件拉回后会与本机种子重复，种子还会被当成新记录再上传一份。
+    await CloudAdapters.removeLocalSeeds();
     final all = <CloudChange>[...probe.changes];
     var cursor = probe.cursor;
     var more = probe.hasMore;

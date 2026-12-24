@@ -35,7 +35,7 @@
 - 轻量配置（主题、昵称、UUID）也存 `GetStorage`；版本号统一从安装包 `PackageInfo` 读取，不手动存储/填写；
 - 云端同步（可选）：Cloudflare Worker + D1 提供注册 / 登录 / 登出与增量同步接口，按 `user_id` 严格隔离；本地读写不依赖网络，断网照常使用，网络恢复后自动同步。
 
-- 当前版本：`26.1224.1905`（`pubspec.yaml` 写作 `26.12.24+26122419`，构建时用 `--build-name=26.1224.1905 --build-number=26122419`）
+- 当前版本：`26.1224.1925`（`pubspec.yaml` 写作 `26.12.24+26122420`，构建时用 `--build-name=26.1224.1925 --build-number=26122420`）
 - 版本规则：统一使用「两位年份.月日.时分」三段式，如 `26.1223.1958`（月日四位、24 小时制两位时分）；Android `versionCode` 取 `YYMMDDHH`（如 `26122319`，不超过 2100000000）
 - 状态管理：**GetX**（路由、依赖注入、响应式）
 - 融合自「小西跑步助手」微信小程序（XiaoxiTools）的全部实用功能，并修复了原 cabbbage 的多处缺陷
@@ -298,7 +298,7 @@ Isar 的 `Marathon` 模型字段保持不变（避免手改生成代码），赛
 - **服务端**（`cloudflare/`）：`schema.sql` 三张表（`users` / `user_seq` / `records`），`src/index.js` 提供 `/api/auth/register`、`/api/auth/login`、`/api/auth/logout`、`/api/me`、`/api/sync`、`/api/records` CRUD；密码 PBKDF2-SHA256（100,000 次迭代 + 随机盐），token 为 HS256 JWT（30 天）；**所有 SQL 都以 `user_id = ?` 过滤，`user_id` 只来自 token 校验结果**；冲突按 `updatedAt` Last-Write-Wins，删除写墓碑。
 - **客户端**（`lib/services/cloud/`）：`CloudAuthService` 负责登录态（GetStorage 持久化，重启免登录）；`CloudSyncService` 负责同步：本地当前数据 vs「影子状态」做差分 → 分批推送（每批 ≤ 20 条）+ 按 `cursor` 增量拉取 → `CloudAdapters` 写回 Isar / GetStorage 并调用各 Controller 的 `reload()` 刷新界面。
 - **离线与重试**：本地读写永远不依赖网络；网络异常 / 5xx 时按 10s、30s、1m、3m、5m 退避重试，回前台与每 45 秒也会自动同步（同步页可关自动同步或手动立即同步）。
-- **账号切换**：本机数据首次绑定账号后记录 `cloud_owner_uid`；登录其他账号会弹窗确认「清空本机数据并以新账号云端为准」，首轮只拉取不上传，避免串号。新设备 / 重装后首次登录已有账号时会先探测云端：云端为空则上传本机数据；云端已有数据则先拉取云端，清单 / 课表以云端为准，不重复上传默认种子。
+- **账号切换**：本机数据首次绑定账号后记录 `cloud_owner_uid`；登录其他账号会弹窗确认「清空本机数据并以新账号云端为准」，首轮只拉取不上传，避免串号。新设备 / 重装后首次登录已有账号时会先探测云端：云端为空则上传本机数据；云端已有数据则先拉取云端，清单 / 课表以云端为准，并删除本机首次进入时写入的内置示例笔记 / 示例赛事，不把默认种子重复上传（旧版本遗留的重复种子由启动时的一次性清理 `Database.cleanupDuplicateSeedData()` 处理，删除副本后随下次同步在云端一并删除）。
 - **同步范围**：笔记 / 待办 / 日记 / 图片记录文本、马拉松赛事及扩展状态、体重 / 锻炼 / 饮食、参赛清单、课程表、`userName` / `font_level` / `rulerScaleFactor` / `autoDarkMode` / `isDarkMode`；**不同步**图片文件本身与 `uuid` / 版本号等设备信息。
 - **集合与 record_id 映射**：`notes`、`marathons` 用本地 id → 云端 uuid 映射（`cloud_map_notes` / `cloud_map_marathons`）；`race_extras` 按赛事云端 uuid；`health_*` 用日期；`kit_panels` 用条目 id；`timetable` 固定 `default`；`settings` 用设置 key（服务端数据写回本地时有白名单校验）。
 

@@ -54,6 +54,8 @@ Future<void> main() async {
   await GetStorage.init();
   // 一次性迁移：旧版「小西语录」数据转为普通笔记，并清理旧的语录存储
   await Database.migrateLegacyQuotes();
+  // 一次性修复：清理与云端同步重复的内置示例笔记 / 示例赛事
+  await Database.cleanupDuplicateSeedData();
   // 首屏随机会话语录（各页面滚动列表底部的最后一项）
   await refreshMyQuote();
   // 回到前台时再换一句

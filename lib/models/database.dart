@@ -4,6 +4,7 @@ import 'package:isar/isar.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:cabbbage/models/marathon.dart';
 import 'package:cabbbage/models/note.dart';
+import 'package:cabbbage/models/seed_data.dart';
 import 'package:cabbbage/tools/tools.dart';
 import 'package:get_storage/get_storage.dart';
 
@@ -48,6 +49,60 @@ class Database extends GetxController {
     });
     await box.remove('quotes_list');
     debugPrint('[迁移] 小西语录转为笔记：$count 条，已清理 quotes_list');
+  }
+
+  /// 一次性修复：早期版本在「新设备首次登录已有云端账号」时，会把本机自动写入的
+  /// 内置示例笔记 / 示例赛事当成用户数据再上传一份，与云端拉回的同一批内容重复。
+  /// 这里按内容识别内置示例数据：同一内容存在多份时只保留一份，删除其余副本
+  /// （删除后下一次云同步会给这些副本打上删除标记，云端与其他设备一并清理）。
+  ///    - 示例笔记：保留创建时间最早的一份（云端原件早于本机种子）；
+  ///    - 示例赛事：没有创建时间，保留本地 id 最大的一份（本机种子先写入、id 更小，
+  ///      后从云端拉回的副本 id 更大）。
+  /// 幂等：没有重复时什么都不做。
+  static Future<void> cleanupDuplicateSeedData() async {
+    final notes = await isar.notes.where().anyId().findAll();
+    final noteGroups = <String, List<Note>>{};
+    for (final n in notes) {
+      if (!SeedData.isSeedNote(n.text)) continue;
+      noteGroups.putIfAbsent('${n.cabId}|${n.text.trim()}', () => <Note>[]).add(n);
+    }
+    final removeNoteIds = <int>[];
+    for (final list in noteGroups.values) {
+      if (list.length < 2) continue;
+      list.sort((a, b) {
+        final ta = a.createdTime?.millisecondsSinceEpoch ?? 0;
+        final tb = b.createdTime?.millisecondsSinceEpoch ?? 0;
+        if (ta != tb) return ta.compareTo(tb);
+        return b.id.compareTo(a.id);
+      });
+      removeNoteIds.addAll(list.skip(1).map((n) => n.id));
+    }
+
+    final marathons = await isar.marathons.where().anyId().findAll();
+    final marathonGroups = <String, List<Marathon>>{};
+    for (final m in marathons) {
+      if (!SeedData.isSeedMarathon(name: m.name, time: m.time)) continue;
+      marathonGroups
+          .putIfAbsent('${m.name}|${m.time?.millisecondsSinceEpoch}', () => <Marathon>[])
+          .add(m);
+    }
+    final removeMarathonIds = <int>[];
+    for (final list in marathonGroups.values) {
+      if (list.length < 2) continue;
+      list.sort((a, b) => b.id.compareTo(a.id));
+      removeMarathonIds.addAll(list.skip(1).map((m) => m.id));
+    }
+
+    if (removeNoteIds.isEmpty && removeMarathonIds.isEmpty) return;
+    await isar.writeTxn(() async {
+      for (final id in removeNoteIds) {
+        await isar.notes.delete(id);
+      }
+      for (final id in removeMarathonIds) {
+        await isar.marathons.delete(id);
+      }
+    });
+    debugPrint('[迁移] 清理重复的内置示例数据：笔记 ${removeNoteIds.length} 条、赛事 ${removeMarathonIds.length} 条');
   }
   // ----------------------------------------------
   //  Marathon表相关操作
@@ -193,12 +248,12 @@ class Database extends GetxController {
   final List lastTodos = [].obs;
   final List allNotes = [].obs;
 
-  // 日记页：当前选中的日期、当天记录（按创建时间升序）、最近日期各自记录条数（用于日期条圆点）
+  // 日记页：当前选中的日期、当天记录（按创建时间倒序，最新在上）、最近日期各自记录条数（用于日期条圆点）
   final Rx<DateTime> timelineDay = Tools.dateOnly(DateTime.now()).obs;
   final RxList<Note> dayNotes = <Note>[].obs;
   final RxMap<String, int> dayCounts = <String, int>{}.obs;
 
-  // 切换日记页选中的日期并按时间顺序加载当天记录
+  // 切换日记页选中的日期并按时间倒序加载当天记录（最新的排最前）
   Future<void> setTimelineDay(DateTime day) async {
     final target = Tools.dateOnly(day);
     timelineDay.value = target;
@@ -206,14 +261,14 @@ class Database extends GetxController {
     await _fetchDayCounts();
   }
 
-  // 读取某一天（00:00 ~ 次日 00:00）创建的全部记录，按创建时间升序
+  // 读取某一天（00:00 ~ 次日 00:00）创建的全部记录，按创建时间倒序
   Future<void> _fetchDayNotes(DateTime day) async {
     final start = Tools.dateOnly(day);
     final end = start.add(const Duration(days: 1));
     List<Note> notes = await isar.notes
         .filter()
         .createdTimeBetween(start, end, includeLower: true, includeUpper: false)
-        .sortByCreatedTime()
+        .sortByCreatedTimeDesc()
         .findAll();
     // 快速切换日期时避免旧查询回填覆盖新日期
     if (Tools.isSameDay(timelineDay.value, start)) {
