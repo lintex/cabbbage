@@ -357,6 +357,10 @@ class Database extends GetxController {
     await _fetchDayNotes(timelineDay.value);
     await _fetchDayCounts();
     debugPrint("[成功][Note]Note数据读取成功！");
+    // 通知 GetBuilder<Database> 页面（待办 / 笔记 / 日记等）：
+    // 异步读取完成后重建界面。否则从桌面小组件冷启动直接进入 /todo、/note 时，
+    // 首帧渲染时数据还没读完，会一直停留在「没有数据」的空状态。
+    update();
     // 同步桌面小组件「待办事项」「随机笔记」的数据
     WidgetBridge.sync(this);
   }
