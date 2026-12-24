@@ -1,5 +1,6 @@
 import 'package:cabbbage/components/my_app_bar.dart';
 import 'package:cabbbage/components/my_input_field.dart';
+import 'package:cabbbage/components/my_quote_footer.dart';
 import 'package:cabbbage/components/my_settings_tile.dart';
 import 'package:cabbbage/components/my_trailing.dart';
 import 'package:cabbbage/controllers/font_scale_controller.dart';
@@ -354,6 +355,8 @@ class _SettingPageState extends State<SettingPage> {
             trailing: const MyTrailing(),
             onPressed: () => Get.toNamed('/about'),
           ),
+          // 随机语录：列表最后一项，随页面滚动
+          const MyQuoteFooter(),
         ],
       ),
     );

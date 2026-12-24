@@ -1,3 +1,4 @@
+import 'package:cabbbage/components/my_quote_footer.dart';
 import 'package:cabbbage/components/my_input_field.dart';
 import 'package:cabbbage/models/database.dart';
 import 'package:cabbbage/pages/notePage/my_tools_bar.dart';
@@ -68,6 +69,8 @@ class _NewNotePageState extends State<NewNotePage> {
               controller: controller,
               noteId: 0,
             ),
+            // 随机语录：页面内容最后一项，随页面滚动
+            const MyQuoteFooter(),
           ],
         ),
       ),

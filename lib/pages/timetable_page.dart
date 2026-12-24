@@ -1,4 +1,5 @@
 import 'package:cabbbage/components/my_app_bar.dart';
+import 'package:cabbbage/components/my_quote_footer.dart';
 import 'package:cabbbage/components/my_input_field.dart';
 import 'package:cabbbage/controllers/timetable_controller.dart';
 import 'package:cabbbage/models/timetable_models.dart';
@@ -231,6 +232,8 @@ class _TimetablePageState extends State<TimetablePage> {
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 11, color: scheme.tertiary),
               ),
+              // 随机语录：页面滚动的最后一项
+              const MyQuoteFooter(padding: EdgeInsets.fromLTRB(34, 14, 34, 4)),
             ],
           ),
         );

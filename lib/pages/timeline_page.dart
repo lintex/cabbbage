@@ -2,6 +2,7 @@ import 'package:cabbbage/components/my_calendar_bar.dart';
 import 'package:cabbbage/components/my_card_content.dart';
 import 'package:cabbbage/components/my_circle_tool_button.dart';
 import 'package:cabbbage/components/my_input_textfield.dart';
+import 'package:cabbbage/components/my_quote_footer.dart';
 import 'package:cabbbage/components/my_timeline_tile.dart';
 import 'package:cabbbage/controllers/health_controller.dart';
 import 'package:cabbbage/models/database.dart';
@@ -253,8 +254,14 @@ class _TimelinePageState extends State<TimelinePage> {
       return ListView.builder(
         controller: _scrollController,
         padding: const EdgeInsets.fromLTRB(0, 8, 16, 12),
-        itemCount: total,
+        // 末尾多一项：随机语录，随列表一起滚动
+        itemCount: total + 1,
         itemBuilder: (context, index) {
+          if (index == total) {
+            return const MyQuoteFooter(
+              padding: EdgeInsets.fromLTRB(34, 18, 20, 8),
+            );
+          }
           if (index < notes.length) {
             final note = notes[index];
             final created =

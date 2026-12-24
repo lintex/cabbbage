@@ -1,3 +1,4 @@
+import 'package:cabbbage/components/my_quote_footer.dart';
 import 'package:cabbbage/components/my_bottom_sheet.dart';
 import 'package:cabbbage/pages/marathonPage/marathon_func.dart';
 import 'package:cabbbage/pages/marathonPage/marathon_input_tile.dart';
@@ -187,6 +188,8 @@ class EditMarathonPage extends StatelessWidget {
                 controller: marathonBibNumberController,
                 hintText: "参赛号码",
               ),
+              // 随机语录：页面内容最后一项，随页面滚动
+              const MyQuoteFooter(),
             ],
           ),
         )));

@@ -54,6 +54,10 @@ Future<void> main() async {
   await GetStorage.init();
   // 一次性迁移：旧版「小西语录」数据转为普通笔记，并清理旧的语录存储
   await Database.migrateLegacyQuotes();
+  // 首屏随机会话语录（各页面滚动列表底部的最后一项）
+  await refreshMyQuote();
+  // 回到前台时再换一句
+  WidgetsBinding.instance.addObserver(const QuoteLifecycleObserver());
 
   // 注册全局控制器（本地 JSON 存储，不依赖 Isar 代码生成）
   Get.put(FontScaleController(), permanent: true);
@@ -90,18 +94,14 @@ Future<void> main() async {
             data: MediaQuery.of(context).copyWith(
               textScaler: TextScaler.linear(scale),
             ),
-            child: Column(
-              children: [
-                Expanded(child: child ?? const SizedBox.shrink()),
-                // 所有页面底部统一显示一条随机笔记
-                MyQuoteFooter(key: myQuoteFooterKey),
-              ],
-            ),
+            // 语录已改为各页面滚动内容的最后一项（MyQuoteFooter），
+            // 不再在屏幕底部固定显示一条横条
+            child: child ?? const SizedBox.shrink(),
           ),
         );
       },
-      // 每次进入新页面，底部语录换一句随机笔记
-      routingCallback: (routing) => myQuoteFooterKey.currentState?.repick(),
+      // 每次进入新页面，换一句随机笔记
+      routingCallback: (routing) => refreshMyQuote(),
       // 第一次运行程序，显示欢迎界面
       // home: isFirstRun() ? const WelcomePage() : const DashboardPage(),
       initialRoute: isFirstRun() ? '/welcome' : '/dashboard',

@@ -1,5 +1,6 @@
 import 'package:cabbbage/components/my_app_bar.dart';
 import 'package:cabbbage/components/my_button.dart';
+import 'package:cabbbage/components/my_quote_footer.dart';
 import 'package:cabbbage/tools/app_version.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -11,7 +12,7 @@ class ManagePage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
         appBar: const MyAppBar(title: "管理页面"),
-        body: Padding(
+        body: SingleChildScrollView(
           padding: const EdgeInsets.all(20.0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -47,7 +48,9 @@ class ManagePage extends StatelessWidget {
                         }),
                   ),
                 ],
-              )
+              ),
+              // 随机语录：页面内容最后一项，随页面滚动
+              const MyQuoteFooter(padding: EdgeInsets.fromLTRB(0, 28, 0, 0)),
             ],
           ),
         ));

@@ -1,4 +1,5 @@
 import 'package:cabbbage/components/my_app_bar.dart';
+import 'package:cabbbage/components/my_quote_footer.dart';
 import 'package:cabbbage/components/my_grid_tile.dart';
 import 'package:cabbbage/components/my_section_card.dart';
 import 'package:flutter/material.dart';
@@ -110,6 +111,8 @@ class GridPage extends StatelessWidget {
                 icon: Icons.info_outline_rounded,
               ),
             ]),
+            // 随机语录：页面滚动的最后一项
+            const MyQuoteFooter(),
           ],
         ),
       ),

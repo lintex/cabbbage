@@ -1,5 +1,6 @@
 import 'package:cabbbage/components/my_app_bar.dart';
 import 'package:cabbbage/components/my_input_field.dart';
+import 'package:cabbbage/components/my_quote_footer.dart';
 import 'package:cabbbage/components/my_section_card.dart';
 import 'package:cabbbage/models/rank_standard.dart';
 import 'package:cabbbage/tools/pace_math.dart';
@@ -280,6 +281,8 @@ class _RankPageState extends State<RankPage> {
               style: TextStyle(fontSize: 11, color: scheme.tertiary),
             ),
           ),
+          // 随机语录：列表最后一项，随页面滚动
+          const MyQuoteFooter(),
         ],
       ),
     );

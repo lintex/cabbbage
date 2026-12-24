@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:cabbbage/components/my_app_bar.dart';
+import 'package:cabbbage/components/my_quote_footer.dart';
 import 'package:cabbbage/components/my_read_more_text.dart';
 import 'package:cabbbage/models/note.dart';
 import 'package:flutter/material.dart';
@@ -47,6 +48,8 @@ class NoteDetailPage extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   MyReadMoreText(note.text, trimLines: 15),
+                  // 随机语录：滚动内容最后一项
+                  const MyQuoteFooter(),
                 ],
               ),
       ),

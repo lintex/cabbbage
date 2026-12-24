@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:cabbbage/components/my_quote_footer.dart';
 import 'package:cabbbage/components/my_button.dart';
 import 'package:cabbbage/components/my_textfield.dart';
 import 'package:cabbbage/models/database.dart';
@@ -164,6 +165,8 @@ class NewMarathonPage extends StatelessWidget {
                 controller: marathonFinishController,
                 hintText: "比赛终点",
               ),
+              // 随机语录：页面内容最后一项，随页面滚动
+              const MyQuoteFooter(),
             ],
           ),
         )));

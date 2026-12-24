@@ -23,7 +23,7 @@ if (flutterVersionName == null) {
 }
 
 android {
-    namespace "com.example.xiao_note"
+    namespace "com.ixxj.cabbbage"
     compileSdkVersion flutter.compileSdkVersion
     ndkVersion flutter.ndkVersion
     // ndkVersion 定义文件地址 /Users/mac/development/flutter/packages/flutter_tools/gradle/src/main/groovy/flutter.groovy
@@ -42,7 +42,7 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId "com.example.xiao_note"
+        applicationId "com.ixxj.cabbbage"
         // You can update the following values to match your application needs.
         // For more information, see: https://docs.flutter.dev/deployment/android#reviewing-the-gradle-build-configuration.
         minSdkVersion flutter.minSdkVersion

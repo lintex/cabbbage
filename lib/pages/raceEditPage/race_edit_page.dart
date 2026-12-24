@@ -1,3 +1,4 @@
+import 'package:cabbbage/components/my_quote_footer.dart';
 import 'package:cabbbage/components/my_input_field.dart';
 import 'package:cabbbage/components/my_section_card.dart';
 import 'package:cabbbage/controllers/race_extra_controller.dart';
@@ -473,6 +474,8 @@ class _RaceEditPageState extends State<RaceEditPage> {
               ),
             ),
           ),
+          // 随机语录：列表最后一项，随页面滚动
+          const MyQuoteFooter(),
         ],
       ),
     );

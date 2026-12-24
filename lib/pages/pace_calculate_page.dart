@@ -1,4 +1,5 @@
 import 'package:cabbbage/components/my_app_bar.dart';
+import 'package:cabbbage/components/my_quote_footer.dart';
 import 'package:cabbbage/components/my_input_field.dart';
 import 'package:cabbbage/components/my_section_card.dart';
 import 'package:cabbbage/components/my_segmented_tabs.dart';
@@ -437,6 +438,8 @@ class _PaceCalculatorTabState extends State<_PaceCalculatorTab> {
             style: TextStyle(fontSize: 11, color: scheme.tertiary),
           ),
         ),
+        // 随机语录：列表最后一项，随页面滚动
+        const MyQuoteFooter(),
       ],
     );
   }
@@ -739,6 +742,8 @@ class _PacerTabState extends State<_PacerTab> {
               ],
             ),
           ),
+        // 随机语录：列表最后一项，随页面滚动
+        const MyQuoteFooter(),
       ],
     );
   }

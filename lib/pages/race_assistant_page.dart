@@ -1,3 +1,4 @@
+import 'package:cabbbage/components/my_quote_footer.dart';
 import 'package:cabbbage/controllers/race_extra_controller.dart';
 import 'package:cabbbage/models/database.dart';
 import 'package:cabbbage/models/marathon.dart';
@@ -239,6 +240,8 @@ class _RaceAssistantPageState extends State<RaceAssistantPage> {
                 _emptyHint('暂无已过期的比赛')
               else
                 ...expired.map(_raceTile),
+            // 随机语录：列表最后一项，随页面滚动
+            const MyQuoteFooter(),
           ],
         );
       }),
@@ -478,7 +481,11 @@ class _RaceAssistantPageState extends State<RaceAssistantPage> {
 
     return ListView(
       padding: const EdgeInsets.only(top: 4, bottom: 40),
-      children: months,
+      children: [
+        ...months,
+        // 随机语录：列表最后一项，随页面滚动
+        const MyQuoteFooter(),
+      ],
     );
   }
 

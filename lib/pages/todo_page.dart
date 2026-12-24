@@ -3,6 +3,7 @@ import 'package:cabbbage/components/my_app_bar.dart';
 import 'package:cabbbage/components/my_checkbox.dart';
 import 'package:cabbbage/components/my_float_action_button.dart';
 import 'package:cabbbage/components/my_input_field.dart';
+import 'package:cabbbage/components/my_quote_footer.dart';
 import 'package:cabbbage/models/database.dart';
 import 'package:cabbbage/models/note.dart';
 import 'package:flutter/material.dart';
@@ -95,8 +96,12 @@ class TodoPage extends StatelessWidget {
             onPressed: () => _showEditor(context),
             child: ListView.builder(
               padding: const EdgeInsets.only(top: 8, bottom: 92),
-              itemCount: list.length,
+              itemCount: list.length + 1,
               itemBuilder: (BuildContext context, int index) {
+                // 最后一项：随机语录，随列表一起滚动
+                if (index == list.length) {
+                  return const MyQuoteFooter();
+                }
                 final todo = list[index];
                 final completed = todo.cabId == 1;
                 return Padding(

@@ -5,98 +5,79 @@ import 'package:cabbbage/models/note.dart';
 import 'package:flutter/material.dart';
 import 'package:isar/isar.dart';
 
-/// 全局底部随机语录的 key，路由切换时通过它换一句。
-final GlobalKey<MyQuoteFooterState> myQuoteFooterKey =
-    GlobalKey<MyQuoteFooterState>();
+/// 全局随机语录的文字内容：从「笔记」（cabId > 249）里随机取一条。
+///
+/// 语录不再是固定在屏幕底部的横条，而是作为各页面滚动列表的最后一项显示
+/// （见 [MyQuoteFooter]），所以这里只用一份全局状态，页面按需监听即可。
+final ValueNotifier<String> myQuoteText = ValueNotifier<String>('');
 
-/// 全局底部随机语录：从「笔记」（cabId > 249）里随机取一条文字，
-/// 不加引号、单行显示，过长自动省略为 "..."。
-class MyQuoteFooter extends StatefulWidget {
-  const MyQuoteFooter({super.key});
+final Random _quoteRandom = Random();
 
-  @override
-  State<MyQuoteFooter> createState() => MyQuoteFooterState();
+/// 重新随机取一条语录写入 [myQuoteText]。
+/// 路由切换、回到前台、首次启动时调用。
+Future<void> refreshMyQuote() async {
+  try {
+    final notes = await Database.isar.notes
+        .filter()
+        .cabIdGreaterThan(249)
+        .findAll();
+    final texts = <String>[];
+    for (final n in notes) {
+      final t = n.text.replaceAll(RegExp(r'\s+'), ' ').trim();
+      if (t.isNotEmpty) texts.add(t);
+    }
+    myQuoteText.value =
+        texts.isEmpty ? '' : texts[_quoteRandom.nextInt(texts.length)];
+  } catch (_) {
+    // Isar 尚未就绪等异常：这次不显示即可
+  }
 }
 
-class MyQuoteFooterState extends State<MyQuoteFooter>
-    with WidgetsBindingObserver {
-  final Random _random = Random();
-  String _quote = '';
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-    _pick();
-  }
-
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    super.dispose();
-  }
+/// 回到前台时换一句（保持原来「重启/回到 App 会换一条」的手感）。
+class QuoteLifecycleObserver with WidgetsBindingObserver {
+  const QuoteLifecycleObserver();
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    // 回到前台时换一句
-    if (state == AppLifecycleState.resumed) _pick();
+    if (state == AppLifecycleState.resumed) refreshMyQuote();
   }
+}
 
-  /// 重新随机取一条（路由切换时调用）
-  void repick() => _pick();
+/// 随机语录：放在页面滚动内容的最后，随页面一起滚动，不再固定吸底。
+/// 单行显示，过长自动省略为 "..."，使用默认系统字体。
+class MyQuoteFooter extends StatelessWidget {
+  const MyQuoteFooter({
+    super.key,
+    this.padding = const EdgeInsets.fromLTRB(34, 18, 34, 24),
+  });
 
-  Future<void> _pick() async {
-    try {
-      final notes = await Database.isar.notes
-          .filter()
-          .cabIdGreaterThan(249)
-          .findAll();
-      final texts = <String>[];
-      for (final n in notes) {
-        final t = n.text.replaceAll(RegExp(r'\s+'), ' ').trim();
-        if (t.isNotEmpty) texts.add(t);
-      }
-      if (!mounted) return;
-      if (texts.isEmpty) {
-        if (_quote.isNotEmpty) setState(() => _quote = '');
-        return;
-      }
-      setState(() => _quote = texts[_random.nextInt(texts.length)]);
-    } catch (_) {
-      // Isar 尚未就绪等异常：这次不显示即可
-    }
-  }
+  /// 在列表里作为一项时按需调整上下留白。
+  final EdgeInsetsGeometry padding;
 
   @override
   Widget build(BuildContext context) {
-    if (_quote.isEmpty) return const SizedBox.shrink();
-    // 弹出键盘时隐藏，避免夹在键盘上方
-    if (MediaQuery.of(context).viewInsets.bottom > 0) {
-      return const SizedBox.shrink();
-    }
     final scheme = Theme.of(context).colorScheme;
-    return Material(
-      color: scheme.surface,
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(34, 6, 34, 6),
+    return ValueListenableBuilder<String>(
+      valueListenable: myQuoteText,
+      builder: (context, quote, _) {
+        if (quote.isEmpty) return const SizedBox.shrink();
+        return Padding(
+          padding: padding,
           child: SizedBox(
             width: double.infinity,
             child: Text(
-              _quote,
+              quote,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 12,
                 color: scheme.tertiary,
-                fontFamily: '字语相思体',
               ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }

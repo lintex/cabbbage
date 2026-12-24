@@ -4,6 +4,7 @@ import 'package:cabbbage/components/my_dashboard_tile.dart';
 import 'package:cabbbage/components/my_drawer.dart';
 import 'package:cabbbage/components/my_footer.dart';
 import 'package:cabbbage/components/my_input_field.dart';
+import 'package:cabbbage/components/my_quote_footer.dart';
 import 'package:cabbbage/controllers/health_controller.dart';
 import 'package:cabbbage/controllers/weather_controller.dart';
 import 'package:cabbbage/models/database.dart';
@@ -414,6 +415,8 @@ class _DashboardPageState extends State<DashboardPage> {
 
             // 底部
             const MyFooter(),
+            // 随机语录：作为滚动内容的最后一项，随页面一起滚走
+            const MyQuoteFooter(),
           ],
         ),
       ),

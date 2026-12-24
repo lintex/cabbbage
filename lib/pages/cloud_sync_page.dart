@@ -1,6 +1,7 @@
 import 'package:cabbbage/components/my_app_bar.dart';
 import 'package:cabbbage/components/my_button.dart';
 import 'package:cabbbage/components/my_input_field.dart';
+import 'package:cabbbage/components/my_quote_footer.dart';
 import 'package:cabbbage/components/my_section_card.dart';
 import 'package:cabbbage/services/cloud/cloud_api.dart';
 import 'package:cabbbage/services/cloud/cloud_auth_service.dart';
@@ -184,6 +185,8 @@ class _CloudSyncPageState extends State<CloudSyncPage> {
             else
               ..._buildLoginForm(context, scheme),
             _buildNotes(scheme),
+            // 随机语录：列表最后一项，随页面滚动
+            const MyQuoteFooter(),
           ],
         );
       }),

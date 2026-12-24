@@ -3,6 +3,7 @@ import 'package:cabbbage/components/empty_listview.dart';
 import 'package:cabbbage/components/my_app_bar.dart';
 import 'package:cabbbage/components/my_card.dart';
 import 'package:cabbbage/components/my_float_action_button.dart';
+import 'package:cabbbage/components/my_quote_footer.dart';
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -24,8 +25,12 @@ class NotePage extends StatelessWidget {
           items: db.currentNotes,
           onPressed: () => Get.toNamed('/newNote'),
           child: ListView.builder(
-            itemCount: db.currentNotes.length,
+            itemCount: db.currentNotes.length + 1,
             itemBuilder: (BuildContext context, int index) {
+              // 最后一项：随机语录，随列表一起滚动
+              if (index == db.currentNotes.length) {
+                return const MyQuoteFooter();
+              }
               final currentNote = db.currentNotes[index];
               return MyCard(note: currentNote);
             },

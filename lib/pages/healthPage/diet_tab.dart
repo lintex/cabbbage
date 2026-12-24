@@ -2,6 +2,7 @@ import 'package:cabbbage/components/my_date_selector.dart';
 import 'package:cabbbage/components/my_input_field.dart';
 import 'package:cabbbage/components/my_line_chart.dart';
 import 'package:cabbbage/components/my_section_card.dart';
+import 'package:cabbbage/components/my_quote_footer.dart';
 import 'package:cabbbage/controllers/health_controller.dart';
 import 'package:cabbbage/models/health_models.dart';
 import 'package:cabbbage/tools/tools.dart';
@@ -343,6 +344,8 @@ class _DietTabState extends State<DietTab> {
             ],
           ),
         ),
+        // 随机语录：列表最后一项，随页面滚动
+        const MyQuoteFooter(),
       ],
     );
   }

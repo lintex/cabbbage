@@ -1,3 +1,4 @@
+import 'package:cabbbage/components/my_quote_footer.dart';
 import 'package:cabbbage/components/my_input_field.dart';
 import 'package:cabbbage/controllers/kit_controller.dart';
 import 'package:cabbbage/models/kit_data.dart';
@@ -262,8 +263,12 @@ class _CheckListPageState extends State<CheckListPage> {
             Expanded(
               child: ListView.builder(
                 padding: const EdgeInsets.only(top: 4, bottom: 40),
-                itemCount: panels.length,
+                itemCount: panels.length + 1,
                 itemBuilder: (context, p) {
+                  // 最后一项：随机语录，随列表一起滚动
+                  if (p == panels.length) {
+                    return const MyQuoteFooter();
+                  }
                   final panel = panels[p];
                   return Container(
                     margin: const EdgeInsets.fromLTRB(18, 6, 18, 6),
