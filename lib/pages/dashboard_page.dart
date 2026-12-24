@@ -2,7 +2,6 @@ import 'package:cabbbage/components/my_card_content.dart';
 import 'package:cabbbage/components/my_circle_tool_button.dart';
 import 'package:cabbbage/components/my_dashboard_tile.dart';
 import 'package:cabbbage/components/my_drawer.dart';
-import 'package:cabbbage/components/my_footer.dart';
 import 'package:cabbbage/components/my_input_field.dart';
 import 'package:cabbbage/components/my_quote_footer.dart';
 import 'package:cabbbage/controllers/health_controller.dart';
@@ -290,6 +289,47 @@ class _DashboardPageState extends State<DashboardPage> {
               );
             }),
 
+            // 快捷输入（放在待办事项上方）
+            MyDashboardTile(
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  Expanded(
+                    child: Center(
+                      child: MyCircleToolButton(
+                        icon: Icons.image_outlined,
+                        onPressed: _pickImage,
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: Center(
+                      child: MyCircleToolButton(
+                        icon: Icons.check_box_outlined,
+                        onPressed: _showAddTodoDialog,
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: Center(
+                      child: MyCircleToolButton(
+                        icon: Icons.paste_rounded,
+                        onPressed: _pasteQuickNote,
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: Center(
+                      child: MyCircleToolButton(
+                        icon: CupertinoIcons.add,
+                        onPressed: () => Get.toNamed('/newNote'),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
             // 待办事项（最近 3 条）
             Obx(() {
               final todos = db.lastTodos;
@@ -334,87 +374,84 @@ class _DashboardPageState extends State<DashboardPage> {
               );
             }),
 
-            // 最近笔记（横向卡片）
+            // 随机笔记：单个方块、不滚动，随机展示 3 条，点击进入笔记页
             Obx(() {
-              final notes = db.lastNotes;
-              if (notes.isEmpty) {
-                return MyDashboardTile(
-                  child: Text(
-                    '还没有笔记，点下方 + 记一条',
-                    style: TextStyle(fontSize: 12, color: scheme.tertiary),
-                  ),
-                );
-              }
-              return Container(
-                padding: const EdgeInsets.all(8),
-                height: 170,
-                child: ListView.builder(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: notes.length,
-                  itemBuilder: (BuildContext context, int index) {
-                    return Container(
-                      width: 200,
-                      margin: const EdgeInsets.fromLTRB(10, 10, 10, 0),
-                      padding: const EdgeInsets.all(20),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(16),
-                        color: scheme.primary,
-                      ),
-                      child: Center(
-                        child: GestureDetector(
-                          onTap: () => Get.toNamed('/note'),
-                          child: MyCardContent(note: notes[index]),
+              final notes = db.randomNotes;
+              return GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () async {
+                  await Get.toNamed('/note');
+                  // 看完笔记返回后重新随机三条
+                  db.fetchRandomNotes();
+                },
+                child: MyDashboardTile(
+                  child: notes.isEmpty
+                      ? Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          child: Text(
+                            '还没有笔记，点击记一条 ›',
+                            style: TextStyle(
+                                fontSize: 12, color: scheme.tertiary),
+                          ),
+                        )
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Text('随机笔记',
+                                    style: TextStyle(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.bold,
+                                        color: scheme.inversePrimary)),
+                                const Spacer(),
+                                Text('查看全部 ›',
+                                    style: TextStyle(
+                                        fontSize: 12, color: scheme.tertiary)),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            for (int i = 0; i < notes.length; i++) ...[
+                              if (i > 0) const SizedBox(height: 10),
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Padding(
+                                    padding: const EdgeInsets.only(
+                                        top: 7, right: 8),
+                                    child: Container(
+                                      width: 6,
+                                      height: 6,
+                                      decoration: BoxDecoration(
+                                        color: Colors.lightGreen.shade400,
+                                        shape: BoxShape.circle,
+                                      ),
+                                    ),
+                                  ),
+                                  Expanded(
+                                    child: Text(
+                                      notes[i]
+                                          .text
+                                          .replaceAll(RegExp(r'\s+'), ' ')
+                                          .trim(),
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 15,
+                                        height: 1.35,
+                                        fontFamily: '霞鹜文楷',
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ],
                         ),
-                      ),
-                    );
-                  },
                 ),
               );
             }),
 
-            // 快捷输入
-            MyDashboardTile(
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  Expanded(
-                    child: Center(
-                      child: MyCircleToolButton(
-                        icon: Icons.image_outlined,
-                        onPressed: _pickImage,
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    child: Center(
-                      child: MyCircleToolButton(
-                        icon: Icons.check_box_outlined,
-                        onPressed: _showAddTodoDialog,
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    child: Center(
-                      child: MyCircleToolButton(
-                        icon: Icons.paste_rounded,
-                        onPressed: _pasteQuickNote,
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    child: Center(
-                      child: MyCircleToolButton(
-                        icon: CupertinoIcons.add,
-                        onPressed: () => Get.toNamed('/newNote'),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            // 底部
-            const MyFooter(),
             // 随机语录：作为滚动内容的最后一项，随页面一起滚走
             const MyQuoteFooter(),
           ],

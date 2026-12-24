@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:isar/isar.dart';
@@ -244,6 +246,8 @@ class Database extends GetxController {
   // ----------------------------------------------
   final List currentNotes = [].obs;
   final List lastNotes = [].obs;
+  // 仪表盘「随机笔记」方块展示的 3 条随机笔记
+  final List randomNotes = [].obs;
   final List todos = [].obs;
   final List lastTodos = [].obs;
   final List allNotes = [].obs;
@@ -342,6 +346,7 @@ class Database extends GetxController {
     currentNotes.clear();
     currentNotes.addAll([...normalNotes, ...imageNotes].take(50));
     await fetchLastNote();
+    await fetchRandomNotes();
     await fetchTodos();
     await fetchAllNotes();
     await fetchLastTodos();
@@ -363,6 +368,19 @@ class Database extends GetxController {
     lastNotes.clear();
     lastNotes.addAll(fetchNotes);
     debugPrint("[成功][Note]最后5条Note读取成功！");
+  }
+
+  // 从全部笔记（cabId > 249，排除空内容）中随机取 3 条，供仪表盘随机笔记方块展示
+  Future<void> fetchRandomNotes() async {
+    final List<Note> notes = await isar.notes
+        .filter()
+        .cabIdGreaterThan(249)
+        .findAll();
+    notes.removeWhere((n) => n.text.trim().isEmpty);
+    notes.shuffle(Random());
+    randomNotes.clear();
+    randomNotes.addAll(notes.take(3));
+    debugPrint("[成功][Note]随机3条Note读取成功！");
   }
 
   // 读取Todo数据
