@@ -35,7 +35,7 @@
 - 轻量配置（主题、昵称、UUID）也存 `GetStorage`；版本号统一从安装包 `PackageInfo` 读取，不手动存储/填写；
 - 云端同步（可选）：Cloudflare Worker + D1 提供注册 / 登录 / 登出与增量同步接口，按 `user_id` 严格隔离；本地读写不依赖网络，断网照常使用，网络恢复后自动同步。
 
-- 当前版本：`26.1224.2013`（`pubspec.yaml` 写作 `26.12.24+26122421`，构建时用 `--build-name=26.1224.2013 --build-number=26122421`）
+- 当前版本：`26.1224.2059`（`pubspec.yaml` 写作 `26.12.24+26122422`，构建时用 `--build-name=26.1224.2059 --build-number=26122422`）
 - 版本规则：统一使用「两位年份.月日.时分」三段式，如 `26.1223.1958`（月日四位、24 小时制两位时分）；Android `versionCode` 取 `YYMMDDHH`（如 `26122319`，不超过 2100000000）
 - 状态管理：**GetX**（路由、依赖注入、响应式）
 - 融合自「小西跑步助手」微信小程序（XiaoxiTools）的全部实用功能，并修复了原 cabbbage 的多处缺陷
@@ -69,7 +69,7 @@
 其他细节：
 
 - **主题**：日间 / 夜间双主题（`lib/theme/theme.dart`）；设置页可选「跟随系统」或手动切换，通过 `themeMode` 生效。
-- **字体**：内置 `霞鹜文楷`、`字语相思体`、`干就完事了`、`方正大标宋`、`DigitalNumbers`；设置页字体档位通过 `MediaQuery.textScaler` 全局缩放。
+- **字体**：全部使用系统默认字体（已移除内置自定义字体，安装包体积由约 44MB 降到约 28MB）；设置页字体档位通过 `MediaQuery.textScaler` 全局缩放。
 - **图片**：仪表盘的图片快捷按钮调用 `image_picker` 选图，复制到应用文档目录 `note_images/` 后以 `cabId = 8` 存入 `Note.text`，笔记页可查看。
 - **反馈**：抽屉里的「反馈」使用 `feedback` 截图并通过系统邮件发送给 `cabbbage@qq.com`（需设备已配置邮件客户端）。
 - **不迁移的内容**：原小程序的微信登录 / 知晓云云同步依赖小程序端账号与 BaaS 未移植；云同步改为可选的 Cloudflare Workers + D1 方案（`cloudflare/` + `docs/cloud-sync.md`），不登录时 App 仍为纯本地，另提供设置页「导出全部数据（Markdown）」备份方案。小程序 `plan` 页面原为占位页，未迁移。
@@ -157,7 +157,6 @@ cabbbage/
 │       ├── app_version.dart         # 读取安装包真实版本号（PackageInfo）与格式化
 │       └── pace_math.dart           # 配速/分段纯计算函数（可单测）
 ├── assets/
-│   ├── fonts/                       # 5 个自定义字体
 │   ├── images/                      # logo、头像、about 图、尺子图等
 │   └── weatherAnimation/            # Lottie 天气动画 JSON（预留）
 ├── cloudflare/                      # 云端同步服务端（Cloudflare Workers + D1，免费套餐）
@@ -448,7 +447,7 @@ A：服务端所有记录以 `(user_id, collection, record_id)` 为主键，`use
 A：按记录维度的 Last-Write-Wins：每条记录带最后修改时间 `updatedAt`，服务端只接受不旧于现有版本的写入，被覆盖一方的本地会自动采纳服务端版本。图片记录只同步路径文本，不同步图片文件。
 
 **Q：桌面图标为什么显小 / 以后怎么换图标？**
-A：Android 8.0+ 使用自适应图标：前景画布 108dp，但桌面只显示中心 **72dp（可见区）**，真正保证不被圆角/圆形遮罩切到的安全区是中心 66dp 圆——所以**桌面看到的大小 = 画布占比 × 1.5**。本项目在 `android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml`（及 `ic_launcher_round.xml`）配置了白色背景 `drawable/ic_launcher_background.xml` + 前景 `@mipmap/ic_launcher_foreground`；各密度前景 PNG 在 `mipmap-*/ic_launcher_foreground.png`（108dp 换算尺寸，**图案占画布 44% = 可见区 66%**，四周留白约 17%，与美团 / Notion 等图标观感一致），旧系统用的白底图标在 `mipmap-*/ic_launcher.png`（图案 66%）。替换图标：改好 `assets/images/logo.png` 后运行 `python3 tools/gen_icons.py` 即可一并重生 Android / 网页 / iOS / macOS / Windows 全部图标。注意前景占画布比例不要超过 61%（66dp/108dp），否则会顶出可见区被桌面遮罩裁切。
+A：Android 8.0+ 使用自适应图标：前景画布 108dp，但桌面只显示中心 **72dp（可见区）**，真正保证不被圆角/圆形遮罩切到的安全区是中心 66dp 圆——所以**桌面看到的大小 = 画布占比 × 1.5**。本项目在 `android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml`（及 `ic_launcher_round.xml`）配置了白色背景 `drawable/ic_launcher_background.xml` + 前景 `@mipmap/ic_launcher_foreground`；各密度前景 PNG 在 `mipmap-*/ic_launcher_foreground.png`（108dp 换算尺寸，**图案占画布 50% = 可见区 75%**，四周留白约 12.5%，不会顶出格子），旧系统用的白底图标在 `mipmap-*/ic_launcher.png`（图案 66%）。替换图标：改好 `assets/images/logo.png` 后运行 `python3 tools/gen_icons.py` 即可一并重生 Android / 网页 / iOS / macOS / Windows 全部图标。注意前景占画布比例不要超过 61%（66dp/108dp），否则会顶出可见区被桌面遮罩裁切。
 
 ---
 

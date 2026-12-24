@@ -90,7 +90,6 @@ class _RankPageState extends State<RankPage> {
             style: const TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.bold,
-              fontFamily: 'DigitalNumbers',
               letterSpacing: 1,
             ),
           ),

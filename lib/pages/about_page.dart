@@ -227,7 +227,7 @@ class _AboutPageState extends State<AboutPage> {
                         height: 15,
                       ),
                       const Text("再菜也要用心卷",
-                          style: TextStyle(fontFamily: '字语相思体', fontSize: 28)),
+                          style: TextStyle(fontSize: 28)),
                       const SizedBox(height: 15),
                       if (_loadingVersion)
                         const SizedBox(

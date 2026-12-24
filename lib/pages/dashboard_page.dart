@@ -204,7 +204,6 @@ class _DashboardPageState extends State<DashboardPage> {
                                       overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(
                                         fontSize: 15,
-                                        fontFamily: '霞鹜文楷',
                                       ),
                                     ),
                                   ),
@@ -214,7 +213,6 @@ class _DashboardPageState extends State<DashboardPage> {
                                       Tools.diffDays(m.time!),
                                       style: TextStyle(
                                         fontSize: 20,
-                                        fontFamily: 'DigitalNumbers',
                                         fontWeight: FontWeight.bold,
                                         color: scheme.inversePrimary,
                                       ),
@@ -366,7 +364,7 @@ class _DashboardPageState extends State<DashboardPage> {
                         bottom: 0,
                         child: Text(
                           "待办事项",
-                          style: TextStyle(fontFamily: '方正大标宋'),
+                          style: TextStyle(),
                         ),
                       ),
                   ],
@@ -439,7 +437,6 @@ class _DashboardPageState extends State<DashboardPage> {
                                       style: const TextStyle(
                                         fontSize: 15,
                                         height: 1.35,
-                                        fontFamily: '霞鹜文楷',
                                       ),
                                     ),
                                   ),

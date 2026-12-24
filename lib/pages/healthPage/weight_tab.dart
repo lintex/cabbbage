@@ -106,7 +106,6 @@ class _WeightTabState extends State<WeightTab> {
                     _value.toStringAsFixed(2),
                     style: TextStyle(
                       fontSize: 36,
-                      fontFamily: 'DigitalNumbers',
                       color: scheme.inversePrimary,
                     ),
                   ),

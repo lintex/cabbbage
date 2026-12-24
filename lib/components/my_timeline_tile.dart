@@ -122,7 +122,6 @@ class MyTimelineTile extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 15.5,
                         height: 1.55,
-                        fontFamily: '霞鹜文楷',
                         color: scheme.inversePrimary,
                       ),
                       child: child,

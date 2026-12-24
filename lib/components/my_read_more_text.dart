@@ -18,7 +18,6 @@ class MyReadMoreText extends StatelessWidget {
       trimExpandedText: '\n收起',
       style: const TextStyle(
           fontSize: 16,
-          fontFamily: '霞鹜文楷',
           // color: Colors.black,
           overflow: TextOverflow.ellipsis),
       annotations: [

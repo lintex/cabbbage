@@ -273,7 +273,6 @@ class _PaceCalculatorTabState extends State<_PaceCalculatorTab> {
                   Text('${_fmtDistance(_distance)} km',
                       style: TextStyle(
                           fontSize: 13,
-                          fontFamily: 'DigitalNumbers',
                           color: scheme.tertiary)),
                 ],
               ),
@@ -702,7 +701,6 @@ class _PacerTabState extends State<_PacerTab> {
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontSize: 13,
-                              fontFamily: 'DigitalNumbers',
                               fontWeight:
                                   bold ? FontWeight.bold : FontWeight.normal,
                               color: color,
@@ -715,7 +713,6 @@ class _PacerTabState extends State<_PacerTab> {
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontSize: 13,
-                              fontFamily: 'DigitalNumbers',
                               fontWeight:
                                   bold ? FontWeight.bold : FontWeight.normal,
                               color: color,
@@ -728,7 +725,6 @@ class _PacerTabState extends State<_PacerTab> {
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontSize: 13,
-                              fontFamily: 'DigitalNumbers',
                               fontWeight:
                                   bold ? FontWeight.bold : FontWeight.normal,
                               color: color,

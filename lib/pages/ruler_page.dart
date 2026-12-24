@@ -202,7 +202,7 @@ class _RulerPageState extends State<RulerPage> {
                   quarterTurns: 3,
                   child: Text("cm",
                       style: TextStyle(
-                          fontSize: 30, color: textColor, fontFamily: "方正大标宋")),
+                          fontSize: 30, color: textColor)),
                 ),
               ),
               // 显示 inch 字样
@@ -213,7 +213,7 @@ class _RulerPageState extends State<RulerPage> {
                   quarterTurns: 1,
                   child: Text("inch",
                       style: TextStyle(
-                          fontSize: 30, color: textColor, fontFamily: "方正大标宋")),
+                          fontSize: 30, color: textColor)),
                 ),
               ),
               // 校准按钮

@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 26.12.24+26122421
+version: 26.12.24+26122422
 
 environment:
   sdk: '>=3.2.2 <4.0.0'
@@ -101,22 +101,6 @@ flutter:
   # in this "flutter" section. Each entry in this list should have a
   # "family" key with the font family name, and a "fonts" key with a
   # list giving the asset and other descriptors for the font. For
-  fonts:
-    - family: 霞鹜文楷
-      fonts:
-        - asset: assets/fonts/霞鹜文楷.ttf
-    - family: 字语相思体
-      fonts:
-        - asset: assets/fonts/字语相思体.ttf
-    - family: 干就完事了
-      fonts:
-        - asset: assets/fonts/干就完事了.ttf
-    - family: 方正大标宋
-      fonts:
-        - asset: assets/fonts/方正大标宋.ttf 
-    - family: DigitalNumbers
-      fonts:
-        - asset: assets/fonts/DigitalNumbers-Regular.ttf 
   # example:
   # fonts:
   #   - family: Schyler

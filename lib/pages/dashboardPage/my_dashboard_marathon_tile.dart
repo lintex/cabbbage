@@ -17,7 +17,6 @@ class MyDashboardMarathonTile extends StatelessWidget {
             Tools.diffDays(marathon.time!),
             style: const TextStyle(
               fontSize: 16,
-              fontFamily: 'DigitalNumbers',
             ),
           ),
         ),

@@ -41,12 +41,10 @@ class _MarathonDetailPageState extends State<MarathonDetailPage> {
   // 倒计时字体样式
   final countdownNumStyle = TextStyle(
     fontSize: 26,
-    fontFamily: "DigitalNumbers",
     color: Colors.green.shade900,
   );
   final countdownTextStyle = const TextStyle(
     fontSize: 18,
-    fontFamily: "方正大标宋",
   );
 
   @override
@@ -284,7 +282,7 @@ class _MarathonDetailPageState extends State<MarathonDetailPage> {
         ),
         Text(
           currentMarathon.start.toString(),
-          style: const TextStyle(fontSize: 25, fontFamily: '方正大标宋'),
+          style: const TextStyle(fontSize: 25),
         ),
       ],
     );
@@ -337,7 +335,7 @@ class _MarathonDetailPageState extends State<MarathonDetailPage> {
               ? chosenState(currentMarathon.isChosen)
               : currentMarathon.bibNumber.toString(),
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 35, fontFamily: '方正大标宋'),
+          style: const TextStyle(fontSize: 35),
         ),
       ],
     );
@@ -355,7 +353,7 @@ class _MarathonDetailPageState extends State<MarathonDetailPage> {
             ),
             Text(
               currentMarathon.start == '' ? '待公布' : currentMarathon.start!,
-              style: const TextStyle(fontSize: 25, fontFamily: '方正大标宋'),
+              style: const TextStyle(fontSize: 25),
             ),
           ],
         ),
@@ -370,7 +368,7 @@ class _MarathonDetailPageState extends State<MarathonDetailPage> {
             ),
             Text(
               currentMarathon.finish == '' ? '待公布' : currentMarathon.finish!,
-              style: const TextStyle(fontSize: 25, fontFamily: '方正大标宋'),
+              style: const TextStyle(fontSize: 25),
             ),
           ],
         ),

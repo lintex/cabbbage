@@ -92,7 +92,6 @@ class MarathonPage extends StatelessWidget {
                                     "${m["name"]}",
                                     style: const TextStyle(
                                         fontSize: 16,
-                                        fontFamily: "霞鹜文楷",
                                         fontWeight: FontWeight.bold),
                                   ),
                                   const SizedBox(
@@ -104,7 +103,6 @@ class MarathonPage extends StatelessWidget {
                                     // .toString().padLeft(2, '0')
                                     style: TextStyle(
                                         fontSize: 12,
-                                        fontFamily: "霞鹜文楷",
                                         color: Theme.of(context)
                                             .colorScheme
                                             .inversePrimary),

@@ -37,7 +37,7 @@ class MyDrawer extends StatelessWidget {
                 child: Obx(() => Text(
                       sc.userName.value.isEmpty ? 'Guest' : sc.userName.value,
                       style:
-                          const TextStyle(fontSize: 25, fontFamily: "方正大标宋"),
+                          const TextStyle(fontSize: 25),
                     )),
               ),
             ),

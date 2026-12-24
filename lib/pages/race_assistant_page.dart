@@ -355,7 +355,6 @@ class _RaceAssistantPageState extends State<RaceAssistantPage> {
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.bold,
-                            fontFamily: '霞鹜文楷',
                             color: scheme.inversePrimary,
                           ),
                           overflow: TextOverflow.ellipsis,
@@ -410,7 +409,6 @@ class _RaceAssistantPageState extends State<RaceAssistantPage> {
                       big,
                       style: TextStyle(
                         fontSize: 24,
-                        fontFamily: 'DigitalNumbers',
                         fontWeight: FontWeight.bold,
                         color: t != null && t.isBefore(now)
                             ? scheme.tertiary
