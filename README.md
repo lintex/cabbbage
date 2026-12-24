@@ -35,7 +35,7 @@
 - 轻量配置（主题、昵称、UUID）也存 `GetStorage`；版本号统一从安装包 `PackageInfo` 读取，不手动存储/填写；
 - 云端同步（可选）：Cloudflare Worker + D1 提供注册 / 登录 / 登出与增量同步接口，按 `user_id` 严格隔离；本地读写不依赖网络，断网照常使用，网络恢复后自动同步。
 
-- 当前版本：`26.1224.2059`（`pubspec.yaml` 写作 `26.12.24+26122422`，构建时用 `--build-name=26.1224.2059 --build-number=26122422`）
+- 当前版本：`26.1224.2133`（`pubspec.yaml` 写作 `26.12.24+26122423`，构建时用 `--build-name=26.1224.2133 --build-number=26122423`）
 - 版本规则：统一使用「两位年份.月日.时分」三段式，如 `26.1223.1958`（月日四位、24 小时制两位时分）；Android `versionCode` 取 `YYMMDDHH`（如 `26122319`，不超过 2100000000）
 - 状态管理：**GetX**（路由、依赖注入、响应式）
 - 融合自「小西跑步助手」微信小程序（XiaoxiTools）的全部实用功能，并修复了原 cabbbage 的多处缺陷
@@ -70,6 +70,7 @@
 
 - **主题**：日间 / 夜间双主题（`lib/theme/theme.dart`）；设置页可选「跟随系统」或手动切换，通过 `themeMode` 生效。
 - **字体**：全部使用系统默认字体（已移除内置自定义字体，安装包体积由约 44MB 降到约 28MB）；设置页字体档位通过 `MediaQuery.textScaler` 全局缩放。
+- **安装包 ABI**：Android 只保留 `arm64-v8a` 单架构（`android/app/build.gradle` 的 `defaultConfig.ndk.abiFilters` 已固定为 `arm64-v8a`，构建命令同时带 `--target-platform android-arm64` 让 Flutter 只生成 arm64 引擎），去掉了仅模拟器用的 `x86`/`x86_64` 和老的 32 位 `armeabi-v7a`，安装包体积约 28MB → 约 10MB；2019 年后的真机均为 arm64，覆盖绝大多数设备。
 - **图片**：仪表盘的图片快捷按钮调用 `image_picker` 选图，复制到应用文档目录 `note_images/` 后以 `cabId = 8` 存入 `Note.text`，笔记页可查看。
 - **反馈**：抽屉里的「反馈」使用 `feedback` 截图并通过系统邮件发送给 `cabbbage@qq.com`（需设备已配置邮件客户端）。
 - **不迁移的内容**：原小程序的微信登录 / 知晓云云同步依赖小程序端账号与 BaaS 未移植；云同步改为可选的 Cloudflare Workers + D1 方案（`cloudflare/` + `docs/cloud-sync.md`），不登录时 App 仍为纯本地，另提供设置页「导出全部数据（Markdown）」备份方案。小程序 `plan` 页面原为占位页，未迁移。
@@ -337,7 +338,8 @@ flutter test
 
 ```bash
 # Android（版本号规则：两位年份.月日.时分，如 26.1223.1958）
-flutter build apk --release --build-name="26.1223.1958" --build-number=26122319
+# 只打 arm64-v8a 单架构包（安装包约 10MB；build.gradle 已固定 abiFilters=arm64-v8a，--target-platform 让 Flutter 只生成 arm64 引擎）
+flutter build apk --release --target-platform android-arm64 --build-name="26.1223.1958" --build-number=26122319
 
 # iOS
 flutter build ios --release
@@ -345,7 +347,7 @@ flutter build ios --release
 
 ### 发布到 GitHub Releases
 
-1. 构建：`flutter build apk --release --build-name="26.1223.1958" --build-number=26122319`；
+1. 构建：`flutter build apk --release --target-platform android-arm64 --build-name="26.1223.1958" --build-number=26122319`；
 2. 产物在 `build/app/outputs/flutter-apk/app-release.apk`，重命名为 `Cabbbage.<version>.apk`；
 3. 推送 tag `v<version>` 并在 GitHub 创建 Release，上传上述 APK。
 
@@ -412,7 +414,7 @@ flutter pub cache clean  # 清 Flutter 包缓存（谨慎，会影响其他项�
 2. `lib/pages/welcome_page.dart`：无需手动改版本号（`buildNumber` 已改为从 `PackageInfo` 自动读取）；
 3. `lib/main.dart`：`isFirstRun()` 中的 `buildNumber` 阈值（当前 `< 13`）按需调整——调大后老用户升级会再次进入欢迎页；
 4. 如有 Isar 模型变更：执行 `build_runner` 并确认旧数据兼容；
-5. 构建：`flutter build apk --release --build-name="26.1223.1958" --build-number=26122319`；
+5. 构建：`flutter build apk --release --target-platform android-arm64 --build-name="26.1223.1958" --build-number=26122319`（只保留 arm64-v8a）；
 6. 关于页「检查更新」直接读取 GitHub 仓库 `lintex/cabbbage` 的最新 Release（`tag_name` 形如 `v26.1223.1958`，安装包取 Release 中的 `.apk` 资产）；**发版时必须创建 Release、打 `v<完整版本号>` tag 并上传 `Cabbbage.<完整版本号>.apk`**，否则客户端检查更新会提示「已是最新版本」或找不到安装包。
 
 ---
