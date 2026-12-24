@@ -1,10 +1,17 @@
 #!/usr/bin/env python3
 """从 assets/images/logo.png 重新生成各平台启动图标。
 
+关键换算（Android 自适应图标）：画布 108dp，但桌面只显示中心 72dp（可见区），
+真正保证不被任何形状遮罩切到的安全区是中心 66dp 圆。
+所以「图案占画布比例 f」在桌面看到的大小 = 108f / 72 = 1.5f。
+想让 Logo 在桌面格子里约占 2/3（和美团、Notion 等常见图标一致），取 f = 0.44：
+  图案 = 47.5dp = 可见区 72dp 的 66%，四周留白 17%，落在 66dp 安全区内。
+之前误取 0.72 → 77.8dp > 72dp 可见区，四周被圆角遮罩切掉，看起来"太大顶出格子"。
+
 比例 fraction：紧裁剪后的 Logo 占目标方块边长的比例。
-- Android 自适应图标前景：透明底，图案须落在中心 66dp 安全区内，取 0.72。
-- 旧版 / 常规网页 / iOS / Play Store：不透明白底，取 0.82~0.86（系统不再二次裁切安全区）。
-- 网页 maskable：内容须落在 80% 可裁切安全区内，取 0.70。
+- Android 自适应前景：透明底，取 0.44（= 可见区 66%）
+- 其余平台无 108dp→72dp 的裁切，直接按"图案占格子约 2/3"取 0.66~0.68
+- 网页 maskable 安全区 80%，0.66 也安全
 
 用法：python3 tools/gen_icons.py
 """
@@ -19,13 +26,13 @@ WHITE = (255, 255, 255, 255)
 TRANSPARENT = (0, 0, 0, 0)
 
 # —— 各平台图案占比 ——
-FG_FRAC = 0.72      # Android 自适应前景（透明底）
-LEGACY_FRAC = 0.84  # Android 旧版白底 / Windows ICO
-WEB_FRAC = 0.84     # 网页常规图标
-MASK_FRAC = 0.70    # 网页 maskable 图标
-PLAY_FRAC = 0.82    # Play Store 512
-IOS_FRAC = 0.86     # iOS 白底
-MAC_FRAC = 0.82     # macOS 透明底
+FG_FRAC = 0.44      # Android 自适应前景（透明底）。×1.5 后 = 桌面可见区 66%
+LEGACY_FRAC = 0.66  # Android 旧版白底 / Windows ICO
+WEB_FRAC = 0.66     # 网页常规图标 / favicon
+MASK_FRAC = 0.66    # 网页 maskable 图标（80% 安全区内）
+PLAY_FRAC = 0.66    # Play Store 512
+IOS_FRAC = 0.68     # iOS 白底
+MAC_FRAC = 0.68     # macOS 透明底
 
 
 def load_logo() -> Image.Image:
