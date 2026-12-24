@@ -11,8 +11,25 @@ import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:get/get.dart';
 
 /// 待办：添加 / 编辑 / 勾选完成 / 左滑删除（二次确认）。
-class TodoPage extends StatelessWidget {
+/// 支持从桌面小组件的「＋」带参数进入：/todo?add=1 会自动弹出新增待办对话框。
+class TodoPage extends StatefulWidget {
   const TodoPage({super.key});
+
+  @override
+  State<TodoPage> createState() => _TodoPageState();
+}
+
+class _TodoPageState extends State<TodoPage> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (Get.parameters['add'] == '1') {
+        _showEditor(context);
+      }
+    });
+  }
 
   void _snack(String title, String msg) {
     Get.snackbar(title, msg,

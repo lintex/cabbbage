@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:cabbbage/models/marathon.dart';
 import 'package:cabbbage/models/note.dart';
 import 'package:cabbbage/models/seed_data.dart';
+import 'package:cabbbage/services/widget_bridge.dart';
 import 'package:cabbbage/tools/tools.dart';
 import 'package:get_storage/get_storage.dart';
 
@@ -192,6 +193,8 @@ class Database extends GetxController {
     expiredMarathons.clear();
     expiredMarathons.addAll(fetchMarathons);
     debugPrint("[成功][Marathon]马拉松比赛数据读取成功！");
+    // 同步桌面小组件「马拉松比赛助手」的倒计时数据
+    WidgetBridge.sync(this);
   }
 
   // 通过id读取一条马拉松数据
@@ -354,6 +357,8 @@ class Database extends GetxController {
     await _fetchDayNotes(timelineDay.value);
     await _fetchDayCounts();
     debugPrint("[成功][Note]Note数据读取成功！");
+    // 同步桌面小组件「待办事项」「随机笔记」的数据
+    WidgetBridge.sync(this);
   }
 
   // 读取最后一条Note数据
@@ -381,6 +386,8 @@ class Database extends GetxController {
     randomNotes.clear();
     randomNotes.addAll(notes.take(3));
     debugPrint("[成功][Note]随机3条Note读取成功！");
+    // 随机笔记可能被仪表盘单独重随（从笔记页返回），同步刷新桌面小组件
+    WidgetBridge.sync(this);
   }
 
   // 读取Todo数据

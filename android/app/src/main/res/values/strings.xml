@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_marathon_label">马拉松比赛助手</string>
+    <string name="widget_marathon_desc">显示最近 3 场比赛的倒计时，点击进入马拉松比赛助手</string>
+    <string name="widget_todo_label">待办事项</string>
+    <string name="widget_todo_desc">显示最近 3 条待办，右上角 ＋ 可直接新增</string>
+    <string name="widget_note_label">随机笔记</string>
+    <string name="widget_note_desc">随机显示 3 条笔记，点击进入笔记列表</string>
+    <string name="widget_more">查看全部 ›</string>
+    <string name="widget_day_unit">天</string>
+    <string name="widget_marathon_empty">暂无即将开始的赛事，点这里添加 →</string>
+    <string name="widget_todo_empty">没有需要完成的待办事项！</string>
+    <string name="widget_note_empty">还没有笔记，点击记一条 ›</string>
+    <string name="widget_waiting_sync">打开「开笔记」后自动同步</string>
+    <string name="widget_todo_add_desc">新增待办</string>
+</resources>

@@ -42,6 +42,20 @@ subprojects {
     project.buildDir = "${rootProject.buildDir}/${project.name}"
 }
 
+// 兼容 gal 2.3.3 等新插件：它们的 android/build.gradle 会读取 flutter.compileSdkVersion，
+// 但当前 Flutter 3.24.5 的 Gradle 插件只在 :app 工程上创建 flutter 扩展，插件工程读不到而报
+// "Could not get unknown property 'flutter'"。这里给插件子工程补一个与 FlutterExtension 默认值一致的属性。
+subprojects { project ->
+    if (project.name != 'app' && project.extensions.findByName('flutter') == null) {
+        project.ext.flutter = [
+            compileSdkVersion: 34,
+            minSdkVersion    : 21,
+            targetSdkVersion : 34,
+            ndkVersion       : '23.1.7779620'
+        ]
+    }
+}
+
 // 添加下面代码解决error: resource android:attr/lStar not found的问题
 subprojects {
     afterEvaluate { project ->

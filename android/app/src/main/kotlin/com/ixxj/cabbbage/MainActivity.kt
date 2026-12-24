@@ -5,11 +5,14 @@ import android.content.ContentResolver
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.DocumentsContract
 import android.provider.Settings
 import android.util.DisplayMetrics
+import com.ixxj.cabbbage.widget.WidgetRenderer
+import com.ixxj.cabbbage.widget.WidgetStore
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -24,6 +27,19 @@ class MainActivity : FlutterActivity() {
     private var pendingPickResult: MethodChannel.Result? = null
     private val ioExecutor = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
+    // 桌面小组件：Flutter 侧推数据 / 取点击路由
+    private var widgetChannel: MethodChannel? = null
+    private var pendingWidgetRoute: String? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // 只在首次创建时读取小组件点击带来的路由（避免旋转屏幕 / 系统重建时重复跳转）
+        if (savedInstanceState == null) {
+            val route = intent?.getStringExtra(WidgetStore.EXTRA_ROUTE)
+            intent?.removeExtra(WidgetStore.EXTRA_ROUTE)
+            if (!route.isNullOrEmpty()) pendingWidgetRoute = route
+        }
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -161,6 +177,41 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+
+        // 桌面小组件：保存 Flutter 推送的仪表盘数据快照并刷新三个组件；提供启动路由给 Flutter 消费
+        widgetChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, WidgetStore.CHANNEL)
+        widgetChannel?.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "updateWidgets" -> {
+                    val json = call.argument<String>("json")
+                    if (json.isNullOrEmpty()) {
+                        result.error("INVALID_ARGS", "缺少小组件数据", null)
+                    } else {
+                        WidgetStore.savePayload(applicationContext, json)
+                        WidgetRenderer.updateAll(applicationContext)
+                        result.success(true)
+                    }
+                }
+                "getLaunchRoute" -> {
+                    val route = pendingWidgetRoute
+                    pendingWidgetRoute = null
+                    result.success(route)
+                }
+                else -> result.notImplemented()
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        // App 已在前台 / 后台时点击小组件：取出路由并通知 Flutter 跳转
+        val route = intent.getStringExtra(WidgetStore.EXTRA_ROUTE)
+        intent.removeExtra(WidgetStore.EXTRA_ROUTE)
+        if (!route.isNullOrEmpty()) {
+            pendingWidgetRoute = route
+            widgetChannel?.invokeMethod("onRoute", route)
+        }
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {

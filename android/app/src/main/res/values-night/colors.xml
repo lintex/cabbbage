@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 桌面小组件配色：与仪表盘 MyDashboardTile 的夜间主题一致 -->
+    <color name="widget_card_bg">#323232</color>
+    <!-- inversePrimary: RGB 229,229,229 -->
+    <color name="widget_title">#E5E5E5</color>
+    <color name="widget_text">#E6E6E6</color>
+    <!-- Colors.grey.shade500 -->
+    <color name="widget_secondary">#9E9E9E</color>
+    <color name="widget_dot">#9CCC65</color>
+    <color name="widget_checkbox_on">#9CCC65</color>
+    <color name="widget_checkbox_check">#FFFFFF</color>
+    <color name="widget_checkbox_border">#8A8A8A</color>
+</resources>

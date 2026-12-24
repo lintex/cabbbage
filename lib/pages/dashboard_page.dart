@@ -8,6 +8,7 @@ import 'package:cabbbage/controllers/health_controller.dart';
 import 'package:cabbbage/controllers/weather_controller.dart';
 import 'package:cabbbage/models/database.dart';
 import 'package:cabbbage/models/health_models.dart';
+import 'package:cabbbage/services/widget_bridge.dart';
 import 'package:cabbbage/tools/tools.dart';
 import 'package:clipboard/clipboard.dart';
 import 'package:flutter/cupertino.dart';
@@ -33,6 +34,10 @@ class _DashboardPageState extends State<DashboardPage> {
         : Get.put(Database());
     db.fetchMarathons();
     db.fetchNotes();
+    // 首帧后处理桌面小组件点击带来的跳转路由（冷启动 / 从欢迎页进入）
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      WidgetBridge.onDashboardReady();
+    });
   }
 
   void _snack(String title, String msg, {bool error = false}) {

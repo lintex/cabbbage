@@ -17,6 +17,7 @@ import 'controllers/weather_controller.dart';
 import 'routes.dart';
 import 'services/cloud/cloud_auth_service.dart';
 import 'services/cloud/cloud_sync_service.dart';
+import 'services/widget_bridge.dart';
 
 // flutter build apk --release --build-number=14 --build-name="0.1.4"
 // flutter pub cache clean 主要用于清理 Flutter 包缓存
@@ -60,6 +61,9 @@ Future<void> main() async {
   await refreshMyQuote();
   // 回到前台时再换一句
   WidgetsBinding.instance.addObserver(const QuoteLifecycleObserver());
+
+  // 桌面小组件桥接：接收点击跳转路由 + 把仪表盘数据同步给 Android 原生
+  WidgetBridge.init();
 
   // 注册全局控制器（本地 JSON 存储，不依赖 Isar 代码生成）
   Get.put(FontScaleController(), permanent: true);

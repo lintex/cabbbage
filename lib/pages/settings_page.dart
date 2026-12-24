@@ -6,6 +6,7 @@ import 'package:cabbbage/components/my_trailing.dart';
 import 'package:cabbbage/controllers/font_scale_controller.dart';
 import 'package:cabbbage/controllers/settings_controller.dart';
 import 'package:cabbbage/controllers/weather_controller.dart';
+import 'package:cabbbage/services/widget_bridge.dart';
 import 'package:cabbbage/tools/markdown_exporter.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -180,6 +181,51 @@ class _SettingPageState extends State<SettingPage> {
     }
   }
 
+  Future<void> _showWidgetGuide() async {
+    final scheme = Theme.of(context).colorScheme;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('桌面小组件'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('长按桌面空白处 → 添加小部件 / 窗口小工具 → 开笔记，三个组件可单独添加：'),
+            const SizedBox(height: 10),
+            const Text('• 马拉松比赛助手：最近 3 场比赛倒计时'),
+            const Text('• 待办事项：最近 3 条待办，右上角 ＋ 直接新增'),
+            const Text('• 随机笔记：随机展示 3 条笔记'),
+            const SizedBox(height: 10),
+            Text(
+              '组件数据随 App 数据变化自动刷新，点击任意组件进入对应页面。',
+              style: TextStyle(fontSize: 12, color: scheme.tertiary),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('关闭'),
+          ),
+          TextButton(
+            onPressed: () async {
+              Navigator.pop(ctx);
+              final ok = await WidgetBridge.syncNow();
+              Get.snackbar(
+                ok ? '已刷新' : '提示',
+                ok ? '桌面小组件数据已刷新' : '当前设备不支持桌面小组件',
+                duration: const Duration(seconds: 1),
+                snackPosition: SnackPosition.BOTTOM,
+              );
+            },
+            child: const Text('立即刷新'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -337,6 +383,12 @@ class _SettingPageState extends State<SettingPage> {
             ),
           ),
           const SizedBox(height: 14),
+          MySettingsTile(
+            title: '桌面小组件',
+            subtitle: '马拉松比赛助手 · 待办事项 · 随机笔记',
+            trailing: const MyTrailing(),
+            onPressed: _showWidgetGuide,
+          ),
           MySettingsTile(
             title: '导出全部数据（Markdown）',
             subtitle: _exporting ? '正在导出，请稍候…' : '各分类分别一个 .md 文件，可选择保存位置',

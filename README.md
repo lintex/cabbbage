@@ -47,6 +47,7 @@
 | 模块 | 入口路由 | 说明 |
 | --- | --- | --- |
 | 仪表盘 | `/dashboard` | 首页：赛事倒计时列表、**健康记录概览**（最新体重 / 今日锻炼 / 今日饮食）、快捷输入（相册图片 / 新建待办 / 剪贴板一键记录 / 新建笔记，位于待办上方）、最近待办（可直接新建）、**随机笔记方块**（单个方块不滚动，从全部笔记中随机展示 3 条，点击进入笔记页，返回后重新随机）；已移除底部「卷·Logo·菜」页脚；**各页面滚动内容末尾**统一显示一条随机笔记（`MyQuoteFooter`，随页面滚动、不再吸底，单行省略、不加引号，使用默认字体，切换页面时重随；尺子页除外） |
+| 桌面小组件（Android） | 系统桌面 | 按仪表盘卡片还原的三个 AppWidget，可单独添加、自由调整大小：**马拉松比赛助手**（最近 3 场赛事倒计时，4×2）、**待办事项**（最近 3 条待办 + 右上角「＋」直接新增，4×2）、**随机笔记**（随机 3 条笔记，4×3）；日间/夜间配色跟随系统，点击进入对应页面（`/marathon`、`/todo`、`/note`、`/todo?add=1`） |
 | 日记时间线 | `/timeline` | 顶部日期选择条（最近 14 天 + 日历按钮任选历史日期，圆点标记有记录的日期）；点选日期后按创建时间升序展示当天全部记录（含草稿），显示时间轴与时刻；底部输入框发送后生成草稿（`cabId = 10`），历史日期下补记自动归入所选日期，单击进入编辑 |
 | 笔记 | `/note` | 笔记列表（置顶优先、创建时间倒序，最多 50 条，含图片记录）。**单击直接进入编辑**；右下角红心默认不显示，仅标记「喜欢」后显示；长按分享/复制/删除（图片笔记不显示分享）；右上角三点菜单支持 置顶 / 标记喜欢（取消喜欢）/ 分享 |
 | 笔记新建 / 编辑 | `/newNote`、`/editNote` | 编辑页：**300ms 防抖自动保存**、菜单支持 置顶 / 标记喜欢（取消喜欢）/ 分享 / 复制 / 保存 / 删除 / **笔记↔待办↔草稿 互转**；工具栏支持加粗、行内代码、引用、粘贴；新建保存前校验非空；图片笔记直接显示图片（旧的 `/noteDetail` 详情页已移除） |
@@ -60,7 +61,7 @@
 | 参赛清单 | `/checklist` | 默认 6 大分类 65 项参赛物品；勾选已准备、统计 `已准备/总数`、新增/编辑/删除、上移下移、全部取消勾选、恢复默认；编辑模式开关 |
 | 课程表 | `/timeTable` | **可编辑**周课表：周一~周五（5 列）× 默认 8 节；点击左侧节次修改上课时间，点击格子编辑班级/老师/地点（可清空）；当前正在上课的节次自动淡红高亮；数据自动持久化 |
 | 尺子 | `/ruler` | 按屏幕**真实物理 DPI** 换算的 `cm` / `inch` 双刻度尺（`CustomPainter` 绘制）；右下角校准按钮可对照真实尺子微调（倍率存 `rulerScaleFactor`） |
-| 设置 | `/settings` | 昵称修改、UUID 复制、**云端同步入口**、**自动切换黑夜模式（真正跟随系统）**、手动黑夜模式、**字体三档（小 0.88× / 中 1.00× / 大 1.16×，全局生效）**、**导出全部数据为 Markdown（可选保存文件夹，各分类一个 .md）**、系统管理、关于 |
+| 设置 | `/settings` | 昵称修改、UUID 复制、**云端同步入口**、**自动切换黑夜模式（真正跟随系统）**、手动黑夜模式、**字体三档（小 0.88× / 中 1.00× / 大 1.16×，全局生效）**、**桌面小组件（添加说明 / 立即刷新）**、**导出全部数据为 Markdown（可选保存文件夹，各分类一个 .md）**、系统管理、关于 |
 | 云端同步 | `/cloud` | 注册 / 登录 / 登出（登录态本地持久化，重启免登录）；展示同步状态、待同步条数、上次同步时间；手动「立即同步」、自动同步开关；账号冲突时按记录最后修改时间 LWW 合并；换账号需确认清空本机数据。服务端代码在 `cloudflare/`，部署见 `docs/cloud-sync.md` |
 | 关于 | `/about` | 版本号、检查更新（读取 GitHub Releases 最新版本，可下载 APK 并调起系统安装器自动更新，下载中显示进度/支持取消，自动处理「安装未知应用」授权）、版权信息；**连点 logo 7 次** 可进入隐藏的 `/manage` 管理页（只读显示当前版本） |
 | 全部功能 | `/grid` | 功能宫格聚合入口（记录与效率 / 跑步工具 两组） |
@@ -144,6 +145,7 @@ cabbbage/
 │   │   ├── cloud_sync_page.dart     # 云端同步页（登录/注册/登出、同步状态与手动同步）
 │   │   └── unknown_route_page.dart  # 404
 │   ├── services/
+│   │   ├── widget_bridge.dart       # 桌面小组件桥接：仪表盘数据快照推送 + 小组件点击路由跳转
 │   │   ├── update_service.dart      # 检查更新：GitHub Releases 查询/版本比较/APK 下载/调起安装
 │   │   └── cloud/                   # 云端同步接入层
 │   │       ├── cloud_config.dart      # Worker 地址 baseUrl、超时、集合名（部署后改这里）
@@ -169,7 +171,8 @@ cabbbage/
 │   └── test/worker.test.mjs         # 零依赖端到端测试（Node 22 内置 node:sqlite 模拟 D1）
 ├── docs/cloud-sync.md               # 云端同步部署步骤、接口说明、安全注意事项
 ├── test/widget_test.dart            # 配速计算 & 田协等级单元测试
-├── android/ ios/ web/ ...           # 各平台工程
+├── android/                         # 各平台工程之一：原生桌面小组件在 kotlin/.../widget/（WidgetStore / WidgetRenderer / 3 个 Provider）与 res/layout/widget_*.xml、res/xml/widget_*_info.xml
+├── ios/ web/ ...                    # 其余平台工程
 ├── pubspec.yaml
 └── analysis_options.yaml
 ```
@@ -302,6 +305,27 @@ Isar 的 `Marathon` 模型字段保持不变（避免手改生成代码），赛
 - **账号切换**：本机数据首次绑定账号后记录 `cloud_owner_uid`；登录其他账号会弹窗确认「清空本机数据并以新账号云端为准」，首轮只拉取不上传，避免串号。新设备 / 重装后首次登录已有账号时会先探测云端：云端为空则上传本机数据；云端已有数据则先拉取云端，清单 / 课表以云端为准，并删除本机首次进入时写入的内置示例笔记 / 示例赛事，不把默认种子重复上传（旧版本遗留的重复种子由启动时的一次性清理 `Database.cleanupDuplicateSeedData()` 处理，删除副本后随下次同步在云端一并删除）。
 - **同步范围**：笔记 / 待办 / 日记 / 图片记录文本、马拉松赛事及扩展状态、体重 / 锻炼 / 饮食、参赛清单、课程表、`userName` / `font_level` / `rulerScaleFactor` / `autoDarkMode` / `isDarkMode`；**不同步**图片文件本身与 `uuid` / 版本号等设备信息。
 - **集合与 record_id 映射**：`notes`、`marathons` 用本地 id → 云端 uuid 映射（`cloud_map_notes` / `cloud_map_marathons`）；`race_extras` 按赛事云端 uuid；`health_*` 用日期；`kit_panels` 用条目 id；`timetable` 固定 `default`；`settings` 用设置 key（服务端数据写回本地时有白名单校验）。
+
+
+### 7. Android 桌面小组件（2026-12-24 新增）
+
+三个可单独添加到系统桌面的 AppWidget，界面按仪表盘 `MyDashboardTile` 卡片还原（圆角 16dp、15dp 内边距、15sp 加粗标题 + 右侧 12sp 次要文字、正文 15sp；日间卡片 `#E9E9E9` / 夜间 `#323232`，颜色在 `res/values/colors.xml` 与 `res/values-night/colors.xml`）：
+
+| 组件 | Provider / 布局 | 尺寸 | 内容与交互 |
+| --- | --- | --- | --- |
+| 马拉松比赛助手 | `MarathonWidgetProvider` / `widget_marathon.xml` | 4×2 | 最近 3 场未开始赛事：赛事名 + 大号倒计时数字 + 「天」（与 `Tools.diffDays` 一致：`(time-now).inDays + 1`，渲染时按当前时间重算并剔除已过期场次）；点击整卡 → `/marathon` |
+| 待办事项 | `TodoWidgetProvider` / `widget_todo.xml` | 4×2 | 最近 3 条待办：勾选框（已完成 = 绿色实心勾 + 删除线 + 次要色，对应 `MyCheckbox`）+ 单行文字；右上角「＋」→ `/todo?add=1`（`TodoPage` 自动弹出新增待办对话框），其余区域 → `/todo` |
+| 随机笔记 | `NoteWidgetProvider` / `widget_note.xml` | 4×3 | 仪表盘 `randomNotes` 的 3 条笔记：绿色圆点 `#9CCC65` + 最多两行文字（空白压缩与仪表盘一致）；点击整卡 → `/note` |
+
+**数据链路（不依赖 Flutter 进程存活）**：
+
+1. `Database.fetchNotes()` / `fetchMarathons()` 末尾调用 `WidgetBridge.sync(this)`（120ms 防抖，合并多次刷新），把 `stillMarathons` / `lastTodos` / `randomNotes` 打包成 JSON（`marathons: [{name,time}]`、`todos: [{text,done}]`、`notes: [text]`），经 `MethodChannel('cabbbage/widget')` 的 `updateWidgets` 发给原生；App 启动、回到前台、设置页「立即刷新」也会同步。
+2. `MainActivity` 收到后由 `WidgetStore.savePayload()` 写入 SharedPreferences `cabbbage_widgets`，再调 `WidgetRenderer.updateAll()` 用 `RemoteViews` 刷新三个 Provider 的所有实例。原生读不到快照时显示「打开「开笔记」后自动同步」。
+3. 刷新时机：三个 `appwidget-provider` 均设 `updatePeriodMillis = 1800000`（30 分钟），`BaseWidgetProvider` 另外监听 `DATE_CHANGED` / `TIME_SET` / `TIMEZONE_CHANGED` / `LOCALE_CHANGED` 让倒计时跨天及时变化；数据本身在 App 内任何增删改后即时推送。
+4. 点击路由：`PendingIntent` 带 `cabbbage_widget_route` extra 打开 `MainActivity`（`singleTop`）→ `onCreate`（冷启动）/ `onNewIntent`（已在前台或后台）把路由交给 Flutter（`getLaunchRoute` 拉取 + `onRoute` 回调推送）→ `WidgetBridge` 用 GetX 跳到白名单路由 `/marathon`、`/todo`、`/note`、`/todo?add=1`。还在欢迎页或导航未就绪时先暂存，`DashboardPage` 首帧后消费；当前已在目标页时不重复压栈。
+5. 设置页新增「桌面小组件」入口：展示添加步骤（长按桌面 → 添加小部件 → 开笔记）与「立即刷新」按钮（`WidgetBridge.syncNow()`）。
+
+> 构建兼容：`gal` 2.3.3 的 `android/build.gradle` 会读取 `flutter.compileSdkVersion`，而 Flutter 3.24.5 只在 `:app` 创建该扩展、插件工程读不到会报 `Could not get unknown property 'flutter'`。`android/build.gradle` 因此给非 app 子工程补了 `ext.flutter` 默认值（compileSdk 34 / minSdk 21 / targetSdk 34 / ndk 23.1.7779620）；升级 Flutter 后可再观察是否还需要。
 
 ---
 
@@ -450,6 +474,9 @@ A：服务端所有记录以 `(user_id, collection, record_id)` 为主键，`use
 
 **Q：同步冲突怎么处理？**
 A：按记录维度的 Last-Write-Wins：每条记录带最后修改时间 `updatedAt`，服务端只接受不旧于现有版本的写入，被覆盖一方的本地会自动采纳服务端版本。图片记录只同步路径文本，不同步图片文件。
+
+**Q：安卓桌面小组件怎么添加？数据不更新怎么办？**
+A：长按桌面空白处 → 添加小部件 / 窗口小工具 → 找到「开笔记」，可分别添加「马拉松比赛助手」「待办事项」「随机笔记」三个组件（App 内「设置 → 桌面小组件」也有说明和「立即刷新」按钮）。组件数据在 App 启动、数据变化、回到前台时自动同步；倒计时每 30 分钟及跨天 / 改时间 / 改时区时由系统触发重绘。刚安装后若组件显示「打开「开笔记」后自动同步」，打开一次 App 即可写入快照。
 
 **Q：桌面图标为什么显小 / 以后怎么换图标？**
 A：Android 8.0+ 使用自适应图标：前景画布 108dp，但桌面只显示中心 **72dp（可见区）**，真正保证不被圆角/圆形遮罩切到的安全区是中心 66dp 圆——所以**桌面看到的大小 = 画布占比 × 1.5**。本项目在 `android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml`（及 `ic_launcher_round.xml`）配置了白色背景 `drawable/ic_launcher_background.xml` + 前景 `@mipmap/ic_launcher_foreground`；各密度前景 PNG 在 `mipmap-*/ic_launcher_foreground.png`（108dp 换算尺寸，**图案占画布 50% = 可见区 75%**，四周留白约 12.5%，不会顶出格子），旧系统用的白底图标在 `mipmap-*/ic_launcher.png`（图案 66%）。替换图标：改好 `assets/images/logo.png` 后运行 `python3 tools/gen_icons.py` 即可一并重生 Android / 网页 / iOS / macOS / Windows 全部图标。注意前景占画布比例不要超过 61%（66dp/108dp），否则会顶出可见区被桌面遮罩裁切。
