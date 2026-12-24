@@ -266,7 +266,8 @@ class _TimelinePageState extends State<TimelinePage> {
             final created =
                 note.createdTime ?? DateTime.fromMillisecondsSinceEpoch(0);
             return GestureDetector(
-              onDoubleTap: () => Get.toNamed('/editNote', arguments: note),
+              behavior: HitTestBehavior.opaque,
+              onTap: () => Get.toNamed('/editNote', arguments: note),
               child: MyTimelineTile(
                 MyCardContent(note: note, textCollapsed: false),
                 timeLabel: Tools.fmtTime(created),

@@ -27,13 +27,18 @@ const NoteSchema = CollectionSchema(
       name: r'createdTime',
       type: IsarType.dateTime,
     ),
-    r'lastEditedTime': PropertySchema(
+    r'isLiked': PropertySchema(
       id: 2,
+      name: r'isLiked',
+      type: IsarType.bool,
+    ),
+    r'lastEditedTime': PropertySchema(
+      id: 3,
       name: r'lastEditedTime',
       type: IsarType.dateTime,
     ),
     r'text': PropertySchema(
-      id: 3,
+      id: 4,
       name: r'text',
       type: IsarType.string,
     )
@@ -70,8 +75,9 @@ void _noteSerialize(
 ) {
   writer.writeByte(offsets[0], object.cabId);
   writer.writeDateTime(offsets[1], object.createdTime);
-  writer.writeDateTime(offsets[2], object.lastEditedTime);
-  writer.writeString(offsets[3], object.text);
+  writer.writeBool(offsets[2], object.isLiked);
+  writer.writeDateTime(offsets[3], object.lastEditedTime);
+  writer.writeString(offsets[4], object.text);
 }
 
 Note _noteDeserialize(
@@ -84,8 +90,9 @@ Note _noteDeserialize(
   object.cabId = reader.readByte(offsets[0]);
   object.createdTime = reader.readDateTimeOrNull(offsets[1]);
   object.id = id;
-  object.lastEditedTime = reader.readDateTimeOrNull(offsets[2]);
-  object.text = reader.readString(offsets[3]);
+  object.isLiked = reader.readBool(offsets[2]);
+  object.lastEditedTime = reader.readDateTimeOrNull(offsets[3]);
+  object.text = reader.readString(offsets[4]);
   return object;
 }
 
@@ -101,8 +108,10 @@ P _noteDeserializeProp<P>(
     case 1:
       return (reader.readDateTimeOrNull(offset)) as P;
     case 2:
-      return (reader.readDateTimeOrNull(offset)) as P;
+      return (reader.readBool(offset)) as P;
     case 3:
+      return (reader.readDateTimeOrNull(offset)) as P;
+    case 4:
       return (reader.readString(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -370,6 +379,15 @@ extension NoteQueryFilter on QueryBuilder<Note, Note, QFilterCondition> {
     });
   }
 
+  QueryBuilder<Note, Note, QAfterFilterCondition> isLikedEqualTo(bool value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'isLiked',
+        value: value,
+      ));
+    });
+  }
+
   QueryBuilder<Note, Note, QAfterFilterCondition> lastEditedTimeIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(const FilterCondition.isNull(
@@ -597,6 +615,18 @@ extension NoteQuerySortBy on QueryBuilder<Note, Note, QSortBy> {
     });
   }
 
+  QueryBuilder<Note, Note, QAfterSortBy> sortByIsLiked() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'isLiked', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Note, Note, QAfterSortBy> sortByIsLikedDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'isLiked', Sort.desc);
+    });
+  }
+
   QueryBuilder<Note, Note, QAfterSortBy> sortByLastEditedTime() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'lastEditedTime', Sort.asc);
@@ -659,6 +689,18 @@ extension NoteQuerySortThenBy on QueryBuilder<Note, Note, QSortThenBy> {
     });
   }
 
+  QueryBuilder<Note, Note, QAfterSortBy> thenByIsLiked() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'isLiked', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Note, Note, QAfterSortBy> thenByIsLikedDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'isLiked', Sort.desc);
+    });
+  }
+
   QueryBuilder<Note, Note, QAfterSortBy> thenByLastEditedTime() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'lastEditedTime', Sort.asc);
@@ -697,6 +739,12 @@ extension NoteQueryWhereDistinct on QueryBuilder<Note, Note, QDistinct> {
     });
   }
 
+  QueryBuilder<Note, Note, QDistinct> distinctByIsLiked() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'isLiked');
+    });
+  }
+
   QueryBuilder<Note, Note, QDistinct> distinctByLastEditedTime() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'lastEditedTime');
@@ -727,6 +775,12 @@ extension NoteQueryProperty on QueryBuilder<Note, Note, QQueryProperty> {
   QueryBuilder<Note, DateTime?, QQueryOperations> createdTimeProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'createdTime');
+    });
+  }
+
+  QueryBuilder<Note, bool, QQueryOperations> isLikedProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'isLiked');
     });
   }
 

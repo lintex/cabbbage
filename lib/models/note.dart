@@ -9,4 +9,5 @@ class Note {
   DateTime? createdTime = DateTime.now();
   DateTime? lastEditedTime = DateTime.now();
   byte cabId = 0; // note分类
+  bool isLiked = false; // 是否标记为「喜欢」
 }

@@ -13,6 +13,13 @@ class MyCard extends StatelessWidget {
   const MyCard({super.key, required this.note});
   final Note note;
 
+  // 图片笔记的 text 是本地文件路径，没有可分享的文字内容
+  bool get _canShare => note.cabId != 8;
+
+  void _openShare() {
+    Get.toNamed('/shareNote', arguments: note);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -36,25 +43,24 @@ class MyCard extends StatelessWidget {
       //transform: Matrix4.rotationZ(0.02)
       child: Stack(
         children: [
-          // 显示收藏爱心❤️
-          Positioned(
-            right: 0,
-            bottom: 0,
-            child: Transform.rotate(
-              angle: -3.14 / 4,
-              child: Icon(
-                Icons.favorite,
-                color: Colors.red.shade200.withOpacity(0.4),
-                size: 20,
+          // 只有标记为「喜欢」的笔记才显示右下角红心
+          if (note.isLiked)
+            Positioned(
+              right: 0,
+              bottom: 0,
+              child: Transform.rotate(
+                angle: -3.14 / 4,
+                child: Icon(
+                  Icons.favorite,
+                  color: Colors.red.shade200.withOpacity(0.4),
+                  size: 20,
+                ),
               ),
             ),
-          ),
           GestureDetector(
             behavior: HitTestBehavior.opaque,
-            // 点击打开note详情
-            onTap: () => Get.toNamed('/noteDetail', arguments: note),
-            // 双击修改Note
-            onDoubleTap: () => Get.toNamed('/editNote', arguments: note),
+            // 单击直接打开编辑页
+            onTap: () => Get.toNamed('/editNote', arguments: note),
             // 长按弹出 bottomSheet
             onLongPress: () {
               Vibration.vibrate(duration: 100); // 震动一下
@@ -67,11 +73,17 @@ class MyCard extends StatelessWidget {
                 ),
                 child: Column(
                   children: [
-                    SizedBox(
-                        width: double.infinity,
-                        child:
-                            MyButton(text: "分享", onPressed: () => Get.back())),
-                    const SizedBox(height: 10),
+                    if (_canShare) ...[
+                      SizedBox(
+                          width: double.infinity,
+                          child: MyButton(
+                              text: "分享",
+                              onPressed: () {
+                                Get.back();
+                                _openShare();
+                              })),
+                      const SizedBox(height: 10),
+                    ],
                     SizedBox(
                         width: double.infinity,
                         child: MyButton(
@@ -109,7 +121,7 @@ class MyCard extends StatelessWidget {
               child: MyCardContent(note: note),
             ),
           ),
-          // 显示右上角“置顶”按钮
+          // 显示右上角菜单（置顶 / 喜欢 / 分享）
           Align(
             alignment: Alignment.topRight,
             child: PopupMenuButton(
@@ -146,21 +158,40 @@ class MyCard extends StatelessWidget {
                             ],
                           ),
                         ),
-                  const PopupMenuItem(
-                    value: "share",
+                  PopupMenuItem(
+                    value: "like",
                     child: Row(
                       children: [
                         Icon(
-                          Icons.share_rounded,
+                          note.isLiked
+                              ? Icons.favorite_rounded
+                              : Icons.favorite_border_rounded,
                           size: 18,
+                          color: note.isLiked ? Colors.red.shade300 : null,
                         ),
-                        SizedBox(
+                        const SizedBox(
                           width: 5,
                         ),
-                        Text("分享"),
+                        Text(note.isLiked ? "取消喜欢" : "标记喜欢"),
                       ],
                     ),
                   ),
+                  if (_canShare)
+                    const PopupMenuItem(
+                      value: "share",
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.share_rounded,
+                            size: 18,
+                          ),
+                          SizedBox(
+                            width: 5,
+                          ),
+                          Text("分享"),
+                        ],
+                      ),
+                    ),
                 ];
               },
               onSelected: (Object object) {
@@ -173,8 +204,15 @@ class MyCard extends StatelessWidget {
                     Get.find<Database>().cancelTopNote(note.id);
                     Get.snackbar("success", "笔记取消置顶成功！");
                     break;
+                  case "like":
+                    final willLike = !note.isLiked;
+                    Get.find<Database>().toggleLikeNote(note.id);
+                    Get.snackbar("success", willLike ? "已标记喜欢！" : "已取消喜欢！",
+                        duration: const Duration(seconds: 1));
+                    break;
                   case "share":
-                    // 分享笔记
+                    // 分享笔记：进入图片模板分享页
+                    _openShare();
                     break;
                   default:
                 }

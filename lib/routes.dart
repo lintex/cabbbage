@@ -3,7 +3,8 @@ import 'package:cabbbage/pages/marathonPage/marathon_detail_page.dart';
 import 'package:cabbbage/pages/marathonPage/new_marathon_page.dart';
 import 'package:cabbbage/pages/notePage/edit_note_page.dart';
 import 'package:cabbbage/pages/notePage/new_note_page.dart';
-import 'package:cabbbage/pages/notePage/note_detail_page.dart';
+import 'package:cabbbage/pages/notePage/share_note_page.dart';
+
 import 'package:cabbbage/pages/todo_page.dart';
 
 import 'pages/timeline_page.dart';
@@ -140,9 +141,10 @@ class Routes {
       binding: ControllerBind(),
     ),
     GetPage(
-      name: '/noteDetail',
-      page: () => const NoteDetailPage(),
+      name: '/shareNote',
+      page: () => const ShareNotePage(),
       binding: ControllerBind(),
+      transition: Transition.cupertino,
     ),
     GetPage(
       name: '/pace',

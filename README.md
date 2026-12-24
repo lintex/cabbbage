@@ -47,9 +47,10 @@
 | 模块 | 入口路由 | 说明 |
 | --- | --- | --- |
 | 仪表盘 | `/dashboard` | 首页：赛事倒计时列表、**健康记录概览**（最新体重 / 今日锻炼 / 今日饮食）、快捷输入（相册图片 / 新建待办 / 剪贴板一键记录 / 新建笔记，位于待办上方）、最近待办（可直接新建）、**随机笔记方块**（单个方块不滚动，从全部笔记中随机展示 3 条，点击进入笔记页，返回后重新随机）；已移除底部「卷·Logo·菜」页脚；**各页面滚动内容末尾**统一显示一条随机笔记（`MyQuoteFooter`，随页面滚动、不再吸底，单行省略、不加引号，使用默认字体，切换页面时重随；尺子页除外） |
-| 日记时间线 | `/timeline` | 顶部日期选择条（最近 14 天 + 日历按钮任选历史日期，圆点标记有记录的日期）；点选日期后按创建时间升序展示当天全部记录（含草稿），显示时间轴与时刻；底部输入框发送后生成草稿（`cabId = 10`），历史日期下补记自动归入所选日期，双击进入编辑 |
-| 笔记 | `/note` | 笔记列表（置顶优先、创建时间倒序，最多 50 条，含图片记录）。点击看详情、双击编辑、长按复制/删除，右上角菜单可置顶 |
-| 笔记详情 / 新建 / 编辑 | `/noteDetail`、`/newNote`、`/editNote` | 编辑页：**300ms 防抖自动保存**、菜单支持 置顶 / 复制 / 保存 / 删除 / **笔记↔待办↔草稿 互转**；工具栏支持加粗、行内代码、引用、粘贴；新建保存前校验非空；图片笔记详情直接显示图片 |
+| 日记时间线 | `/timeline` | 顶部日期选择条（最近 14 天 + 日历按钮任选历史日期，圆点标记有记录的日期）；点选日期后按创建时间升序展示当天全部记录（含草稿），显示时间轴与时刻；底部输入框发送后生成草稿（`cabId = 10`），历史日期下补记自动归入所选日期，单击进入编辑 |
+| 笔记 | `/note` | 笔记列表（置顶优先、创建时间倒序，最多 50 条，含图片记录）。**单击直接进入编辑**；右下角红心默认不显示，仅标记「喜欢」后显示；长按分享/复制/删除（图片笔记不显示分享）；右上角三点菜单支持 置顶 / 标记喜欢（取消喜欢）/ 分享 |
+| 笔记新建 / 编辑 | `/newNote`、`/editNote` | 编辑页：**300ms 防抖自动保存**、菜单支持 置顶 / 标记喜欢（取消喜欢）/ 分享 / 复制 / 保存 / 删除 / **笔记↔待办↔草稿 互转**；工具栏支持加粗、行内代码、引用、粘贴；新建保存前校验非空；图片笔记直接显示图片（旧的 `/noteDetail` 详情页已移除） |
+| 笔记分享 | `/shareNote` | 以当前笔记文字生成图片卡片：6 套模板（晴空便签 / 素笺 / 墨绿 / 日落 / 星夜 / 手帐），顶部大预览 + 横向模板缩略带选中框，导出 1080×1440 PNG 并通过 `gal` 保存到系统相册「开笔记」（Android 10 及以下申请存储写入权限，iOS 申请相册写入权限）；自动拆分首行标题与正文，正文按字数自适应字号；图片笔记（`cabId = 8`）无文字内容不支持分享 |
 | 待办 | `/todo` | 勾选切换完成、点击编辑、左滑删除（二次确认）、未完成优先排序；右下角浮动按钮新增 |
 | 健康记录 | `/health` | 三 Tab：**体重**（滑块记录 ±5 斤区间、可补录前 3 天、近 30 天曲线、历史日增减、删除）；**锻炼**（俯卧撑/仰卧起坐/深蹲/哑铃弯举/跑步 km/骑行 km + 备注，力量与有氧两张归一化曲线，含均值虚线）；**饮食**（三餐饱腹度 0-10 + 备注，30 天三色曲线）。每天一条，按日期覆盖 |
 | 马拉松比赛助手 | `/marathon` | 升级版：**列表 / 月历双视图**；三组折叠（已确定 / 未确定 / 已过期）；**11 种比赛状态**（未开始/已中签/执裁/待抽签/已完赛/报名中/候补中签/未报名/未中签/弃赛/退赛）；抽签日期 + 「距抽签 N 天」提示；新增 / 编辑 / 删除；点击日历里的周日空档可直接按该日期新建 |
@@ -87,7 +88,7 @@
 | 键值 / JSON 存储 | `get_storage: ^2.1.1` | 配置、以及新增模块的本地 JSON 数据 |
 | 图表 | 自绘 `MyLineChart`（`CustomPainter`）、`fl_chart`、`percent_indicator` | 体重/锻炼/饮食曲线、首页柱状图、环形进度 |
 | 交互组件 | `flutter_slidable`、`badges`、`readmore`、`vibration`、`clipboard` | 滑动操作、徽标、展开全文、震动、剪贴板 |
-| 系统能力 | `path_provider`、`package_info_plus`、`image_picker`、`flutter_email_sender`、`feedback`、`uuid` | 路径、版本、选图、邮件反馈 |
+| 系统能力 | `path_provider`、`package_info_plus`、`image_picker`、`flutter_email_sender`、`feedback`、`uuid`、`gal: ^2.3.3` | 路径、版本、选图、邮件反馈、分享图片保存相册（`gal` 在 Android 用 MediaStore，Android 10 及以下需 `WRITE_EXTERNAL_STORAGE` + `requestLegacyExternalStorage`） |
 | 国际化 | `flutter_localizations` + 自定义 `Messages` | 默认 `zh_CN`，回退 `en_US` |
 | 云端同步（可选） | Cloudflare Workers + D1 | Worker 零第三方依赖（`cloudflare/src/index.js`），PBKDF2-SHA256 密码哈希、HS256 JWT（30 天）、增量同步 / LWW 冲突 / 软删除；Flutter 端用 `dart:io HttpClient`，不新增依赖；免费套餐即可 |
 | 代码规范 | `flutter_lints: ^4.0.0` | 配置见 `analysis_options.yaml` |
@@ -123,7 +124,7 @@ cabbbage/
 │   │   ├── dashboard_page.dart      # 首页（赛事 / 健康概览 / 快捷输入 / 待办 / 随机笔记方块）
 │   │   ├── welcome_page.dart        # 首次运行欢迎页 & 示例数据初始化
 │   │   ├── note_page.dart           # 笔记列表
-│   │   ├── notePage/                # 笔记新建/编辑/详情/工具栏
+│   │   ├── notePage/                # 笔记新建/编辑/工具栏/分享页（share_note_page.dart + note_share_templates.dart 6 套分享模板与绘制）
 │   │   ├── todo_page.dart           # 待办
 │   │   ├── timeline_page.dart       # 日记时间线
 │   │   ├── health_page.dart         # 健康记录（3 Tab）
@@ -207,7 +208,7 @@ main()
 
 `Database` 继承 `GetxController`，通过 `ControllerBind` 以 `Get.lazyPut` 注入；`static late Isar isar` 全局单例。所有可观察列表都是 `[...].obs`，页面通过 `Obx` 或 `GetBuilder<Database>` 订阅刷新。
 
-- **`Note`**：`id`（自增）、`text`、`createdTime`、`lastEditedTime`、`cabId`
+- **`Note`**：`id`（自增）、`text`、`createdTime`、`lastEditedTime`、`cabId`、`isLiked`（默认 `false`，标记「喜欢」后笔记卡片右下角才显示红心；`Database.toggleLikeNote(id)` 切换且不改 `lastEditedTime`；云同步记录中同步 `isLiked` 字段）
 - **`Marathon`**：`id`（自增）、`name`、`time`、`start`、`finish`、`hotel`、`packet`、`bibNumber`、`isChosen`
 
 #### `Note.cabId` 分类约定（重要）
@@ -296,7 +297,7 @@ Isar 的 `Marathon` 模型字段保持不变（避免手改生成代码），赛
 不登录时 App 完全是本地应用；云同步 Worker 已部署在 `https://cabbbage-sync.ixxj.com`（Cloudflare Worker `cabbbage-sync` + D1 `cabbbage-db`，地址已写入 `lib/services/cloud/cloud_config.dart` 的 `baseUrl`），可在「设置 → 云端同步」注册 / 登录并跨设备同步。完整部署步骤、接口表、安全注意事项见 **[docs/cloud-sync.md](docs/cloud-sync.md)**。
 
 - **服务端**（`cloudflare/`）：`schema.sql` 三张表（`users` / `user_seq` / `records`），`src/index.js` 提供 `/api/auth/register`、`/api/auth/login`、`/api/auth/logout`、`/api/me`、`/api/sync`、`/api/records` CRUD；密码 PBKDF2-SHA256（100,000 次迭代 + 随机盐），token 为 HS256 JWT（30 天）；**所有 SQL 都以 `user_id = ?` 过滤，`user_id` 只来自 token 校验结果**；冲突按 `updatedAt` Last-Write-Wins，删除写墓碑。
-- **客户端**（`lib/services/cloud/`）：`CloudAuthService` 负责登录态（GetStorage 持久化，重启免登录）；`CloudSyncService` 负责同步：本地当前数据 vs「影子状态」做差分 → 分批推送（每批 ≤ 20 条）+ 按 `cursor` 增量拉取 → `CloudAdapters` 写回 Isar / GetStorage 并调用各 Controller 的 `reload()` 刷新界面。
+- **客户端**（`lib/services/cloud/`）：`CloudAuthService` 负责登录态（GetStorage 持久化，重启免登录）；`CloudSyncService` 负责同步：本地当前数据 vs「影子状态」做差分 → 分批推送（每批 ≤ 20 条）+ 按 `cursor` 增量拉取 → `CloudAdapters` 写回 Isar / GetStorage 并调用各 Controller 的 `reload()` 刷新界面。笔记的 `isLiked` 也随笔记记录同步（旧云端记录无此字段时保留本地值）。
 - **离线与重试**：本地读写永远不依赖网络；网络异常 / 5xx 时按 10s、30s、1m、3m、5m 退避重试，回前台与每 45 秒也会自动同步（同步页可关自动同步或手动立即同步）。
 - **账号切换**：本机数据首次绑定账号后记录 `cloud_owner_uid`；登录其他账号会弹窗确认「清空本机数据并以新账号云端为准」，首轮只拉取不上传，避免串号。新设备 / 重装后首次登录已有账号时会先探测云端：云端为空则上传本机数据；云端已有数据则先拉取云端，清单 / 课表以云端为准，并删除本机首次进入时写入的内置示例笔记 / 示例赛事，不把默认种子重复上传（旧版本遗留的重复种子由启动时的一次性清理 `Database.cleanupDuplicateSeedData()` 处理，删除副本后随下次同步在云端一并删除）。
 - **同步范围**：笔记 / 待办 / 日记 / 图片记录文本、马拉松赛事及扩展状态、体重 / 锻炼 / 饮食、参赛清单、课程表、`userName` / `font_level` / `rulerScaleFactor` / `autoDarkMode` / `isDarkMode`；**不同步**图片文件本身与 `uuid` / 版本号等设备信息。
@@ -373,6 +374,8 @@ flutter pub cache clean  # 清 Flutter 包缓存（谨慎，会影响其他项�
 | `Note` / `Marathon` 字段 | `lib/models/note.dart`、`marathon.dart` → 重新 `build_runner` |
 | 待办交互 | `lib/pages/todo_page.dart`、`lib/components/my_checkbox.dart` |
 | 笔记编辑菜单 / 自动保存 / 工具栏 | `lib/pages/notePage/edit_note_page.dart`、`new_note_page.dart` |
+| 笔记卡片样式 / 菜单 / 喜欢红心 | `lib/components/my_card.dart` |
+| 分享图片模板 / 预览与保存相册 | `lib/pages/notePage/note_share_templates.dart`（6 套模板与 `NoteShareCard`）、`lib/pages/notePage/share_note_page.dart` |
 | 体重 / 锻炼 / 饮食 页面与算法 | `lib/pages/healthPage/weight_tab.dart`、`exercise_tab.dart`、`diet_tab.dart`、`lib/controllers/health_controller.dart` |
 | 赛事列表/月历/状态颜色 | `lib/pages/race_assistant_page.dart`、`lib/models/race_extra.dart` |
 | 赛事新增/编辑表单 | `lib/pages/raceEditPage/race_edit_page.dart` |

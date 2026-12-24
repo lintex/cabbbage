@@ -437,6 +437,18 @@ class Database extends GetxController {
     debugPrint("[成功][Note]取消置顶成功！");
   }
 
+  // 切换「喜欢」标记：返回切换后的状态（不改动 lastEditedTime，避免影响排序）
+  Future<bool> toggleLikeNote(int id) async {
+    final existingNote = await isar.notes.get(id);
+    if (existingNote == null) return false;
+    existingNote.isLiked = !existingNote.isLiked;
+    await isar.writeTxn(() => isar.notes.put(existingNote));
+    debugPrint("[成功][Note]喜欢状态切换为 ${existingNote.isLiked}！");
+    await fetchNotes();
+    update();
+    return existingNote.isLiked;
+  }
+
   // 改变CabId切换类型，待办完成也是在这里修改cabId
   Future<void> changeCabId(int id, int newCabId) async {
     final existingNote = await isar.notes.get(id);

@@ -3,7 +3,8 @@
         android:label="开笔记"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
-        android:roundIcon="@mipmap/ic_launcher_round">
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:requestLegacyExternalStorage="true">
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -56,6 +57,10 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- 应用内更新：安装下载的 APK -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- 分享图片保存到相册：Android 10 及以下需要存储权限，Android 11+ 使用 MediaStore 无需权限 -->
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="29" />
     <!-- 关闭字体加粗 -->
     <!-- <uses-font-family fontFamily="serif" /> -->
 </manifest>

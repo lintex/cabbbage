@@ -89,6 +89,7 @@ class CloudAdapters {
         'createdTime': n.createdTime?.millisecondsSinceEpoch,
         'lastEditedTime': n.lastEditedTime?.millisecondsSinceEpoch,
         'cabId': n.cabId,
+        'isLiked': n.isLiked,
       };
     }
     await _box.write(_kNoteMap, map);
@@ -344,19 +345,24 @@ class CloudAdapters {
     final created = _msToDate(c.data['createdTime']);
     final edited = _msToDate(c.data['lastEditedTime']);
     final cabId = (c.data['cabId'] as num?)?.toInt() ?? 250;
+    // 旧版本客户端推送的数据没有 isLiked 字段：保留本机已有状态，新记录默认未喜欢
+    final isLiked =
+        (c.data['isLiked'] as bool?) ?? existing?.isLiked ?? false;
     if (existing != null) {
       existing
         ..text = text
         ..createdTime = created
         ..lastEditedTime = edited
-        ..cabId = cabId;
+        ..cabId = cabId
+        ..isLiked = isLiked;
       await Database.isar.writeTxn(() => Database.isar.notes.put(existing));
     } else {
       final note = Note()
         ..text = text
         ..createdTime = created
         ..lastEditedTime = edited
-        ..cabId = cabId;
+        ..cabId = cabId
+        ..isLiked = isLiked;
       final newId =
           await Database.isar.writeTxn(() => Database.isar.notes.put(note));
       map['$newId'] = c.id;

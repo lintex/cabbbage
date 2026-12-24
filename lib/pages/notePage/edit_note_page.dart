@@ -24,12 +24,14 @@ class _EditNotePageState extends State<EditNotePage> {
   Timer? _debounce;
   String _savedText = '';
   int _cabId = 250;
+  bool _isLiked = false;
 
   @override
   void initState() {
     super.initState();
     _note = Get.arguments as Note;
     _cabId = _note.cabId;
+    _isLiked = _note.isLiked;
     _controller = TextEditingController(text: _note.text);
     _savedText = _note.text;
     _controller.addListener(_onChanged);
@@ -114,6 +116,24 @@ class _EditNotePageState extends State<EditNotePage> {
       if (mounted) setState(() => _cabId = 255);
       _snack('笔记置顶成功！');
     }
+  }
+
+  Future<void> _toggleLike() async {
+    await _flush();
+    final liked = await ndb.toggleLikeNote(_note.id);
+    if (mounted) setState(() => _isLiked = liked);
+    _snack(liked ? '已标记喜欢' : '已取消喜欢');
+  }
+
+  Future<void> _shareContent() async {
+    await _flush();
+    final current = Note()
+      ..text = _controller.text
+      ..createdTime = _note.createdTime
+      ..lastEditedTime = _note.lastEditedTime
+      ..cabId = _cabId
+      ..isLiked = _isLiked;
+    Get.toNamed('/shareNote', arguments: current);
   }
 
   Future<void> _copyContent() async {
@@ -237,6 +257,32 @@ class _EditNotePageState extends State<EditNotePage> {
                     ],
                   ),
                 ),
+                PopupMenuItem(
+                  value: 'like',
+                  child: Row(
+                    children: [
+                      Icon(
+                        _isLiked
+                            ? Icons.favorite_rounded
+                            : Icons.favorite_border_rounded,
+                        size: 18,
+                        color: _isLiked ? Colors.red.shade300 : null,
+                      ),
+                      const SizedBox(width: 5),
+                      Text(_isLiked ? '取消喜欢' : '标记喜欢'),
+                    ],
+                  ),
+                ),
+                const PopupMenuItem(
+                  value: 'share',
+                  child: Row(
+                    children: [
+                      Icon(Icons.share_rounded, size: 18),
+                      SizedBox(width: 5),
+                      Text('分享'),
+                    ],
+                  ),
+                ),
                 const PopupMenuItem(
                   value: 'copy',
                   child: Row(
@@ -272,6 +318,10 @@ class _EditNotePageState extends State<EditNotePage> {
             onSelected: (value) {
               if (value == 'top') {
                 _toggleTop();
+              } else if (value == 'like') {
+                _toggleLike();
+              } else if (value == 'share') {
+                _shareContent();
               } else if (value == 'copy') {
                 _copyContent();
               } else if (value == 'save') {
