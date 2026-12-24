@@ -5,6 +5,7 @@ import 'package:cabbbage/components/my_drawer.dart';
 import 'package:cabbbage/components/my_footer.dart';
 import 'package:cabbbage/components/my_input_field.dart';
 import 'package:cabbbage/controllers/health_controller.dart';
+import 'package:cabbbage/controllers/weather_controller.dart';
 import 'package:cabbbage/models/database.dart';
 import 'package:cabbbage/models/health_models.dart';
 import 'package:cabbbage/tools/tools.dart';
@@ -140,17 +141,19 @@ class _DashboardPageState extends State<DashboardPage> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final health = Get.find<HealthController>();
+    final weather = Get.find<WeatherController>();
     return Scaffold(
       appBar: AppBar(
         centerTitle: true,
         backgroundColor: scheme.surface,
         title: GestureDetector(
           onTap: () => Get.toNamed('/timeline'),
-          child: Text(
-            Tools.getTitle(),
-            style: const TextStyle(fontSize: 18),
-            strutStyle: const StrutStyle(fontWeight: FontWeight.normal),
-          ),
+          onLongPress: () => weather.refreshWeather(force: true),
+          child: Obx(() => Text(
+                Tools.getTitle(icon: weather.icon.value),
+                style: const TextStyle(fontSize: 18),
+                strutStyle: const StrutStyle(fontWeight: FontWeight.normal),
+              )),
         ),
       ),
       drawer: const MyDrawer(),
@@ -290,45 +293,42 @@ class _DashboardPageState extends State<DashboardPage> {
             Obx(() {
               final todos = db.lastTodos;
               return MyDashboardTile(
-                child: Padding(
-                  padding: const EdgeInsets.only(left: 10),
-                  child: Stack(
-                    children: [
-                      if (todos.isEmpty)
-                        const SizedBox(
-                          height: 50,
-                          child: Align(
-                            alignment: Alignment.centerLeft,
-                            child: Text("没有需要完成的待办事项！"),
-                          ),
-                        )
-                      else
-                        GestureDetector(
-                          onTap: () => Get.toNamed('/todo'),
-                          child: Column(
-                            children: todos
-                                .map((todo) => MyCardContent(note: todo))
-                                .toList(),
-                          ),
+                child: Stack(
+                  children: [
+                    if (todos.isEmpty)
+                      const SizedBox(
+                        height: 50,
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: Text("没有需要完成的待办事项！"),
                         ),
-                      Align(
-                        alignment: Alignment.topRight,
-                        child: MyCircleToolButton(
-                          icon: CupertinoIcons.plus_app,
-                          onPressed: _showAddTodoDialog,
+                      )
+                    else
+                      GestureDetector(
+                        onTap: () => Get.toNamed('/todo'),
+                        child: Column(
+                          children: todos
+                              .map((todo) => MyCardContent(note: todo))
+                              .toList(),
                         ),
                       ),
-                      if (todos.length > 1)
-                        const Positioned(
-                          right: 10,
-                          bottom: 0,
-                          child: Text(
-                            "待办事项",
-                            style: TextStyle(fontFamily: '方正大标宋'),
-                          ),
+                    Align(
+                      alignment: Alignment.topRight,
+                      child: MyCircleToolButton(
+                        icon: CupertinoIcons.plus_app,
+                        onPressed: _showAddTodoDialog,
+                      ),
+                    ),
+                    if (todos.length > 1)
+                      const Positioned(
+                        right: 10,
+                        bottom: 0,
+                        child: Text(
+                          "待办事项",
+                          style: TextStyle(fontFamily: '方正大标宋'),
                         ),
-                    ],
-                  ),
+                      ),
+                  ],
                 ),
               );
             }),
@@ -338,12 +338,9 @@ class _DashboardPageState extends State<DashboardPage> {
               final notes = db.lastNotes;
               if (notes.isEmpty) {
                 return MyDashboardTile(
-                  child: Padding(
-                    padding: const EdgeInsets.all(10),
-                    child: Text(
-                      '还没有笔记，点下方 + 记一条',
-                      style: TextStyle(fontSize: 12, color: scheme.tertiary),
-                    ),
+                  child: Text(
+                    '还没有笔记，点下方 + 记一条',
+                    style: TextStyle(fontSize: 12, color: scheme.tertiary),
                   ),
                 );
               }
@@ -415,7 +412,7 @@ class _DashboardPageState extends State<DashboardPage> {
               ),
             ),
 
-            // 今日语录/底部
+            // 底部
             const MyFooter(),
           ],
         ),

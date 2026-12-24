@@ -3,7 +3,9 @@ import 'package:cabbbage/components/my_card_content.dart';
 import 'package:cabbbage/components/my_circle_tool_button.dart';
 import 'package:cabbbage/components/my_input_textfield.dart';
 import 'package:cabbbage/components/my_timeline_tile.dart';
+import 'package:cabbbage/controllers/health_controller.dart';
 import 'package:cabbbage/models/database.dart';
+import 'package:cabbbage/models/health_models.dart';
 import 'package:cabbbage/tools/tools.dart';
 import 'package:flutter/material.dart';
 import 'package:cabbbage/components/my_app_bar.dart';
@@ -18,6 +20,7 @@ class TimelinePage extends StatefulWidget {
 
 class _TimelinePageState extends State<TimelinePage> {
   late final Database _db;
+  final HealthController _health = Get.find<HealthController>();
   final TextEditingController _controller = TextEditingController();
   final FocusNode _focusNode = FocusNode();
   final ScrollController _scrollController = ScrollController();
@@ -26,7 +29,9 @@ class _TimelinePageState extends State<TimelinePage> {
   @override
   void initState() {
     super.initState();
-    _db = Get.isRegistered<Database>() ? Get.find<Database>() : Get.put(Database());
+    _db = Get.isRegistered<Database>()
+        ? Get.find<Database>()
+        : Get.put(Database());
     _selectedDay = Tools.dateOnly(DateTime.now());
     _focusNode.addListener(_onFocusChanged);
 
@@ -81,7 +86,8 @@ class _TimelinePageState extends State<TimelinePage> {
 
   void _backToToday() => _selectDay(Tools.dateOnly(DateTime.now()));
 
-  bool get _isToday => Tools.isSameDay(_selectedDay, Tools.dateOnly(DateTime.now()));
+  bool get _isToday =>
+      Tools.isSameDay(_selectedDay, Tools.dateOnly(DateTime.now()));
 
   Color _accent(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark
@@ -154,7 +160,7 @@ class _TimelinePageState extends State<TimelinePage> {
             ),
           ),
           Obx(() => Text(
-                '共 ${_db.dayNotes.length} 条',
+                '共 ${_db.dayNotes.length + _healthItems(_dateStr).length} 条',
                 style: TextStyle(fontSize: 12, color: scheme.tertiary),
               )),
           if (!today) ...[
@@ -163,8 +169,7 @@ class _TimelinePageState extends State<TimelinePage> {
               onTap: _backToToday,
               behavior: HitTestBehavior.opaque,
               child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                 decoration: BoxDecoration(
                   color: accent.withOpacity(0.12),
                   borderRadius: BorderRadius.circular(20),
@@ -192,26 +197,103 @@ class _TimelinePageState extends State<TimelinePage> {
     );
   }
 
+  String get _dateStr => Tools.fmtYMD(_selectedDay);
+
+  String _trimNum(double v) {
+    if (v == v.roundToDouble()) return v.toInt().toString();
+    return v.toStringAsFixed(1);
+  }
+
+  String _exerciseText(ExerciseRecord rec) {
+    final parts = <String>[];
+    if (rec.pushups > 0) parts.add('俯卧撑 ${rec.pushups}');
+    if (rec.situps > 0) parts.add('仰卧起坐 ${rec.situps}');
+    if (rec.squats > 0) parts.add('深蹲 ${rec.squats}');
+    if (rec.curl > 0) parts.add('哑铃弯举 ${rec.curl}');
+    if (rec.run > 0) parts.add('跑步 ${_trimNum(rec.run)} km');
+    if (rec.ride > 0) parts.add('骑行 ${_trimNum(rec.ride)} km');
+    return parts.isEmpty ? '已记录' : parts.join(' · ');
+  }
+
+  /// 所选日期的体重 / 锻炼 / 饮食记录，转为时间线条目
+  List<_HealthEntry> _healthItems(String date) {
+    final items = <_HealthEntry>[];
+    final weight = _health.weightOf(date);
+    if (weight != null) {
+      items.add(_HealthEntry(
+        tag: '体重',
+        text: '${weight.value.toStringAsFixed(2)} 斤',
+      ));
+    }
+    final exercise = _health.exerciseOf(date);
+    if (exercise != null) {
+      items.add(_HealthEntry(
+        tag: '锻炼',
+        text: _exerciseText(exercise),
+        note: exercise.note.trim(),
+      ));
+    }
+    final diet = _health.dietOf(date);
+    if (diet != null) {
+      items.add(_HealthEntry(
+        tag: '饮食',
+        text: '早 ${diet.breakfast} · 午 ${diet.lunch} · 晚 ${diet.dinner}（饱腹度）',
+        note: diet.note.trim(),
+      ));
+    }
+    return items;
+  }
+
   Widget _dayContent(ColorScheme scheme) {
     return Obx(() {
       final notes = _db.dayNotes;
-      if (notes.isEmpty) return _emptyState(scheme);
+      final healthItems = _healthItems(_dateStr);
+      final total = notes.length + healthItems.length;
+      if (total == 0) return _emptyState(scheme);
       return ListView.builder(
         controller: _scrollController,
         padding: const EdgeInsets.fromLTRB(0, 8, 16, 12),
-        itemCount: notes.length,
+        itemCount: total,
         itemBuilder: (context, index) {
-          final note = notes[index];
-          final created =
-              note.createdTime ?? DateTime.fromMillisecondsSinceEpoch(0);
+          if (index < notes.length) {
+            final note = notes[index];
+            final created =
+                note.createdTime ?? DateTime.fromMillisecondsSinceEpoch(0);
+            return GestureDetector(
+              onDoubleTap: () => Get.toNamed('/editNote', arguments: note),
+              child: MyTimelineTile(
+                MyCardContent(note: note, textCollapsed: false),
+                timeLabel: Tools.fmtTime(created),
+                tag: note.cabId == 10 ? '草稿' : null,
+                isFirst: index == 0,
+                isLast: index == total - 1,
+              ),
+            );
+          }
+          final item = healthItems[index - notes.length];
           return GestureDetector(
-            onDoubleTap: () => Get.toNamed('/editNote', arguments: note),
+            onTap: () => Get.toNamed('/health'),
             child: MyTimelineTile(
-              MyCardContent(note: note, textCollapsed: false),
-              timeLabel: Tools.fmtTime(created),
-              tag: note.cabId == 10 ? '草稿' : null,
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(item.text),
+                  if (item.note.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(
+                        item.note,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: scheme.tertiary,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              tag: item.tag,
               isFirst: index == 0,
-              isLast: index == notes.length - 1,
+              isLast: index == total - 1,
             ),
           );
         },
@@ -318,4 +400,11 @@ class _TimelinePageState extends State<TimelinePage> {
       ),
     );
   }
+}
+
+class _HealthEntry {
+  final String tag;
+  final String text;
+  final String note;
+  const _HealthEntry({required this.tag, required this.text, this.note = ''});
 }

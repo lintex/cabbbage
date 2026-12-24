@@ -40,7 +40,6 @@ class CloudConfig {
   static const String colHealthWeights = 'health_weights';
   static const String colHealthExercises = 'health_exercises';
   static const String colHealthDiets = 'health_diets';
-  static const String colQuotes = 'quotes';
   static const String colKitPanels = 'kit_panels';
   static const String colTimetable = 'timetable';
   static const String colSettings = 'settings';
@@ -52,7 +51,6 @@ class CloudConfig {
     colHealthWeights,
     colHealthExercises,
     colHealthDiets,
-    colQuotes,
     colKitPanels,
     colTimetable,
     colSettings,

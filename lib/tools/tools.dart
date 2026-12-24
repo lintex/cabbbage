@@ -44,11 +44,11 @@ class Tools {
         .padLeft(2, '0');
   }
 
-  //* 天气+时间标题
-  static String getTitle() {
+  //* 天气+时间标题（icon 由 WeatherController 提供，默认值与旧版一致）
+  static String getTitle({String icon = '🌤️'}) {
     DateTime d = DateTime.now();
     var weekday = [" ", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六", "星期日"];
-    return "🌤️ ${d.month}月${d.day}日 ${weekday[d.weekday]}";
+    return "$icon ${d.month}月${d.day}日 ${weekday[d.weekday]}";
   }
 
   //* 生成UUID
@@ -105,7 +105,7 @@ class Tools {
     return date;
   }
 
-  //* 生成简短唯一 id（用于本地 JSON 存储的清单/语录等）
+  //* 生成简短唯一 id（用于本地 JSON 存储的清单/课表等）
   static int _idSeq = 0;
   static String newId() {
     _idSeq++;

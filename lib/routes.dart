@@ -22,7 +22,6 @@ import 'pages/raceEditPage/race_edit_page.dart';
 import 'pages/health_page.dart';
 import 'pages/rank_page.dart';
 import 'pages/checklist_page.dart';
-import 'pages/quotes_page.dart';
 import 'pages/pace_calculate_page.dart';
 import 'pages/ruler_page.dart';
 import 'pages/settings_page.dart';
@@ -93,11 +92,6 @@ class Routes {
     GetPage(
       name: '/checklist',
       page: () => const CheckListPage(),
-      binding: ControllerBind(),
-    ),
-    GetPage(
-      name: '/quotes',
-      page: () => const QuotesPage(),
       binding: ControllerBind(),
     ),
     GetPage(

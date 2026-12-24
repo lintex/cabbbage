@@ -5,14 +5,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:get/get.dart';
 import 'models/database.dart';
+import 'components/my_quote_footer.dart';
 import 'theme/theme.dart';
 import 'package:get_storage/get_storage.dart';
 import 'controllers/font_scale_controller.dart';
 import 'controllers/health_controller.dart';
 import 'controllers/kit_controller.dart';
-import 'controllers/quote_controller.dart';
 import 'controllers/race_extra_controller.dart';
 import 'controllers/timetable_controller.dart';
+import 'controllers/weather_controller.dart';
 import 'routes.dart';
 import 'services/cloud/cloud_auth_service.dart';
 import 'services/cloud/cloud_sync_service.dart';
@@ -51,11 +52,13 @@ Future<void> main() async {
   await Database.initialize();
   // 初始化GetStorage，不然读取不到配置信息
   await GetStorage.init();
+  // 一次性迁移：旧版「小西语录」数据转为普通笔记，并清理旧的语录存储
+  await Database.migrateLegacyQuotes();
 
   // 注册全局控制器（本地 JSON 存储，不依赖 Isar 代码生成）
   Get.put(FontScaleController(), permanent: true);
+  Get.put(WeatherController(), permanent: true);
   Get.put(HealthController(), permanent: true);
-  Get.put(QuoteController(), permanent: true);
   Get.put(KitController(), permanent: true);
   Get.put(TimetableController(), permanent: true);
   Get.put(RaceExtraController(), permanent: true);
@@ -87,10 +90,18 @@ Future<void> main() async {
             data: MediaQuery.of(context).copyWith(
               textScaler: TextScaler.linear(scale),
             ),
-            child: child ?? const SizedBox.shrink(),
+            child: Column(
+              children: [
+                Expanded(child: child ?? const SizedBox.shrink()),
+                // 所有页面底部统一显示一条随机笔记
+                MyQuoteFooter(key: myQuoteFooterKey),
+              ],
+            ),
           ),
         );
       },
+      // 每次进入新页面，底部语录换一句随机笔记
+      routingCallback: (routing) => myQuoteFooterKey.currentState?.repick(),
       // 第一次运行程序，显示欢迎界面
       // home: isFirstRun() ? const WelcomePage() : const DashboardPage(),
       initialRoute: isFirstRun() ? '/welcome' : '/dashboard',

@@ -15,23 +15,22 @@ class NotePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Database db = Get.find();
     return Scaffold(
       // ? 此处不能使用Obx包裹ListView，必须使用GetBuilder
       // 使用SliverAppBar，标题可以隐藏
       appBar: const MyAppBar(title: "笔记"),
-      body: EmptyListView(
-        items: db.currentNotes,
-        onPressed: () => Get.toNamed('/newNote'),
-        child: GetBuilder<Database>(
-            init: Database(),
-            builder: (db) => ListView.builder(
-                  itemCount: db.currentNotes.length,
-                  itemBuilder: (BuildContext context, int index) {
-                    final currentNote = db.currentNotes[index];
-                    return MyCard(note: currentNote);
-                  },
-                )),
+      body: GetBuilder<Database>(
+        builder: (db) => EmptyListView(
+          items: db.currentNotes,
+          onPressed: () => Get.toNamed('/newNote'),
+          child: ListView.builder(
+            itemCount: db.currentNotes.length,
+            itemBuilder: (BuildContext context, int index) {
+              final currentNote = db.currentNotes[index];
+              return MyCard(note: currentNote);
+            },
+          ),
+        ),
       ),
 
       floatingActionButton:

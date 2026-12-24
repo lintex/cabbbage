@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:cabbbage/controllers/health_controller.dart';
 import 'package:cabbbage/controllers/kit_controller.dart';
-import 'package:cabbbage/controllers/quote_controller.dart';
 import 'package:cabbbage/controllers/race_extra_controller.dart';
 import 'package:cabbbage/controllers/timetable_controller.dart';
 import 'package:cabbbage/models/database.dart';
@@ -97,7 +96,6 @@ class MarkdownExporter {
       MarkdownExportFile('锻炼记录.md', _buildExercises(now)),
       MarkdownExportFile('饮食记录.md', _buildDiets(now)),
       MarkdownExportFile('参赛清单.md', _buildKit(now)),
-      MarkdownExportFile('小西语录.md', _buildQuotes(now)),
       MarkdownExportFile('课程表.md', _buildTimetable(now)),
     ];
   }
@@ -373,25 +371,6 @@ class MarkdownExporter {
         }
         b.writeln();
       }
-    }
-    return b.toString();
-  }
-
-  static String _buildQuotes(String now) {
-    final quotes = Get.find<QuoteController>().quotes;
-    final b = StringBuffer();
-    _title(b, '小西语录', now);
-    b.writeln('> 共 ${quotes.length} 条');
-    b.writeln();
-    if (quotes.isEmpty) {
-      b.writeln('（无）');
-      b.writeln();
-    } else {
-      for (final q in quotes) {
-        final text = q.text.replaceAll('\r\n', ' ').replaceAll('\n', ' ');
-        b.writeln('- $text（${q.date}）');
-      }
-      b.writeln();
     }
     return b.toString();
   }

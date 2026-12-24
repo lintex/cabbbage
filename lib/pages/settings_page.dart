@@ -4,6 +4,7 @@ import 'package:cabbbage/components/my_settings_tile.dart';
 import 'package:cabbbage/components/my_trailing.dart';
 import 'package:cabbbage/controllers/font_scale_controller.dart';
 import 'package:cabbbage/controllers/settings_controller.dart';
+import 'package:cabbbage/controllers/weather_controller.dart';
 import 'package:cabbbage/tools/markdown_exporter.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -81,6 +82,61 @@ class _SettingPageState extends State<SettingPage> {
     ctl.dispose();
   }
 
+  Future<void> _editWeatherCity() async {
+    final weather = Get.find<WeatherController>();
+    final ctl = TextEditingController(text: weather.manualCity);
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('天气城市'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            MyInputField(
+              controller: ctl,
+              hint: '如：襄阳（留空则自动定位）',
+              autofocus: true,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              '留空时按网络 IP 自动定位当前城市',
+              style: TextStyle(
+                  fontSize: 12, color: Theme.of(ctx).colorScheme.tertiary),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('取消'),
+          ),
+          TextButton(
+            onPressed: () {
+              final value = ctl.text.trim();
+              Navigator.pop(ctx);
+              _saveWeatherCity(value);
+            },
+            child: const Text('确定'),
+          ),
+        ],
+      ),
+    );
+    ctl.dispose();
+  }
+
+  Future<void> _saveWeatherCity(String value) async {
+    final weather = Get.find<WeatherController>();
+    await weather.setCity(value);
+    if (mounted) setState(() {});
+    Get.snackbar(
+      '已保存',
+      value.isEmpty ? '已恢复自动定位天气' : '天气城市已设置为：$value',
+      duration: const Duration(seconds: 1),
+      snackPosition: SnackPosition.BOTTOM,
+    );
+  }
+
   Future<void> _copyUuid() async {
     if (_uuid.isEmpty) {
       Get.snackbar('提示', '暂无 UUID',
@@ -154,6 +210,25 @@ class _SettingPageState extends State<SettingPage> {
             trailing: const MyTrailing(),
             onPressed: () => Get.toNamed('/cloud'),
           ),
+          Obx(() {
+            final weather = Get.find<WeatherController>();
+            final manual = weather.manualCity;
+            final detected = weather.city.value;
+            final String subtitle;
+            if (manual.isNotEmpty) {
+              subtitle = '顶部天气图标按该城市显示，点击可修改';
+            } else if (detected.isEmpty) {
+              subtitle = '按网络 IP 自动定位，点击可手动设置城市';
+            } else {
+              subtitle = '自动定位：$detected，点击可手动设置城市';
+            }
+            return MySettingsTile(
+              title: '天气城市',
+              subtitle: subtitle,
+              trailing: MyTrailing(text: manual.isEmpty ? '自动定位' : manual),
+              onPressed: _editWeatherCity,
+            );
+          }),
           MySettingsTile(
             title: '自动切换黑夜模式',
             subtitle: '跟随系统深浅色自动切换',

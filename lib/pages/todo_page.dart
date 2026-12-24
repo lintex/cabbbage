@@ -84,17 +84,16 @@ class TodoPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final db = Get.find<Database>();
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: const MyAppBar(title: '待办'),
-      body: EmptyListView(
-        items: db.todos,
-        onPressed: () => _showEditor(context),
-        child: GetBuilder<Database>(
-          builder: (db) {
-            final list = db.todos;
-            return ListView.builder(
+      body: GetBuilder<Database>(
+        builder: (db) {
+          final list = db.todos;
+          return EmptyListView(
+            items: db.todos,
+            onPressed: () => _showEditor(context),
+            child: ListView.builder(
               padding: const EdgeInsets.only(top: 8, bottom: 92),
               itemCount: list.length,
               itemBuilder: (BuildContext context, int index) {
@@ -148,9 +147,9 @@ class TodoPage extends StatelessWidget {
                   ),
                 );
               },
-            );
-          },
-        ),
+            ),
+          );
+        },
       ),
       floatingActionButton: MyFloatActionButton(
         onPressed: () => _showEditor(context),

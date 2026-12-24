@@ -73,11 +73,6 @@ class GridPage extends StatelessWidget {
                 icon: Icons.checklist_rounded,
               ),
               MyGridTile(
-                title: '小西语录',
-                onPressed: () => Get.toNamed('/quotes'),
-                icon: Icons.format_quote_rounded,
-              ),
-              MyGridTile(
                 title: '管理',
                 onPressed: () => Get.toNamed('/manage'),
                 icon: Icons.manage_accounts_outlined,

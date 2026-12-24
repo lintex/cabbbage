@@ -1,7 +1,6 @@
 import 'package:cabbbage/controllers/font_scale_controller.dart';
 import 'package:cabbbage/controllers/health_controller.dart';
 import 'package:cabbbage/controllers/kit_controller.dart';
-import 'package:cabbbage/controllers/quote_controller.dart';
 import 'package:cabbbage/controllers/race_extra_controller.dart';
 import 'package:cabbbage/controllers/timetable_controller.dart';
 import 'package:cabbbage/models/database.dart';
@@ -25,7 +24,7 @@ typedef LocalRecords = Map<String, Map<String, dynamic>>;
 ///   - marathons：同上（cloud_map_marathons）；
 ///   - race_extras：本地按赛事本地 id 存储，同步时换成对应赛事的云端 record_id；
 ///   - health_weights / health_exercises / health_diets：record_id = 日期（yyyy-MM-dd）；
-///   - quotes：record_id = 语录 id；kit_panels：record_id = 分类 id；
+///   - kit_panels：record_id = 分类 id；
 ///   - timetable：整份课表作为一条记录，record_id = "default"；
 ///   - settings：record_id = 设置 key（白名单内的基础配置）。
 ///
@@ -41,7 +40,6 @@ class CloudAdapters {
   static const String _kHealthWeights = 'health_weights';
   static const String _kHealthExercises = 'health_exercises';
   static const String _kHealthDiets = 'health_diets';
-  static const String _kQuotes = 'quotes_list';
   static const String _kKitPanels = 'kit_panels';
   static const String _kTimetable = 'timetable_v1';
   static const String _kRaceExtras = 'race_extras';
@@ -72,8 +70,6 @@ class CloudAdapters {
         _collectList(_kHealthExercises, (e) => (e['date'] ?? '').toString());
     result[CloudConfig.colHealthDiets] =
         _collectList(_kHealthDiets, (e) => (e['date'] ?? '').toString());
-    result[CloudConfig.colQuotes] =
-        _collectList(_kQuotes, (e) => (e['id'] ?? '').toString());
     result[CloudConfig.colKitPanels] =
         _collectList(_kKitPanels, (e) => (e['id'] ?? '').toString());
     result[CloudConfig.colTimetable] = _collectTimetable();
@@ -188,7 +184,6 @@ class CloudAdapters {
     var marathonsChanged = false;
     var extrasChanged = false;
     var healthChanged = false;
-    var quotesChanged = false;
     var kitChanged = false;
     var timetableChanged = false;
     var fontChanged = false;
@@ -215,11 +210,6 @@ class CloudAdapters {
         }
       }
     }
-    for (final c in grouped[CloudConfig.colQuotes] ?? const <CloudChange>[]) {
-      if (await _applyListItem(c, storageKey: _kQuotes, idField: 'id')) {
-        quotesChanged = true;
-      }
-    }
     for (final c
         in grouped[CloudConfig.colKitPanels] ?? const <CloudChange>[]) {
       if (await _applyListItem(c, storageKey: _kKitPanels, idField: 'id')) {
@@ -242,9 +232,6 @@ class CloudAdapters {
     }
     if (healthChanged && Get.isRegistered<HealthController>()) {
       Get.find<HealthController>().reload();
-    }
-    if (quotesChanged && Get.isRegistered<QuoteController>()) {
-      Get.find<QuoteController>().reload();
     }
     if (kitChanged && Get.isRegistered<KitController>()) {
       Get.find<KitController>().reload();
@@ -271,9 +258,6 @@ class CloudAdapters {
     if (Get.isRegistered<HealthController>()) {
       Get.find<HealthController>().reload();
     }
-    if (Get.isRegistered<QuoteController>()) {
-      Get.find<QuoteController>().reload();
-    }
     if (Get.isRegistered<KitController>()) {
       Get.find<KitController>().reload();
     }
@@ -288,10 +272,10 @@ class CloudAdapters {
     }
   }
 
-  /// 清空「整份文档型」集合（语录 / 清单 / 课表）的本地存储。
+  /// 清空「整份文档型」集合（清单 / 课表）的本地存储。
   /// 仅用于新设备登录已有账号时：先清掉本地默认种子，以云端数据为准。
   static Future<void> clearDocumentCollections() async {
-    for (final key in <String>[_kQuotes, _kKitPanels, _kTimetable]) {
+    for (final key in <String>[_kKitPanels, _kTimetable]) {
       await _box.remove(key);
     }
   }
@@ -307,7 +291,6 @@ class CloudAdapters {
       _kHealthWeights,
       _kHealthExercises,
       _kHealthDiets,
-      _kQuotes,
       _kKitPanels,
       _kTimetable,
       _kRaceExtras,
@@ -449,7 +432,7 @@ class CloudAdapters {
     _box.write(_kRaceExtras, map);
   }
 
-  // ---------------- 通用列表集合（健康 / 语录 / 清单） ----------------
+  // ---------------- 通用列表集合（健康 / 清单） ----------------
 
   static Future<bool> _applyListItem(
     CloudChange c, {

@@ -5,7 +5,7 @@
 ![Dart](https://img.shields.io/badge/Dart-%3E%3D3.2.2-0175C2?logo=dart&logoColor=white)
 ![License](https://img.shields.io/badge/License-未声明-lightgrey)
 
-> 一个用 Flutter 写的「又卷又菜」的个人效率 + 跑步助手 App：**笔记 · 待办 · 日记 · 健康记录（体重/锻炼/饮食） · 比赛助手 · 配速工具 · 田协等级 · 参赛清单 · 课程表 · 小西语录 · 尺子**，一个都不少。
+> 一个用 Flutter 写的「又卷又菜」的个人效率 + 跑步助手 App：**笔记 · 待办 · 日记 · 健康记录（体重/锻炼/饮食） · 比赛助手 · 配速工具 · 田协等级 · 参赛清单 · 课程表 · 尺子**，一个都不少。
 
 项目主页：<https://github.com/lintex/cabbbage>
 
@@ -31,7 +31,7 @@
 **Cabbbage（开笔记）** 是一款跨平台（主要面向 Android / iOS）的本地优先效率 & 跑步工具。所有数据都保存在设备本地，无需登录、无需联网即可使用；**另可选登录账号，把数据同步到自己的 Cloudflare D1（Workers + D1，免费套餐即可，见 [docs/cloud-sync.md](docs/cloud-sync.md)）实现多设备同步**：
 
 - 结构化数据（笔记、待办、马拉松赛事）用 **Isar 3** 数据库；
-- 扩展功能（健康记录、参赛清单、语录、可编辑课表、赛事扩展字段、字体档位等）用 **GetStorage 存 JSON**，不需要重新生成 Isar 代码；
+- 扩展功能（健康记录、参赛清单、可编辑课表、赛事扩展字段、字体档位等）用 **GetStorage 存 JSON**，不需要重新生成 Isar 代码；
 - 轻量配置（主题、昵称、UUID）也存 `GetStorage`；版本号统一从安装包 `PackageInfo` 读取，不手动存储/填写；
 - 云端同步（可选）：Cloudflare Worker + D1 提供注册 / 登录 / 登出与增量同步接口，按 `user_id` 严格隔离；本地读写不依赖网络，断网照常使用，网络恢复后自动同步。
 
@@ -46,7 +46,7 @@
 
 | 模块 | 入口路由 | 说明 |
 | --- | --- | --- |
-| 仪表盘 | `/dashboard` | 首页：赛事倒计时列表、**健康记录概览**（最新体重 / 今日锻炼 / 今日饮食）、最近待办（可直接新建）、笔记横滑卡片、快捷输入（相册图片 / 新建待办 / 剪贴板一键记录 / 新建笔记）、随机语录页脚 |
+| 仪表盘 | `/dashboard` | 首页：赛事倒计时列表、**健康记录概览**（最新体重 / 今日锻炼 / 今日饮食）、最近待办（可直接新建）、笔记横滑卡片、快捷输入（相册图片 / 新建待办 / 剪贴板一键记录 / 新建笔记）；**所有页面底部**统一显示一条随机笔记（`MyQuoteFooter`，单行省略、不加引号，切换页面时重随） |
 | 日记时间线 | `/timeline` | 顶部日期选择条（最近 14 天 + 日历按钮任选历史日期，圆点标记有记录的日期）；点选日期后按创建时间升序展示当天全部记录（含草稿），显示时间轴与时刻；底部输入框发送后生成草稿（`cabId = 10`），历史日期下补记自动归入所选日期，双击进入编辑 |
 | 笔记 | `/note` | 笔记列表（置顶优先、创建时间倒序，最多 50 条，含图片记录）。点击看详情、双击编辑、长按复制/删除，右上角菜单可置顶 |
 | 笔记详情 / 新建 / 编辑 | `/noteDetail`、`/newNote`、`/editNote` | 编辑页：**300ms 防抖自动保存**、菜单支持 置顶 / 复制 / 保存 / 删除 / **笔记↔待办↔草稿 互转**；工具栏支持加粗、行内代码、引用、粘贴；新建保存前校验非空；图片笔记详情直接显示图片 |
@@ -57,7 +57,6 @@
 | 配速工具 | `/pace` | 两个 Tab：**配速计算**（全马/半马/10公里/5公里/自定义距离；完赛时间 ↔ 配速 ↔ 时速三向联动；4:00/3:30/3:00/2:30 快捷目标）；**配速员分段**（全马/半马、完赛时间、起跑时间 → 平均配速 + 每公里累计用时 + 预计到达时刻，5km 加粗、终点行高亮） |
 | 田协等级 | `/rank` | 内置中国田协大众选手等级标准（马拉松/半程马拉松/10公里/5公里 × 男/女 × 8 个年龄组）；输入年龄与完赛时间给出 精英级 / 一级 / 二级 / 未达标 及三档标准线 |
 | 参赛清单 | `/checklist` | 默认 6 大分类 65 项参赛物品；勾选已准备、统计 `已准备/总数`、新增/编辑/删除、上移下移、全部取消勾选、恢复默认；编辑模式开关 |
-| 小西语录 | `/quotes` | 语录增删（带日期）；仪表盘页脚随机展示一条 |
 | 课程表 | `/timeTable` | **可编辑**周课表：周一~周五（5 列）× 默认 8 节；点击左侧节次修改上课时间，点击格子编辑班级/老师/地点（可清空）；当前正在上课的节次自动淡红高亮；数据自动持久化 |
 | 尺子 | `/ruler` | 按屏幕**真实物理 DPI** 换算的 `cm` / `inch` 双刻度尺（`CustomPainter` 绘制）；右下角校准按钮可对照真实尺子微调（倍率存 `rulerScaleFactor`） |
 | 设置 | `/settings` | 昵称修改、UUID 复制、**云端同步入口**、**自动切换黑夜模式（真正跟随系统）**、手动黑夜模式、**字体三档（小 0.88× / 中 1.00× / 大 1.16×，全局生效）**、**导出全部数据为 Markdown（可选保存文件夹，各分类一个 .md）**、系统管理、关于 |
@@ -105,7 +104,6 @@ cabbbage/
 │   ├── controllers/
 │   │   ├── settings_controller.dart # 昵称等全局响应式状态
 │   │   ├── health_controller.dart   # 体重/锻炼/饮食本地 JSON 存储与 CRUD
-│   │   ├── quote_controller.dart    # 小西语录
 │   │   ├── kit_controller.dart      # 参赛清单
 │   │   ├── timetable_controller.dart# 可编辑课程表
 │   │   ├── race_extra_controller.dart # 赛事扩展字段（状态/类型/抽签）
@@ -121,7 +119,7 @@ cabbbage/
 │   │   ├── rank_standard.dart       # 田协大众等级标准数据与评定（纯 Dart）
 │   │   └── weather_model.dart       # 天气 JSON 模型（暂未接入页面）
 │   ├── pages/
-│   │   ├── dashboard_page.dart      # 首页（赛事 / 健康概览 / 待办 / 笔记 / 快捷输入 / 语录页脚）
+│   │   ├── dashboard_page.dart      # 首页（赛事 / 健康概览 / 待办 / 笔记 / 快捷输入 / 页脚）
 │   │   ├── welcome_page.dart        # 首次运行欢迎页 & 示例数据初始化
 │   │   ├── note_page.dart           # 笔记列表
 │   │   ├── notePage/                # 笔记新建/编辑/详情/工具栏
@@ -134,7 +132,6 @@ cabbbage/
 │   │   ├── pace_calculate_page.dart # 配速工具（计算器 + 配速员分段）
 │   │   ├── rank_page.dart           # 田协大众等级标准
 │   │   ├── checklist_page.dart      # 参赛清单
-│   │   ├── quotes_page.dart         # 小西语录
 │   │   ├── timetable_page.dart      # 可编辑课程表
 │   │   ├── ruler_page.dart          # 尺子
 │   │   ├── rulerPage/               # display_metrics.dart（读取真实 DPI）
@@ -188,7 +185,7 @@ main()
  ├─ WidgetsFlutterBinding.ensureInitialized()
  ├─ Database.initialize()   → Isar.open([MarathonSchema, NoteSchema])
  ├─ GetStorage.init()
- ├─ Get.put 全局 Controller：FontScale / Health / Quote / Kit / Timetable / RaceExtra
+ ├─ Get.put 全局 Controller：FontScale / Weather / Health / Kit / Timetable / RaceExtra
  ├─ Get.put CloudAuthService / CloudSyncService（登录态恢复、自动同步定时器）
  └─ runApp(BetterFeedback > GetMaterialApp)
        theme: lightMode，darkTheme: darkMode
@@ -255,7 +252,6 @@ Isar 的 `Marathon` 模型字段保持不变（避免手改生成代码），赛
 | 存储 key | Controller | 内容 |
 | --- | --- | --- |
 | `health_weights` / `health_exercises` / `health_diets` | `HealthController` | 体重（斤，date 唯一）、锻炼（6 项指标 + note）、饮食（三餐饱腹度 0-10 + note） |
-| `quotes_list` | `QuoteController` | 语录列表；首次为空时写入 5 条默认语录 |
 | `kit_panels` | `KitController` | 参赛清单分类与物品（首次为空时写入 6 类 65 项种子） |
 | `timetable_v1` | `TimetableController` | 课表：days（周一~周五）、periods（节次+时间）、cells（`"节次_星期"` → 班级/老师/地点） |
 | `race_extras` | `RaceExtraController` | 赛事 id → `{events, raceStatus, lotteryDate, lotteryTime}` |
@@ -275,7 +271,6 @@ Isar 的 `Marathon` 模型字段保持不变（避免手改生成代码），赛
 | `马拉松赛事.md` | Isar `Marathon` + `RaceExtraController` 扩展信息（类型/状态/抽签） |
 | `体重记录.md` / `锻炼记录.md` / `饮食记录.md` | `HealthController` |
 | `参赛清单.md` | `KitController` |
-| `小西语录.md` | `QuoteController` |
 | `课程表.md` | `TimetableController`（节次时间表 + 每日课程表） |
 
 - **Android**：`MainActivity.kt` 通过原生 `MethodChannel('cabbbage/export')` 调 `ACTION_OPEN_DOCUMENT_TREE` 选择保存位置，再用 SAF `DocumentsContract` 写入/覆盖同名文件，无需存储权限。
@@ -303,9 +298,9 @@ Isar 的 `Marathon` 模型字段保持不变（避免手改生成代码），赛
 - **服务端**（`cloudflare/`）：`schema.sql` 三张表（`users` / `user_seq` / `records`），`src/index.js` 提供 `/api/auth/register`、`/api/auth/login`、`/api/auth/logout`、`/api/me`、`/api/sync`、`/api/records` CRUD；密码 PBKDF2-SHA256（100,000 次迭代 + 随机盐），token 为 HS256 JWT（30 天）；**所有 SQL 都以 `user_id = ?` 过滤，`user_id` 只来自 token 校验结果**；冲突按 `updatedAt` Last-Write-Wins，删除写墓碑。
 - **客户端**（`lib/services/cloud/`）：`CloudAuthService` 负责登录态（GetStorage 持久化，重启免登录）；`CloudSyncService` 负责同步：本地当前数据 vs「影子状态」做差分 → 分批推送（每批 ≤ 20 条）+ 按 `cursor` 增量拉取 → `CloudAdapters` 写回 Isar / GetStorage 并调用各 Controller 的 `reload()` 刷新界面。
 - **离线与重试**：本地读写永远不依赖网络；网络异常 / 5xx 时按 10s、30s、1m、3m、5m 退避重试，回前台与每 45 秒也会自动同步（同步页可关自动同步或手动立即同步）。
-- **账号切换**：本机数据首次绑定账号后记录 `cloud_owner_uid`；登录其他账号会弹窗确认「清空本机数据并以新账号云端为准」，首轮只拉取不上传，避免串号。新设备 / 重装后首次登录已有账号时会先探测云端：云端为空则上传本机数据；云端已有数据则先拉取云端，语录 / 清单 / 课表以云端为准，不重复上传默认种子。
-- **同步范围**：笔记 / 待办 / 日记 / 图片记录文本、马拉松赛事及扩展状态、体重 / 锻炼 / 饮食、语录、参赛清单、课程表、`userName` / `font_level` / `rulerScaleFactor` / `autoDarkMode` / `isDarkMode`；**不同步**图片文件本身与 `uuid` / 版本号等设备信息。
-- **集合与 record_id 映射**：`notes`、`marathons` 用本地 id → 云端 uuid 映射（`cloud_map_notes` / `cloud_map_marathons`）；`race_extras` 按赛事云端 uuid；`health_*` 用日期；`quotes` / `kit_panels` 用条目 id；`timetable` 固定 `default`；`settings` 用设置 key（服务端数据写回本地时有白名单校验）。
+- **账号切换**：本机数据首次绑定账号后记录 `cloud_owner_uid`；登录其他账号会弹窗确认「清空本机数据并以新账号云端为准」，首轮只拉取不上传，避免串号。新设备 / 重装后首次登录已有账号时会先探测云端：云端为空则上传本机数据；云端已有数据则先拉取云端，清单 / 课表以云端为准，不重复上传默认种子。
+- **同步范围**：笔记 / 待办 / 日记 / 图片记录文本、马拉松赛事及扩展状态、体重 / 锻炼 / 饮食、参赛清单、课程表、`userName` / `font_level` / `rulerScaleFactor` / `autoDarkMode` / `isDarkMode`；**不同步**图片文件本身与 `uuid` / 版本号等设备信息。
+- **集合与 record_id 映射**：`notes`、`marathons` 用本地 id → 云端 uuid 映射（`cloud_map_notes` / `cloud_map_marathons`）；`race_extras` 按赛事云端 uuid；`health_*` 用日期；`kit_panels` 用条目 id；`timetable` 固定 `default`；`settings` 用设置 key（服务端数据写回本地时有白名单校验）。
 
 ---
 
@@ -329,7 +324,7 @@ flutter run
 dart run build_runner build --delete-conflicting-outputs
 ```
 
-> `note.g.dart` 与 `marathon.g.dart` 是生成文件，不要手改；改字段请改 `note.dart` / `marathon.dart` 后重新生成。新增健康/清单/语录/课表等功能无需跑 `build_runner`。
+> `note.g.dart` 与 `marathon.g.dart` 是生成文件，不要手改；改字段请改 `note.dart` / `marathon.dart` 后重新生成。新增健康/清单/课表等功能无需跑 `build_runner`。
 
 ### 测试
 
@@ -383,7 +378,6 @@ flutter pub cache clean  # 清 Flutter 包缓存（谨慎，会影响其他项�
 | 配速算法 / 分段表 | `lib/tools/pace_math.dart`、`lib/pages/pace_calculate_page.dart` |
 | 田协标准数据 | `lib/models/rank_standard.dart`、`lib/pages/rank_page.dart` |
 | 参赛清单默认物品 / 状态 | `lib/models/kit_data.dart`、`lib/controllers/kit_controller.dart`、`lib/pages/checklist_page.dart` |
-| 语录默认值与随机显示 | `lib/controllers/quote_controller.dart`、`lib/components/my_footer.dart` |
 | 课程表默认时间 / 单元格 / 高亮 | `lib/controllers/timetable_controller.dart`、`lib/pages/timetable_page.dart` |
 | 尺子刻度绘制 | `lib/pages/ruler_page.dart` |
 | 设置页 / 字体档位 / 主题切换 | `lib/pages/settings_page.dart`、`lib/controllers/font_scale_controller.dart` |
@@ -426,7 +420,7 @@ flutter pub cache clean  # 清 Flutter 包缓存（谨慎，会影响其他项�
 
 ## 常见问题
 
-**Q：新增的健康/清单/课表/语录/赛事状态等数据存在哪？怎么清空？**
+**Q：新增的健康/清单/课表/赛事状态等数据存在哪？怎么清空？**
 A：都通过 `GetStorage` 存在本地（key 见上文「扩展功能的本地存储」）；开发期卸载重装或清除应用数据即可重置。Isar 数据同样存于 `getApplicationDocumentsDirectory()`。
 
 **Q：改了 Isar 模型字段后编译报错找不到 getter？**

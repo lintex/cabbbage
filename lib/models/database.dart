@@ -5,6 +5,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:cabbbage/models/marathon.dart';
 import 'package:cabbbage/models/note.dart';
 import 'package:cabbbage/tools/tools.dart';
+import 'package:get_storage/get_storage.dart';
 
 class Database extends GetxController {
   static late Isar isar;
@@ -17,6 +18,36 @@ class Database extends GetxController {
     final dir = await getApplicationDocumentsDirectory();
     isar = await Isar.open([MarathonSchema, NoteSchema], directory: dir.path);
     debugPrint("[成功]Isar初始化成功！");
+  }
+
+  /// 一次性迁移：把旧版「小西语录」本地数据（quotes_list）转为普通笔记（cabId = 250），
+  /// 原语录日期作为创建时间；迁移完成后删除 quotes_list，之后不再保留语录专用存储。
+  static Future<void> migrateLegacyQuotes() async {
+    final box = GetStorage();
+    final raw = box.read('quotes_list');
+    if (raw == null) return;
+    var count = 0;
+    await isar.writeTxn(() async {
+      if (raw is List) {
+        for (final e in raw) {
+          if (e is! Map) continue;
+          final m = Map<String, dynamic>.from(e);
+          final text = (m['text'] ?? '').toString().trim();
+          if (text.isEmpty) continue;
+          final date = Tools.parseYMD((m['date'] ?? '').toString());
+          final created = DateTime(date.year, date.month, date.day, 12);
+          final note = Note()
+            ..text = text
+            ..cabId = 250
+            ..createdTime = created
+            ..lastEditedTime = created;
+          await isar.notes.put(note);
+          count++;
+        }
+      }
+    });
+    await box.remove('quotes_list');
+    debugPrint('[迁移] 小西语录转为笔记：$count 条，已清理 quotes_list');
   }
   // ----------------------------------------------
   //  Marathon表相关操作
@@ -234,9 +265,9 @@ class Database extends GetxController {
 
     await isar.writeTxn(() => isar.notes.put(newNote));
     debugPrint("[成功][Note]添加Note成功！");
-    // 必须update不然页面不会更新
-    update();
+    // 先刷新内存列表再通知页面，否则页面会用旧列表重建
     await fetchNotes();
+    update();
   }
 
   // 读取Note数据
@@ -255,10 +286,10 @@ class Database extends GetxController {
         .findAll();
     currentNotes.clear();
     currentNotes.addAll([...normalNotes, ...imageNotes].take(50));
-    fetchLastNote();
-    fetchTodos();
-    fetchAllNotes();
-    fetchLastTodos();
+    await fetchLastNote();
+    await fetchTodos();
+    await fetchAllNotes();
+    await fetchLastTodos();
     // 同步刷新日记页当前日期数据与日期条圆点
     await _fetchDayNotes(timelineDay.value);
     await _fetchDayCounts();
@@ -316,8 +347,8 @@ class Database extends GetxController {
         ..lastEditedTime = DateTime.now();
       await isar.writeTxn(() => isar.notes.put(existingNote));
       debugPrint("[成功][Note]数据修改成功！");
+      await fetchNotes();
       update();
-      fetchNotes();
     }
   }
 
@@ -342,8 +373,8 @@ class Database extends GetxController {
         ..lastEditedTime = DateTime.now();
       await isar.writeTxn(() => isar.notes.put(existingNote));
       debugPrint("[成功][Note]CabId切换为$newCabId！");
+      await fetchNotes();
       update();
-      fetchNotes();
     }
   }
 
@@ -351,7 +382,7 @@ class Database extends GetxController {
   Future<void> deleteNote(int id) async {
     await isar.writeTxn(() => isar.notes.delete(id));
     debugPrint("[成功][Note]note删除成功！");
+    await fetchNotes();
     update();
-    fetchNotes();
   }
 }
