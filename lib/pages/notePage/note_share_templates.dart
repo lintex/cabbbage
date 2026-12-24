@@ -349,17 +349,11 @@ class _SkyTemplate extends StatelessWidget {
         Positioned(
           right: 24,
           bottom: 15,
-          child: Text(
-            '开笔记',
-            style: TextStyle(
-              fontFamily: kShareSans,
-              fontSize: 10.5,
-              height: 1,
-              letterSpacing: 2.2,
-              fontWeight: FontWeight.w600,
-              color: const Color(0xFF7B6F78).withOpacity(0.62),
-              decoration: TextDecoration.none,
-            ),
+          child: _ShareSign(
+            color: const Color(0xFF7B6F78).withOpacity(0.62),
+            fontSize: 10.5,
+            letterSpacing: 2.2,
+            fontWeight: FontWeight.w600,
           ),
         ),
       ],
@@ -695,16 +689,10 @@ class _PaperTemplate extends StatelessWidget {
                 children: [
                   Container(width: 18, height: 0.9, color: const Color(0xFFB9AD96)),
                   const SizedBox(width: 8),
-                  Text(
-                    '开笔记',
-                    style: const TextStyle(
-                      fontFamily: kShareSans,
-                      fontSize: 10,
-                      letterSpacing: 2.2,
-                      fontWeight: FontWeight.w500,
-                      color: Color(0xFF9A8E78),
-                      decoration: TextDecoration.none,
-                    ),
+                  const _ShareSign(
+                    color: Color(0xFF9A8E78),
+                    fontSize: 10,
+                    letterSpacing: 2.2,
                   ),
                   const Spacer(),
                   Container(
@@ -860,16 +848,10 @@ class _ForestTemplate extends StatelessWidget {
                     color: const Color(0xFFC7B283).withOpacity(0.6),
                   ),
                   const Spacer(),
-                  Text(
-                    '开笔记',
-                    style: TextStyle(
-                      fontFamily: kShareSans,
-                      fontSize: 10,
-                      letterSpacing: 3,
-                      fontWeight: FontWeight.w500,
-                      color: const Color(0xFFCBB88D).withOpacity(0.75),
-                      decoration: TextDecoration.none,
-                    ),
+                  _ShareSign(
+                    color: const Color(0xFFCBB88D).withOpacity(0.75),
+                    fontSize: 10,
+                    letterSpacing: 3,
                   ),
                 ],
               ),
@@ -1049,16 +1031,11 @@ class _SunsetTemplate extends StatelessWidget {
                 ),
               Align(
                 alignment: Alignment.centerRight,
-                child: Text(
-                  '开笔记',
-                  style: TextStyle(
-                    fontFamily: kShareSans,
-                    fontSize: 10.5,
-                    letterSpacing: 2.4,
-                    fontWeight: FontWeight.w600,
-                    color: const Color(0xFFFFF1E0).withOpacity(0.85),
-                    decoration: TextDecoration.none,
-                  ),
+                child: _ShareSign(
+                  color: const Color(0xFFFFF1E0).withOpacity(0.85),
+                  fontSize: 10.5,
+                  letterSpacing: 2.4,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ],
@@ -1235,16 +1212,10 @@ class _StarryTemplate extends StatelessWidget {
                 ),
               ),
               Center(
-                child: Text(
-                  '开笔记',
-                  style: TextStyle(
-                    fontFamily: kShareSans,
-                    fontSize: 10,
-                    letterSpacing: 4,
-                    fontWeight: FontWeight.w500,
-                    color: const Color(0xFFAEB9DD).withOpacity(0.62),
-                    decoration: TextDecoration.none,
-                  ),
+                child: _ShareSign(
+                  color: const Color(0xFFAEB9DD).withOpacity(0.62),
+                  fontSize: 10,
+                  letterSpacing: 3.2,
                 ),
               ),
             ],
@@ -1457,16 +1428,11 @@ class _GridTemplate extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 6),
-                  Text(
-                    '开笔记',
-                    style: const TextStyle(
-                      fontFamily: kShareSans,
-                      fontSize: 10.5,
-                      letterSpacing: 2.2,
-                      fontWeight: FontWeight.w600,
-                      color: Color(0xFF708778),
-                      decoration: TextDecoration.none,
-                    ),
+                  const _ShareSign(
+                    color: Color(0xFF708778),
+                    fontSize: 10.5,
+                    letterSpacing: 2.2,
+                    fontWeight: FontWeight.w600,
                   ),
                 ],
               ),
@@ -1549,4 +1515,55 @@ class _GridPaperPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _GridPaperPainter oldDelegate) => false;
+}
+
+/// 分享卡片落款：开笔记 Cabbbage
+class _ShareSign extends StatelessWidget {
+  final Color color;
+  final double fontSize;
+  final double letterSpacing;
+  final FontWeight fontWeight;
+
+  const _ShareSign({
+    required this.color,
+    this.fontSize = 10.0,
+    this.letterSpacing = 2.2,
+    this.fontWeight = FontWeight.w500,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.baseline,
+      textBaseline: TextBaseline.alphabetic,
+      children: [
+        Text(
+          '开笔记',
+          style: TextStyle(
+            fontFamily: kShareSans,
+            fontSize: fontSize,
+            height: 1,
+            letterSpacing: letterSpacing,
+            fontWeight: fontWeight,
+            color: color,
+            decoration: TextDecoration.none,
+          ),
+        ),
+        SizedBox(width: fontSize * 0.55),
+        Text(
+          'Cabbbage',
+          style: TextStyle(
+            fontFamily: kShareSans,
+            fontSize: fontSize,
+            height: 1,
+            letterSpacing: 0.7,
+            fontWeight: FontWeight.w500,
+            color: color.withOpacity(color.opacity * 0.82),
+            decoration: TextDecoration.none,
+          ),
+        ),
+      ],
+    );
+  }
 }

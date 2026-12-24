@@ -357,9 +357,9 @@ class _MarathonDetailPageState extends State<MarathonDetailPage> {
             ),
           ],
         ),
-        Image.asset(
-          'assets/images/rightArrow.png',
-          width: 40,
+        const Icon(
+          Icons.arrow_forward_rounded,
+          size: 34,
         ),
         Column(
           children: [
