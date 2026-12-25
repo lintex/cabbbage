@@ -50,7 +50,7 @@
 | 桌面小组件（Android） | 系统桌面 | 按仪表盘卡片还原的三个 AppWidget，可单独添加、自由调整大小：**马拉松比赛助手**（最近 3 场赛事倒计时，4×2）、**待办事项**（最近 3 条待办 + 右上角「＋」直接新增，4×2）、**随机笔记**（随机 3 条笔记，4×3）；日间/夜间配色跟随系统，点击进入对应页面（`/marathon`、`/todo`、`/note`、`/todo?add=1`） |
 | 日记时间线 | `/timeline` | 顶部日期选择条（最近 14 天 + 日历按钮任选历史日期，圆点标记有记录的日期）；点选日期后按创建时间升序展示当天全部记录（含草稿），显示时间轴与时刻；底部输入框发送后生成草稿（`cabId = 10`），历史日期下补记自动归入所选日期，单击进入编辑 |
 | 笔记 | `/note` | 笔记列表（置顶优先、创建时间倒序，最多 50 条，含图片记录）。**单击直接进入编辑**；右下角红心默认不显示，仅标记「喜欢」后显示；长按分享/复制/删除（图片笔记不显示分享）；右上角三点菜单支持 置顶 / 标记喜欢（取消喜欢）/ 分享 |
-| 笔记新建 / 编辑 | `/newNote`、`/editNote` | 编辑页：**300ms 防抖自动保存**、菜单支持 置顶 / 标记喜欢（取消喜欢）/ 分享 / 复制 / 保存 / 删除 / **笔记↔待办↔草稿 互转**；工具栏支持加粗、行内代码、引用、粘贴；新建保存前校验非空；图片笔记直接显示图片（旧的 `/noteDetail` 详情页已移除） |
+| 笔记新建 / 编辑 | `/newNote`、`/editNote` | 重新设计：两页共用紫色主题编辑器卡片 + 底部固定格式工具栏；**所见即所得富文本编辑**：标题（`## `）、加粗（`**`）、引用（`> `）、行内代码（`` ` ``）在编辑区内直接渲染样式并隐藏标记符号，无需预览；工具栏统一 Material Rounded 图标（标题 / 加粗 / 引用 / 代码 / 粘贴），顶部统一圆角图标与「保存」胶囊按钮；编辑页 **300ms 防抖自动保存** + 保存中/已保存状态提示、字数统计（不计标记与空白），菜单支持 置顶 / 标记喜欢（取消喜欢）/ 分享 / 复制 / 保存 / 删除 / **笔记↔待办↔草稿 互转**，离开页面兜底落盘；新建保存前校验非空；图片笔记直接显示图片（旧的 `/noteDetail` 详情页已移除） |
 | 笔记分享 | `/shareNote` | 以当前笔记文字生成图片卡片：6 套模板（晴空便签 / 素笺 / 墨绿 / 日落 / 星夜 / 手帐），顶部大预览 + 横向模板缩略带选中框，导出 1080×1440 PNG 并通过 `gal` 保存到系统相册「开笔记」（Android 10 及以下申请存储写入权限，iOS 申请相册写入权限）；自动拆分首行标题与正文，正文按字数自适应字号；图片笔记（`cabId = 8`）无文字内容不支持分享 |
 | 待办 | `/todo` | 勾选切换完成、点击编辑、左滑删除（二次确认）、未完成优先排序；右下角浮动按钮新增 |
 | 健康记录 | `/health` | 顶部渐变概览卡（最新体重 / 今日锻炼 / 今日饮食，点击切 Tab）+ 胶囊分段 Tab：**体重**（当日记录卡大号数值 ±0.1 斤步进、强调色滑块松手即存、较上次差值；近 30 天趋势三统计与曲线；历史列表带周几/相对日/增减/删除）；**锻炼**（力量 4 项 + 有氧 2 项卡片式输入与备注；趋势可切换力量/有氧并含均值线；历史按彩色指标 chip 展示，点击回填）；**饮食**（三餐图标卡 + 饱腹标签 + 大号分值滑块、备注；三餐均值趋势；历史列表点击回填）；支持补录前 3 天、删除二次确认、浅/深色主题与空状态。每天一条，按日期覆盖 |
@@ -126,7 +126,7 @@ cabbbage/
 │   │   ├── dashboard_page.dart      # 首页（赛事 / 健康概览 / 快捷输入 / 待办 / 随机笔记方块）
 │   │   ├── welcome_page.dart        # 首次运行欢迎页 & 示例数据初始化
 │   │   ├── note_page.dart           # 笔记列表
-│   │   ├── notePage/                # 笔记新建/编辑/工具栏/分享页（share_note_page.dart + note_share_templates.dart 6 套分享模板与绘制）
+│   │   ├── notePage/                # 笔记新建/编辑/所见即所得编辑器 note_editor.dart/分享页（share_note_page.dart + note_share_templates.dart 6 套分享模板与绘制）
 │   │   ├── todo_page.dart           # 待办
 │   │   ├── timeline_page.dart       # 日记时间线
 │   │   ├── health_page.dart         # 健康记录（3 Tab）
@@ -399,7 +399,7 @@ flutter pub cache clean  # 清 Flutter 包缓存（谨慎，会影响其他项�
 | 笔记/赛事的 Isar 增删改查、排序、数量限制 | `lib/models/database.dart` |
 | `Note` / `Marathon` 字段 | `lib/models/note.dart`、`marathon.dart` → 重新 `build_runner` |
 | 待办交互 | `lib/pages/todo_page.dart`、`lib/components/my_checkbox.dart` |
-| 笔记编辑菜单 / 自动保存 / 工具栏 | `lib/pages/notePage/edit_note_page.dart`、`new_note_page.dart` |
+| 笔记编辑菜单 / 自动保存 / 所见即所得编辑器 | `lib/pages/notePage/note_editor.dart`、`edit_note_page.dart`、`new_note_page.dart` |
 | 笔记卡片样式 / 菜单 / 喜欢红心 | `lib/components/my_card.dart` |
 | 分享图片模板 / 预览与保存相册 | `lib/pages/notePage/note_share_templates.dart`（6 套模板与 `NoteShareCard`）、`lib/pages/notePage/share_note_page.dart` |
 | 体重 / 锻炼 / 饮食 页面与算法 | `lib/pages/healthPage/health_style.dart`、`weight_tab.dart`、`exercise_tab.dart`、`diet_tab.dart`、`lib/controllers/health_controller.dart` |

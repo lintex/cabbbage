@@ -1,15 +1,15 @@
 import 'dart:async';
 
 import 'package:cabbbage/components/my_quote_footer.dart';
-import 'package:cabbbage/components/my_input_field.dart';
 import 'package:cabbbage/models/database.dart';
 import 'package:cabbbage/models/note.dart';
+import 'package:cabbbage/pages/notePage/note_editor.dart';
 import 'package:clipboard/clipboard.dart';
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-/// 编辑笔记：局部 controller + 600ms 防抖自动保存 + 菜单（置顶/复制/保存/删除/转换类型）。
+/// 编辑笔记：所见即所得富文本编辑 + 300ms 防抖自动保存
+/// + 菜单（置顶/喜欢/分享/复制/保存/删除/转换类型）。
 class EditNotePage extends StatefulWidget {
   const EditNotePage({super.key});
 
@@ -20,9 +20,10 @@ class EditNotePage extends StatefulWidget {
 class _EditNotePageState extends State<EditNotePage> {
   final Database ndb = Get.find<Database>();
   late final Note _note;
-  late final TextEditingController _controller;
+  late final NoteEditingController _controller;
   Timer? _debounce;
   String _savedText = '';
+  String _saveState = '已保存';
   int _cabId = 250;
   bool _isLiked = false;
 
@@ -32,7 +33,7 @@ class _EditNotePageState extends State<EditNotePage> {
     _note = Get.arguments as Note;
     _cabId = _note.cabId;
     _isLiked = _note.isLiked;
-    _controller = TextEditingController(text: _note.text);
+    _controller = NoteEditingController(text: _note.text);
     _savedText = _note.text;
     _controller.addListener(_onChanged);
   }
@@ -40,6 +41,12 @@ class _EditNotePageState extends State<EditNotePage> {
   @override
   void dispose() {
     _debounce?.cancel();
+    // 离开页面时兜底落盘，避免刚输入不到 300ms 的内容丢失
+    final text = _controller.text;
+    if (text != _savedText) {
+      _savedText = text;
+      ndb.updateNote(_note.id, text);
+    }
     _controller.removeListener(_onChanged);
     _controller.dispose();
     super.dispose();
@@ -47,6 +54,9 @@ class _EditNotePageState extends State<EditNotePage> {
 
   void _onChanged() {
     if (_controller.text == _savedText) return;
+    if (_saveState != '保存中…') {
+      setState(() => _saveState = '保存中…');
+    }
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 300), _flush);
   }
@@ -54,48 +64,22 @@ class _EditNotePageState extends State<EditNotePage> {
   Future<void> _flush() async {
     _debounce?.cancel();
     final text = _controller.text;
-    if (text == _savedText) return;
+    if (text == _savedText) {
+      if (mounted && _saveState != '已保存') {
+        setState(() => _saveState = '已保存');
+      }
+      return;
+    }
     _savedText = text;
     await ndb.updateNote(_note.id, text);
+    if (!mounted) return;
+    setState(() => _saveState = _controller.text == _savedText ? '已保存' : '保存中…');
   }
 
   void _snack(String msg) {
     Get.snackbar('成功', msg,
         duration: const Duration(seconds: 1),
         snackPosition: SnackPosition.BOTTOM);
-  }
-
-  void _wrapSelection(String left, String right) {
-    final text = _controller.text;
-    final sel = _controller.selection;
-    var start = sel.start < 0 ? text.length : sel.start;
-    var end = sel.end < 0 ? text.length : sel.end;
-    if (start > end) {
-      final t = start;
-      start = end;
-      end = t;
-    }
-    final selected = text.substring(start, end);
-    final newText = text.replaceRange(start, end, '$left$selected$right');
-    _controller.value = TextEditingValue(
-      text: newText,
-      selection: TextSelection.collapsed(
-          offset: start + left.length + selected.length),
-    );
-  }
-
-  Future<void> _pasteAtCursor() async {
-    final value = await FlutterClipboard.paste();
-    if (value.isEmpty) return;
-    final text = _controller.text;
-    final sel = _controller.selection;
-    final start = sel.start < 0 ? text.length : sel.start;
-    final end = sel.end < 0 ? text.length : sel.end;
-    final newText = text.replaceRange(start, end, value);
-    _controller.value = TextEditingValue(
-      text: newText,
-      selection: TextSelection.collapsed(offset: start + value.length),
-    );
   }
 
   Future<void> _convert(int newCabId, String message) async {
@@ -158,6 +142,7 @@ class _EditNotePageState extends State<EditNotePage> {
             child: const Text('取消'),
           ),
           TextButton(
+            style: TextButton.styleFrom(foregroundColor: kNoteRed),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('删除'),
           ),
@@ -170,58 +155,99 @@ class _EditNotePageState extends State<EditNotePage> {
     if (mounted) Navigator.of(context).pop();
   }
 
+  List<Widget> _statusPills() {
+    final pills = <Widget>[];
+    if (_cabId == 255) {
+      pills.add(const NoteStatusPill(
+        text: '置顶',
+        color: kNoteAccent,
+        icon: Icons.push_pin_rounded,
+      ));
+    }
+    if (_isLiked) {
+      pills.add(const NoteStatusPill(
+        text: '喜欢',
+        color: kNoteRose,
+        icon: Icons.favorite_rounded,
+      ));
+    }
+    if (_cabId == 0 || _cabId == 1) {
+      pills.add(const NoteStatusPill(
+        text: '待办',
+        color: kNoteBlue,
+        icon: Icons.check_box_rounded,
+      ));
+    } else if (_cabId == 10) {
+      pills.add(const NoteStatusPill(
+        text: '草稿',
+        color: kNoteAmber,
+        icon: Icons.edit_note_rounded,
+      ));
+    }
+    return pills;
+  }
+
+  PopupMenuItem<String> _menuItem({
+    required String value,
+    required IconData icon,
+    required String label,
+    bool enabled = true,
+    Color? color,
+  }) {
+    final fg = enabled ? (color ?? noteInk(context)) : noteSub(context);
+    return PopupMenuItem<String>(
+      value: value,
+      enabled: enabled,
+      child: Row(
+        children: [
+          Icon(icon, size: 18, color: fg),
+          const SizedBox(width: 8),
+          Text(label, style: TextStyle(fontSize: 14, color: fg)),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final menuShape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(12),
+    );
     return Scaffold(
       appBar: AppBar(
         title: const Text('修改笔记', style: TextStyle(fontSize: 18)),
         centerTitle: true,
         leading: IconButton(
+          tooltip: '保存并返回',
           onPressed: _saveAndBack,
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 25),
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 21),
         ),
         actions: [
           PopupMenuButton<String>(
-            icon: const Icon(CupertinoIcons.arrow_2_squarepath, size: 24),
+            tooltip: '转换类型',
+            icon: const Icon(Icons.swap_horiz_rounded, size: 23),
             color: scheme.primary,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
+            shape: menuShape,
             itemBuilder: (BuildContext context) {
               return [
-                PopupMenuItem(
-                  enabled: _cabId != 250 && _cabId != 255,
+                _menuItem(
                   value: 'toNote',
-                  child: const Row(
-                    children: [
-                      Icon(CupertinoIcons.doc, size: 18),
-                      SizedBox(width: 5),
-                      Text('转成笔记'),
-                    ],
-                  ),
+                  icon: Icons.description_rounded,
+                  label: '转成笔记',
+                  enabled: _cabId != 250 && _cabId != 255,
                 ),
-                PopupMenuItem(
-                  enabled: _cabId != 0 && _cabId != 1,
+                _menuItem(
                   value: 'toTodo',
-                  child: const Row(
-                    children: [
-                      Icon(Icons.check_box_outlined, size: 18),
-                      SizedBox(width: 5),
-                      Text('转成待办'),
-                    ],
-                  ),
+                  icon: Icons.check_box_rounded,
+                  label: '转成待办',
+                  enabled: _cabId != 0 && _cabId != 1,
                 ),
-                PopupMenuItem(
-                  enabled: _cabId != 10,
+                _menuItem(
                   value: 'toDraft',
-                  child: const Row(
-                    children: [
-                      Icon(CupertinoIcons.scribble, size: 18),
-                      SizedBox(width: 5),
-                      Text('转成草稿'),
-                    ],
-                  ),
+                  icon: Icons.edit_note_rounded,
+                  label: '转成草稿',
+                  enabled: _cabId != 10,
                 ),
               ];
             },
@@ -236,82 +262,47 @@ class _EditNotePageState extends State<EditNotePage> {
             },
           ),
           PopupMenuButton<String>(
-            icon: const Icon(Icons.more_vert, size: 25),
+            tooltip: '更多',
+            icon: const Icon(Icons.more_horiz_rounded, size: 24),
             color: scheme.primary,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
+            shape: menuShape,
             itemBuilder: (BuildContext context) {
               return [
-                PopupMenuItem(
+                _menuItem(
                   value: 'top',
-                  child: Row(
-                    children: [
-                      Icon(
-                          _cabId == 255
-                              ? Icons.get_app_rounded
-                              : Icons.publish_rounded,
-                          size: 18),
-                      const SizedBox(width: 5),
-                      Text(_cabId == 255 ? '取消置顶' : '置顶'),
-                    ],
-                  ),
+                  icon: _cabId == 255
+                      ? Icons.push_pin_rounded
+                      : Icons.push_pin_outlined,
+                  label: _cabId == 255 ? '取消置顶' : '置顶',
                 ),
-                PopupMenuItem(
+                _menuItem(
                   value: 'like',
-                  child: Row(
-                    children: [
-                      Icon(
-                        _isLiked
-                            ? Icons.favorite_rounded
-                            : Icons.favorite_border_rounded,
-                        size: 18,
-                        color: _isLiked ? Colors.red.shade300 : null,
-                      ),
-                      const SizedBox(width: 5),
-                      Text(_isLiked ? '取消喜欢' : '标记喜欢'),
-                    ],
-                  ),
+                  icon: _isLiked
+                      ? Icons.favorite_rounded
+                      : Icons.favorite_border_rounded,
+                  label: _isLiked ? '取消喜欢' : '标记喜欢',
+                  color: _isLiked ? kNoteRose : null,
                 ),
-                const PopupMenuItem(
+                _menuItem(
                   value: 'share',
-                  child: Row(
-                    children: [
-                      Icon(Icons.share_rounded, size: 18),
-                      SizedBox(width: 5),
-                      Text('分享'),
-                    ],
-                  ),
+                  icon: Icons.share_rounded,
+                  label: '分享',
                 ),
-                const PopupMenuItem(
+                _menuItem(
                   value: 'copy',
-                  child: Row(
-                    children: [
-                      Icon(Icons.copy_rounded, size: 18),
-                      SizedBox(width: 5),
-                      Text('复制内容'),
-                    ],
-                  ),
+                  icon: Icons.copy_rounded,
+                  label: '复制内容',
                 ),
-                const PopupMenuItem(
+                _menuItem(
                   value: 'save',
-                  child: Row(
-                    children: [
-                      Icon(Icons.save_rounded, size: 18),
-                      SizedBox(width: 5),
-                      Text('保存'),
-                    ],
-                  ),
+                  icon: Icons.save_rounded,
+                  label: '保存',
                 ),
-                const PopupMenuItem(
+                _menuItem(
                   value: 'delete',
-                  child: Row(
-                    children: [
-                      Icon(Icons.delete_rounded, size: 18),
-                      SizedBox(width: 5),
-                      Text('删除'),
-                    ],
-                  ),
+                  icon: Icons.delete_rounded,
+                  label: '删除',
+                  color: kNoteRed,
                 ),
               ];
             },
@@ -331,47 +322,36 @@ class _EditNotePageState extends State<EditNotePage> {
               }
             },
           ),
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: Center(child: NoteSavePill(onPressed: _saveAndBack)),
+          ),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(15, 10, 15, 20),
-        child: Column(
-          children: [
-            MyInputField(
-              controller: _controller,
-              hint: '现在的想法是...',
-              maxLines: 12,
-              autofocus: true,
+      body: Column(
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
+              child: Column(
+                children: [
+                  NoteEditorCard(
+                    controller: _controller,
+                    hint: '现在的想法是...',
+                    autofocus: true,
+                    minLines: 15,
+                    statusPills: _statusPills(),
+                    saveState: _saveState,
+                  ),
+                  // 随机语录：页面内容最后一项，随页面滚动
+                  const MyQuoteFooter(padding: EdgeInsets.fromLTRB(18, 18, 18, 8)),
+                ],
+              ),
             ),
-            const SizedBox(height: 2),
-            Row(
-              children: [
-                IconButton(
-                  tooltip: '加粗',
-                  onPressed: () => _wrapSelection('**', '**'),
-                  icon: const Icon(Icons.format_bold),
-                ),
-                IconButton(
-                  tooltip: '行内代码',
-                  onPressed: () => _wrapSelection('`', '`'),
-                  icon: const Icon(Icons.code),
-                ),
-                IconButton(
-                  tooltip: '引用',
-                  onPressed: () => _wrapSelection('> ', ''),
-                  icon: const Icon(Icons.format_quote_rounded),
-                ),
-                IconButton(
-                  tooltip: '粘贴',
-                  onPressed: _pasteAtCursor,
-                  icon: const Icon(Icons.paste_rounded),
-                ),
-              ],
-            ),
-            // 随机语录：页面内容最后一项，随页面滚动
-            const MyQuoteFooter(),
-          ],
-        ),
+          ),
+          // 底部固定格式工具栏，随键盘上浮
+          NoteFormatBar(controller: _controller),
+        ],
       ),
     );
   }

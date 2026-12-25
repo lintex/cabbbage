@@ -1,11 +1,10 @@
 import 'package:cabbbage/components/my_quote_footer.dart';
-import 'package:cabbbage/components/my_input_field.dart';
 import 'package:cabbbage/models/database.dart';
-import 'package:cabbbage/pages/notePage/my_tools_bar.dart';
+import 'package:cabbbage/pages/notePage/note_editor.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-/// 新建笔记：页面级 controller，保存前校验非空。
+/// 新建笔记：所见即所得富文本编辑，保存前校验非空。
 class NewNotePage extends StatefulWidget {
   const NewNotePage({super.key});
 
@@ -15,7 +14,7 @@ class NewNotePage extends StatefulWidget {
 
 class _NewNotePageState extends State<NewNotePage> {
   final Database ndb = Get.find<Database>();
-  final TextEditingController controller = TextEditingController();
+  final NoteEditingController controller = NoteEditingController();
 
   @override
   void dispose() {
@@ -42,37 +41,39 @@ class _NewNotePageState extends State<NewNotePage> {
         title: const Text('新笔记', style: TextStyle(fontSize: 18)),
         centerTitle: true,
         leading: IconButton(
+          tooltip: '返回',
           onPressed: () => Navigator.of(context).maybePop(),
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 25),
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 21),
         ),
         actions: [
           Padding(
-            padding: const EdgeInsets.only(right: 10),
-            child: IconButton(
-              onPressed: _save,
-              icon: const Icon(Icons.done, size: 30),
-            ),
+            padding: const EdgeInsets.only(right: 14),
+            child: Center(child: NoteSavePill(onPressed: _save)),
           ),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(15, 10, 15, 20),
-        child: Column(
-          children: [
-            MyInputField(
-              controller: controller,
-              hint: '现在的想法是...',
-              maxLines: 10,
-              autofocus: true,
+      body: Column(
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
+              child: Column(
+                children: [
+                  NoteEditorCard(
+                    controller: controller,
+                    hint: '现在的想法是...',
+                    autofocus: true,
+                    minLines: 15,
+                  ),
+                  // 随机语录：页面内容最后一项，随页面滚动
+                  const MyQuoteFooter(padding: EdgeInsets.fromLTRB(18, 18, 18, 8)),
+                ],
+              ),
             ),
-            MyToolsBar(
-              controller: controller,
-              noteId: 0,
-            ),
-            // 随机语录：页面内容最后一项，随页面滚动
-            const MyQuoteFooter(),
-          ],
-        ),
+          ),
+          // 底部固定格式工具栏，随键盘上浮
+          NoteFormatBar(controller: controller),
+        ],
       ),
     );
   }
