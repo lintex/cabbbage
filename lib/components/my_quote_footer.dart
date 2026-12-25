@@ -13,6 +13,38 @@ final ValueNotifier<String> myQuoteText = ValueNotifier<String>('');
 
 final Random _quoteRandom = Random();
 
+/// 底部随机语录最多展示的字数，超出后截断并加省略号。
+const int kQuotePreviewMaxChars = 20;
+
+/// 提取一条笔记用于底部随机语录的预览文本：
+/// 1. 只取笔记的第一行（跳过开头的空行）；
+/// 2. 该行有多个句子时，只取第一句话（到第一个句末标点为止）；
+/// 3. 超过 [maxChars] 个字时截断并加省略号「…」。
+String quotePreviewFromNote(String raw, {int maxChars = kQuotePreviewMaxChars}) {
+  // 1. 第一行非空内容
+  String line = '';
+  for (final l in raw.split(RegExp(r'\r?\n|\r'))) {
+    final t = l.replaceAll(RegExp(r'[ \t\u3000]+'), ' ').trim();
+    if (t.isNotEmpty) {
+      line = t;
+      break;
+    }
+  }
+  if (line.isEmpty) return '';
+
+  // 2. 第一句话：中文句末标点，或后面跟空白/行尾的英文句点
+  String sentence = line;
+  final m = RegExp(r'^.*?(?:[。！？!?]+|\.(?=\s|$))').firstMatch(line);
+  if (m != null) sentence = m.group(0)!.trim();
+  if (sentence.isEmpty) return '';
+
+  // 3. 超过 maxChars 个字截断并加省略号（按 Unicode 字符计数，避免拆坏 emoji）
+  final runes = sentence.runes.toList();
+  if (runes.length <= maxChars) return sentence;
+  final head = String.fromCharCodes(runes.take(maxChars)).trimRight();
+  return '$head…';
+}
+
 /// 重新随机取一条语录写入 [myQuoteText]。
 /// 路由切换、回到前台、首次启动时调用。
 Future<void> refreshMyQuote() async {
@@ -23,7 +55,7 @@ Future<void> refreshMyQuote() async {
         .findAll();
     final texts = <String>[];
     for (final n in notes) {
-      final t = n.text.replaceAll(RegExp(r'\s+'), ' ').trim();
+      final t = quotePreviewFromNote(n.text);
       if (t.isNotEmpty) texts.add(t);
     }
     myQuoteText.value =
@@ -44,7 +76,7 @@ class QuoteLifecycleObserver with WidgetsBindingObserver {
 }
 
 /// 随机语录：放在页面滚动内容的最后，随页面一起滚动，不再固定吸底。
-/// 单行显示，过长自动省略为 "..."，使用默认系统字体。
+/// 只展示笔记的第一行/第一句话，超过 20 个字自动截断加省略号；单行居中，使用默认系统字体。
 class MyQuoteFooter extends StatelessWidget {
   const MyQuoteFooter({
     super.key,
