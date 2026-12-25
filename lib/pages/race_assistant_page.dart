@@ -126,8 +126,8 @@ class _RaceAssistantPageState extends State<RaceAssistantPage> {
                     uncertain.length,
                     kRaceYellow,
                     _uncertainExpanded,
-                    () =>
-                        setState(() => _uncertainExpanded = !_uncertainExpanded),
+                    () => setState(
+                        () => _uncertainExpanded = !_uncertainExpanded),
                   ),
                   if (_uncertainExpanded)
                     if (uncertain.isEmpty)
@@ -282,7 +282,8 @@ class _RaceAssistantPageState extends State<RaceAssistantPage> {
                 color: raceTint(context, kRaceAccent),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(Icons.flag_rounded, size: 36, color: kRaceAccent),
+              child:
+                  const Icon(Icons.flag_rounded, size: 36, color: kRaceAccent),
             ),
             const SizedBox(height: 14),
             Text(
@@ -341,8 +342,7 @@ class _RaceAssistantPageState extends State<RaceAssistantPage> {
       child: next == null
           ? Row(
               children: [
-                const Icon(Icons.flag_outlined,
-                    size: 17, color: kRaceAccent),
+                const Icon(Icons.flag_outlined, size: 17, color: kRaceAccent),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -387,8 +387,8 @@ class _RaceAssistantPageState extends State<RaceAssistantPage> {
                       const SizedBox(height: 4),
                       Text(
                         raceDateTimeText(next.time),
-                        style: TextStyle(
-                            fontSize: 11.5, color: raceSub(context)),
+                        style:
+                            TextStyle(fontSize: 11.5, color: raceSub(context)),
                       ),
                     ],
                   ),
@@ -441,8 +441,8 @@ class _RaceAssistantPageState extends State<RaceAssistantPage> {
 
   // ---------------------------------------------------------------- 列表视图
 
-  Widget _sectionHeader(String title, int count, Color color, bool expanded,
-      VoidCallback onTap) {
+  Widget _sectionHeader(
+      String title, int count, Color color, bool expanded, VoidCallback onTap) {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
@@ -471,9 +471,7 @@ class _RaceAssistantPageState extends State<RaceAssistantPage> {
             RacePill(text: '$count', color: color),
             const Spacer(),
             Icon(
-              expanded
-                  ? Icons.expand_less_rounded
-                  : Icons.expand_more_rounded,
+              expanded ? Icons.expand_less_rounded : Icons.expand_more_rounded,
               size: 21,
               color: raceSub(context),
             ),
@@ -619,8 +617,9 @@ class _RaceAssistantPageState extends State<RaceAssistantPage> {
 
   Widget _buildCalendar(List<Marathon> all) {
     final now = DateTime.now();
-    var minMonth = DateTime(now.year, now.month, 1);
-    var maxMonth = minMonth;
+    final currentMonth = DateTime(now.year, now.month, 1);
+    var minMonth = currentMonth;
+    var maxMonth = currentMonth;
     for (final m in all) {
       final t = m.time;
       if (t == null) continue;
@@ -629,12 +628,18 @@ class _RaceAssistantPageState extends State<RaceAssistantPage> {
       if (month.isAfter(maxMonth)) maxMonth = month;
     }
 
-    final currentMonth = DateTime(now.year, now.month, 1);
+    // 最多展示 60 个月，并保证窗口内一定包含当月（避免很早的比赛把当月挤出范围）
+    var windowStart = minMonth;
+    final earliestAllowed =
+        DateTime(currentMonth.year, currentMonth.month - 36, 1);
+    if (windowStart.isBefore(earliestAllowed)) windowStart = earliestAllowed;
+    var windowEnd = maxMonth;
+    final latestAllowed = DateTime(windowStart.year, windowStart.month + 59, 1);
+    if (windowEnd.isAfter(latestAllowed)) windowEnd = latestAllowed;
+
     final months = <Widget>[];
-    var cur = minMonth;
-    var guard = 0;
-    while (!cur.isAfter(maxMonth) && guard < 60) {
-      guard++;
+    var cur = windowStart;
+    while (!cur.isAfter(windowEnd)) {
       months.add(_calendarMonth(
         cur,
         all,
@@ -643,27 +648,49 @@ class _RaceAssistantPageState extends State<RaceAssistantPage> {
       cur = DateTime(cur.year, cur.month + 1, 1);
     }
 
-    // 进入日历视图后默认滚动到当月（数据未就绪时等下次重建再试）
+    // 进入日历视图后默认滚动到当月
     if (_scrollCalendarOnBuild) {
       _scrollCalendarOnBuild = false;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        final ctx = _currentMonthKey.currentContext;
-        if (!mounted || ctx == null) {
-          _scrollCalendarOnBuild = true;
-          return;
-        }
-        Scrollable.ensureVisible(ctx, alignment: 0, duration: Duration.zero);
+        if (!mounted) return;
+        _scrollToCurrentMonth();
       });
     }
 
-    return ListView(
+    // 用 SingleChildScrollView 一次性构建全部月份：ListView 只会构建可视区附近的孩子，
+    // 当月在靠下位置时拿不到 _currentMonthKey 的 context，ensureVisible 会静默失效。
+    return SingleChildScrollView(
       padding: const EdgeInsets.only(top: 4, bottom: 40),
-      children: [
-        ...months,
-        // 随机语录：列表最后一项，随页面滚动
-        const MyQuoteFooter(),
-      ],
+      child: Column(
+        children: [
+          ...months,
+          // 随机语录：列表最后一项，随页面滚动
+          const MyQuoteFooter(),
+        ],
+      ),
     );
+  }
+
+  void _scrollToCurrentMonth({int attempt = 0}) {
+    if (!mounted || !_calendar) return;
+    final ctx = _currentMonthKey.currentContext;
+    if (ctx != null) {
+      Scrollable.ensureVisible(
+        ctx,
+        alignment: 0,
+        duration: Duration.zero,
+        alignmentPolicy: ScrollPositionAlignmentPolicy.explicit,
+      );
+      return;
+    }
+    // 当月卡片尚未挂载（例如数据异步刷新触发重建）：下一帧重建后再试，最多 3 次
+    if (attempt < 3) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !_calendar) return;
+        setState(() {});
+        _scrollToCurrentMonth(attempt: attempt + 1);
+      });
+    }
   }
 
   Widget _calendarMonth(DateTime month, List<Marathon> all, {Key? key}) {
@@ -852,6 +879,7 @@ class _RaceAssistantPageState extends State<RaceAssistantPage> {
     // 当月卡片带一点顶部留白，滚动定位后不会紧贴顶部
     return key == null
         ? card
-        : Padding(key: key, padding: const EdgeInsets.only(top: 10), child: card);
+        : Padding(
+            key: key, padding: const EdgeInsets.only(top: 10), child: card);
   }
 }
