@@ -20,6 +20,7 @@ import 'pages/manage_page.dart';
 import 'pages/note_page.dart';
 import 'pages/race_assistant_page.dart';
 import 'pages/raceEditPage/race_edit_page.dart';
+import 'pages/raceAssistantPage/race_detail_page.dart';
 import 'pages/health_page.dart';
 import 'pages/rank_page.dart';
 import 'pages/checklist_page.dart';
@@ -78,6 +79,11 @@ class Routes {
     GetPage(
       name: '/raceEdit',
       page: () => const RaceEditPage(),
+      binding: ControllerBind(),
+    ),
+    GetPage(
+      name: '/raceDetail',
+      page: () => const RaceDetailPage(),
       binding: ControllerBind(),
     ),
     GetPage(

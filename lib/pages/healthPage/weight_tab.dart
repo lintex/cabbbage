@@ -1,13 +1,14 @@
-import 'package:cabbbage/components/my_date_selector.dart';
 import 'package:cabbbage/components/my_line_chart.dart';
-import 'package:cabbbage/components/my_section_card.dart';
 import 'package:cabbbage/components/my_quote_footer.dart';
+import 'package:cabbbage/components/my_section_card.dart';
 import 'package:cabbbage/controllers/health_controller.dart';
+import 'package:cabbbage/models/health_models.dart';
+import 'package:cabbbage/pages/healthPage/health_style.dart';
 import 'package:cabbbage/tools/tools.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-/// 每日体重：滑块记录 + 近 30 天曲线 + 历史列表（带日增减）。
+/// 每日体重：大数字 + 微调按钮 + 滑块记录、近 30 天趋势、历史列表。
 class WeightTab extends StatefulWidget {
   const WeightTab({super.key});
 
@@ -47,7 +48,8 @@ class _WeightTabState extends State<WeightTab> {
   void _save(double v) {
     final val = (v * 100).round() / 100;
     c.upsertWeight(_date, val);
-    setState(_resetBounds);
+    // 只更新数值与状态，不重置滑块区间，避免松手后滑块跳回中间
+    setState(() => _value = val);
     Get.snackbar(
       '已记录',
       '${Tools.fmtMD(_date)} 体重 ${val.toStringAsFixed(2)} 斤',
@@ -56,34 +58,42 @@ class _WeightTabState extends State<WeightTab> {
     );
   }
 
+  void _step(double delta) {
+    final next = ((_value + delta).clamp(_min, _max) * 100).round() / 100;
+    if (next == _value) return;
+    setState(() => _value = next);
+    _save(next);
+  }
+
+  WeightRecord? _prevRecord() {
+    WeightRecord? prev;
+    for (final w in c.weights) {
+      if (w.date.compareTo(_date) < 0) prev = w;
+    }
+    return prev;
+  }
+
   Future<void> _confirmDelete(String date) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('删除记录'),
-        content: Text('确定删除 ${Tools.fmtMD(date)} 的体重记录吗？'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('取消'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('删除'),
-          ),
-        ],
-      ),
-    );
-    if (ok == true) {
+    final ok = await confirmHealthDelete(context, date, '体重');
+    if (ok) {
       c.deleteWeight(date);
-      if (mounted) setState(_resetBounds);
+      if (mounted) {
+        setState(() {
+          if (_date == date) _resetBounds();
+        });
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final green = const Color(0xFF08C160);
+    final hasRecord = c.weightOf(_date) != null;
+    final prev = _prevRecord();
+    final delta = prev == null
+        ? null
+        : ((_value - prev.value) * 100).round() / 100;
+
     return ListView(
       padding: const EdgeInsets.only(bottom: 40),
       children: [
@@ -91,51 +101,117 @@ class _WeightTabState extends State<WeightTab> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                '记录体重',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              HealthCardHeader(
+                icon: Icons.monitor_weight_outlined,
+                title: '记录体重',
+                trailing: HealthPill(
+                  text: hasRecord ? '已记录' : '未记录',
+                  color: hasRecord ? kHealthAccent : healthSub(context),
+                  icon: hasRecord ? Icons.check_circle_rounded : null,
+                ),
               ),
-              const SizedBox(height: 10),
-              MyDateSelector(value: _date, onChanged: _selectDate),
+              const SizedBox(height: 12),
+              HealthDateBar(value: _date, onChanged: _selectDate),
               const SizedBox(height: 14),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.baseline,
-                textBaseline: TextBaseline.alphabetic,
-                children: [
-                  Text(
-                    _value.toStringAsFixed(2),
-                    style: TextStyle(
-                      fontSize: 36,
-                      color: scheme.inversePrimary,
+              Container(
+                padding: const EdgeInsets.fromLTRB(10, 14, 10, 10),
+                decoration: BoxDecoration(
+                  color: scheme.surface,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Column(
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        _StepButton(
+                          icon: Icons.remove_rounded,
+                          onTap: () => _step(-0.1),
+                        ),
+                        const SizedBox(width: 16),
+                        Column(
+                          children: [
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.baseline,
+                              textBaseline: TextBaseline.alphabetic,
+                              children: [
+                                Text(
+                                  _value.toStringAsFixed(2),
+                                  style: TextStyle(
+                                    fontSize: 42,
+                                    fontWeight: FontWeight.w700,
+                                    height: 1.0,
+                                    color: healthInk(context),
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures()
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 5),
+                                Text(
+                                  '斤',
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    color: healthSub(context),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 5),
+                            _DeltaLine(delta: delta),
+                          ],
+                        ),
+                        const SizedBox(width: 16),
+                        _StepButton(
+                          icon: Icons.add_rounded,
+                          onTap: () => _step(0.1),
+                        ),
+                      ],
                     ),
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    '斤',
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: scheme.tertiary,
+                    const SizedBox(height: 8),
+                    SliderTheme(
+                      data: SliderTheme.of(context).copyWith(
+                        trackHeight: 5,
+                        activeTrackColor: kWeightColor,
+                        inactiveTrackColor: kWeightColor.withOpacity(0.16),
+                        thumbColor: kWeightColor,
+                        overlayColor: kWeightColor.withOpacity(0.14),
+                        thumbShape: const RoundSliderThumbShape(
+                            enabledThumbRadius: 8),
+                        overlayShape: const RoundSliderOverlayShape(
+                            overlayRadius: 16),
+                        tickMarkShape: SliderTickMarkShape.noTickMark,
+                      ),
+                      child: Slider(
+                        value: _value.clamp(_min, _max).toDouble(),
+                        min: _min,
+                        max: _max,
+                        divisions:
+                            ((_max - _min) * 10).round().clamp(1, 10000).toInt(),
+                        onChanged: (v) => setState(() => _value = v),
+                        onChangeEnd: _save,
+                      ),
                     ),
-                  ),
-                  const Spacer(),
-                  Text(
-                    Tools.fmtMD(_date),
-                    style: TextStyle(fontSize: 13, color: scheme.tertiary),
-                  ),
-                ],
-              ),
-              Slider(
-                value: _value.clamp(_min, _max).toDouble(),
-                min: _min,
-                max: _max,
-                divisions: ((_max - _min) * 10).round().clamp(1, 10000).toInt(),
-                activeColor: green,
-                onChanged: (v) => setState(() => _value = v),
-                onChangeEnd: _save,
-              ),
-              Text(
-                '滑动松手即保存，每天只保留一条；区间为当前记录 ±5 斤，可补录最近 3 天。',
-                style: TextStyle(fontSize: 11, color: scheme.tertiary),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      child: Row(
+                        children: [
+                          Text(
+                            '每天一条 · 松手自动保存',
+                            style: TextStyle(
+                                fontSize: 10.5, color: healthSub(context)),
+                          ),
+                          const Spacer(),
+                          Text(
+                            '${_min.toStringAsFixed(0)} ~ ${_max.toStringAsFixed(0)} 斤',
+                            style: TextStyle(
+                                fontSize: 10.5, color: healthSub(context)),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
@@ -144,35 +220,74 @@ class _WeightTabState extends State<WeightTab> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                '近 30 天曲线',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              const HealthCardHeader(
+                icon: Icons.show_chart_rounded,
+                title: '近 30 天趋势',
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 10),
               Obx(() {
                 final cutoff = Tools.dateStr(-29);
                 final list = c.weights
                     .where((e) => e.date.compareTo(cutoff) >= 0)
                     .toList();
                 if (list.isEmpty) {
-                  return SizedBox(
-                    height: 120,
-                    child: Center(
-                      child: Text(
-                        '记录第一条体重后，这里会出现曲线',
-                        style: TextStyle(fontSize: 12, color: scheme.tertiary),
-                      ),
-                    ),
+                  return const HealthEmpty(
+                    icon: Icons.show_chart_rounded,
+                    text: '记录第一条体重后，这里会出现曲线',
                   );
                 }
-                return MyLineChart(
-                  height: 150,
-                  labels: list.map((e) => Tools.fmtMD(e.date)).toList(),
-                  series: [
-                    LineSeries(
-                      name: '体重',
-                      color: green,
-                      values: list.map((e) => e.value).toList(),
+                final values = list.map((e) => e.value).toList();
+                final latest = values.last;
+                final avg = values.reduce((a, b) => a + b) / values.length;
+                final double? change =
+                    values.length >= 2 ? values.last - values.first : null;
+                final changeColor = change == null
+                    ? null
+                    : (change < 0
+                        ? kHealthDown
+                        : (change > 0 ? kHealthUp : healthSub(context)));
+                final changeText = change == null
+                    ? '—'
+                    : '${change > 0 ? '+' : ''}${change.toStringAsFixed(2)} 斤';
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: HealthStat(
+                            label: '最新',
+                            value: '${latest.toStringAsFixed(2)} 斤',
+                          ),
+                        ),
+                        Expanded(
+                          child: HealthStat(
+                            label: '30 天均',
+                            value: '${avg.toStringAsFixed(2)} 斤',
+                          ),
+                        ),
+                        Expanded(
+                          child: HealthStat(
+                            label: '30 天变化',
+                            value: changeText,
+                            valueColor: changeColor,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    HealthChartPanel(
+                      child: MyLineChart(
+                        height: 150,
+                        labels: list.map((e) => Tools.fmtMD(e.date)).toList(),
+                        series: [
+                          LineSeries(
+                            name: '体重',
+                            color: kWeightColor,
+                            values: values,
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 );
@@ -184,90 +299,104 @@ class _WeightTabState extends State<WeightTab> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Obx(() => Row(
-                    children: [
-                      const Text(
-                        '历史记录',
-                        style: TextStyle(
-                            fontSize: 16, fontWeight: FontWeight.bold),
-                      ),
-                      const Spacer(),
-                      Text(
-                        '${c.weights.length} 条',
-                        style:
-                            TextStyle(fontSize: 12, color: scheme.tertiary),
-                      ),
-                    ],
+              Obx(() => HealthCardHeader(
+                    icon: Icons.history_rounded,
+                    title: '历史记录',
+                    trailing: HealthPill(
+                      text: '${c.weights.length} 条',
+                      color: healthSub(context),
+                    ),
                   )),
-              const SizedBox(height: 6),
+              const SizedBox(height: 8),
               Obx(() {
                 final list = c.weights;
                 if (list.isEmpty) {
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    child: Text(
-                      '还没有记录，拖动上方滑块开始吧',
-                      style: TextStyle(fontSize: 12, color: scheme.tertiary),
-                    ),
+                  return const HealthEmpty(
+                    icon: Icons.monitor_weight_outlined,
+                    text: '还没有记录，拖动上方滑块开始吧',
                   );
                 }
                 final children = <Widget>[];
                 for (var i = list.length - 1; i >= 0; i--) {
                   final rec = list[i];
-                  String deltaText = '首条记录';
-                  Color deltaColor = scheme.tertiary;
+                  String deltaText = '首次记录';
+                  Color deltaColor = healthSub(context);
                   if (i > 0) {
                     final delta =
                         ((rec.value - list[i - 1].value) * 100).round() / 100;
                     if (delta > 0) {
-                      deltaText = '+${delta.toStringAsFixed(2)} 斤';
-                      deltaColor = const Color(0xFFe8736a);
+                      deltaText = '较上次 +${delta.toStringAsFixed(2)} 斤';
+                      deltaColor = kHealthUp;
                     } else if (delta < 0) {
-                      deltaText = '${delta.toStringAsFixed(2)} 斤';
-                      deltaColor = green;
+                      deltaText = '较上次 ${delta.toStringAsFixed(2)} 斤';
+                      deltaColor = kHealthDown;
                     } else {
-                      deltaText = '持平';
+                      deltaText = '较上次 持平';
                     }
                   }
+                  final rel = healthRelativeDay(rec.date);
                   children.add(Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    padding: const EdgeInsets.symmetric(vertical: 7),
                     child: Row(
                       children: [
+                        HealthDateBadge(date: rec.date, color: kWeightColor),
+                        const SizedBox(width: 10),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                rec.date,
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  color: scheme.inversePrimary,
-                                ),
+                              Row(
+                                children: [
+                                  Text(
+                                    healthWeekday(rec.date),
+                                    style: TextStyle(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: healthInk(context),
+                                    ),
+                                  ),
+                                  if (rel.isNotEmpty) ...[
+                                    const SizedBox(width: 5),
+                                    Text(
+                                      rel,
+                                      style: const TextStyle(
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: kHealthAccent,
+                                      ),
+                                    ),
+                                  ],
+                                ],
                               ),
                               const SizedBox(height: 2),
                               Text(
                                 deltaText,
                                 style: TextStyle(
-                                    fontSize: 11, color: deltaColor),
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w500,
+                                  color: deltaColor,
+                                ),
                               ),
                             ],
                           ),
                         ),
                         Text(
                           '${rec.value.toStringAsFixed(2)} 斤',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 16,
-                            fontWeight: FontWeight.bold,
+                            fontWeight: FontWeight.w700,
+                            color: healthInk(context),
+                            fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),
-                        IconButton(
-                          visualDensity: VisualDensity.compact,
-                          icon: const Icon(Icons.delete_outline, size: 20),
+                        const SizedBox(width: 2),
+                        HealthDeleteButton(
                           onPressed: () => _confirmDelete(rec.date),
                         ),
                       ],
                     ),
                   ));
+                  if (i > 0) children.add(const HealthRowDivider());
                 }
                 return Column(children: children);
               }),
@@ -276,6 +405,79 @@ class _WeightTabState extends State<WeightTab> {
         ),
         // 随机语录：列表最后一项，随页面滚动
         const MyQuoteFooter(),
+      ],
+    );
+  }
+}
+
+/// 体重微调圆钮（±0.1 斤）。
+class _StepButton extends StatelessWidget {
+  const _StepButton({required this.icon, required this.onTap});
+
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Theme.of(context).colorScheme.primary,
+      shape: const CircleBorder(),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: SizedBox(
+          width: 36,
+          height: 36,
+          child: Icon(icon, size: 20, color: kHealthAccent),
+        ),
+      ),
+    );
+  }
+}
+
+/// 当前数值与上一次记录的差值提示。
+class _DeltaLine extends StatelessWidget {
+  const _DeltaLine({this.delta});
+
+  final double? delta;
+
+  @override
+  Widget build(BuildContext context) {
+    if (delta == null) {
+      return Text(
+        '首次记录',
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w500,
+          color: healthSub(context),
+        ),
+      );
+    }
+    final d = delta!;
+    final color = d > 0
+        ? kHealthUp
+        : (d < 0 ? kHealthDown : healthSub(context));
+    final text = d == 0
+        ? '较上次 持平'
+        : '较上次 ${d > 0 ? '+' : ''}${d.toStringAsFixed(2)} 斤';
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (d != 0)
+          Icon(
+            d > 0 ? Icons.arrow_upward_rounded : Icons.arrow_downward_rounded,
+            size: 12,
+            color: color,
+          ),
+        const SizedBox(width: 2),
+        Text(
+          text,
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+            color: color,
+          ),
+        ),
       ],
     );
   }

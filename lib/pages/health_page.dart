@@ -1,44 +1,351 @@
+import 'package:cabbbage/controllers/health_controller.dart';
 import 'package:cabbbage/pages/healthPage/diet_tab.dart';
 import 'package:cabbbage/pages/healthPage/exercise_tab.dart';
+import 'package:cabbbage/pages/healthPage/health_style.dart';
 import 'package:cabbbage/pages/healthPage/weight_tab.dart';
+import 'package:cabbbage/tools/tools.dart';
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 
 /// 健康记录：体重 / 锻炼 / 饮食 三合一页面。
-class HealthPage extends StatelessWidget {
+/// 顶部为今日概览，下方为胶囊分段切换 + 三个记录 Tab。
+class HealthPage extends StatefulWidget {
   const HealthPage({super.key});
+
+  @override
+  State<HealthPage> createState() => _HealthPageState();
+}
+
+class _HealthPageState extends State<HealthPage>
+    with SingleTickerProviderStateMixin {
+  final HealthController _c = Get.find<HealthController>();
+  late final TabController _tabCtrl;
+  int _index = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabCtrl = TabController(length: 3, vsync: this);
+    _tabCtrl.addListener(_onTabChanged);
+  }
+
+  @override
+  void dispose() {
+    _tabCtrl.removeListener(_onTabChanged);
+    _tabCtrl.dispose();
+    super.dispose();
+  }
+
+  void _onTabChanged() {
+    if (_index != _tabCtrl.index && mounted) {
+      setState(() => _index = _tabCtrl.index);
+    }
+  }
+
+  void _goTab(int i) => _tabCtrl.animateTo(i);
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('健康记录', style: TextStyle(fontSize: 18)),
+        centerTitle: true,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_ios_new_rounded),
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
+      ),
+      body: Column(
+        children: [
+          _HealthOverview(controller: _c, onTapTab: _goTab),
+          _HealthTabBar(index: _index, onChanged: _goTab),
+          Expanded(
+            child: TabBarView(
+              controller: _tabCtrl,
+              children: const [
+                WeightTab(),
+                ExerciseTab(),
+                DietTab(),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------- 顶部概览
+
+class _HealthOverview extends StatelessWidget {
+  const _HealthOverview({required this.controller, required this.onTapTab});
+
+  final HealthController controller;
+  final ValueChanged<int> onTapTab;
+
+  @override
+  Widget build(BuildContext context) {
+    final today = Tools.dateStr(0);
+    return Container(
+      margin: const EdgeInsets.fromLTRB(18, 2, 18, 0),
+      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            kHealthAccent.withOpacity(healthDark(context) ? 0.24 : 0.16),
+            kHealthAccent.withOpacity(healthDark(context) ? 0.10 : 0.06),
+          ],
+        ),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Obx(() {
+        // 体重：展示最新一条；若今天已记录则标注
+        final wToday = controller.weightOf(today);
+        final latestW = controller.latestWeight;
+        final wValue =
+            latestW == null ? '—' : latestW.value.toStringAsFixed(1);
+        final wSub = wToday != null
+            ? '今日已记录'
+            : (latestW != null ? '最近 ${Tools.fmtMD(latestW.date)}' : '今日待记录');
+
+        // 锻炼：今日有氧优先显示里程，否则显示力量总次数
+        final ex = controller.exerciseOf(today);
+        String eValue = '—';
+        String eUnit = '';
+        String eSub = '今日待记录';
+        var eDone = false;
+        if (ex != null && !ex.isEmpty) {
+          eDone = true;
+          final cardio = ex.run + ex.ride;
+          final strength = ex.pushups + ex.situps + ex.squats + ex.curl;
+          if (cardio > 0) {
+            eValue = healthTrimNum(cardio);
+            eUnit = 'km';
+            eSub = strength > 0 ? '力量 $strength 次' : '今日已记录';
+          } else if (strength > 0) {
+            eValue = '$strength';
+            eUnit = '次';
+            eSub = '今日已记录';
+          }
+        }
+
+        // 饮食：今日三餐饱腹度平均值
+        final diet = controller.dietOf(today);
+        String dValue = '—';
+        String dUnit = '';
+        String dSub = '今日待记录';
+        var dDone = false;
+        if (diet != null) {
+          dDone = true;
+          final avg = (diet.breakfast + diet.lunch + diet.dinner) / 3;
+          dValue = avg.toStringAsFixed(1);
+          dUnit = '/10';
+          dSub = '早${diet.breakfast} 午${diet.lunch} 晚${diet.dinner}';
+        }
+
+        return Row(
+          children: [
+            _OverviewItem(
+              icon: Icons.monitor_weight_outlined,
+              label: '体重',
+              value: wValue,
+              unit: wValue == '—' ? '' : '斤',
+              sub: wSub,
+              highlightSub: wToday != null,
+              onTap: () => onTapTab(0),
+            ),
+            _overviewDivider(context),
+            _OverviewItem(
+              icon: Icons.fitness_center_rounded,
+              label: '今日锻炼',
+              value: eValue,
+              unit: eUnit,
+              sub: eSub,
+              highlightSub: eDone,
+              onTap: () => onTapTab(1),
+            ),
+            _overviewDivider(context),
+            _OverviewItem(
+              icon: Icons.restaurant_rounded,
+              label: '今日饱腹',
+              value: dValue,
+              unit: dUnit,
+              sub: dSub,
+              highlightSub: dDone,
+              onTap: () => onTapTab(2),
+            ),
+          ],
+        );
+      }),
+    );
+  }
+
+  Widget _overviewDivider(BuildContext context) => Container(
+        width: 1,
+        height: 38,
+        color: healthInk(context).withOpacity(0.08),
+      );
+}
+
+class _OverviewItem extends StatelessWidget {
+  const _OverviewItem({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.unit,
+    required this.sub,
+    required this.highlightSub,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+  final String unit;
+  final String sub;
+  final bool highlightSub;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final subColor = highlightSub ? kHealthAccent : healthSub(context);
+    return Expanded(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 6),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(icon, size: 13, color: kHealthAccent),
+                  const SizedBox(width: 4),
+                  Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w600,
+                      color: healthSub(context),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 5),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  Text(
+                    value,
+                    style: TextStyle(
+                      fontSize: 21,
+                      fontWeight: FontWeight.w800,
+                      height: 1.0,
+                      color: healthInk(context),
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                  if (unit.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(left: 2),
+                      child: Text(
+                        unit,
+                        style: TextStyle(
+                          fontSize: 10,
+                          color: healthSub(context),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Text(
+                sub,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 10,
+                  color: subColor,
+                  fontWeight: highlightSub ? FontWeight.w600 : FontWeight.normal,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------- Tab 切换条
+
+class _HealthTabBar extends StatelessWidget {
+  const _HealthTabBar({required this.index, required this.onChanged});
+
+  final int index;
+  final ValueChanged<int> onChanged;
+
+  static const List<({IconData icon, String label})> _tabs = [
+    (icon: Icons.monitor_weight_outlined, label: '体重'),
+    (icon: Icons.fitness_center_rounded, label: '锻炼'),
+    (icon: Icons.restaurant_rounded, label: '饮食'),
+  ];
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final accent = Theme.of(context).focusColor;
-    return DefaultTabController(
-      length: 3,
-      child: Scaffold(
-        appBar: AppBar(
-          title: const Text('健康记录', style: TextStyle(fontSize: 18)),
-          centerTitle: true,
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back_ios_new_rounded),
-            onPressed: () => Navigator.of(context).maybePop(),
-          ),
-          bottom: TabBar(
-            labelColor: accent,
-            unselectedLabelColor: scheme.inversePrimary,
-            indicatorColor: accent,
-            tabs: const [
-              Tab(text: '体重'),
-              Tab(text: '锻炼'),
-              Tab(text: '饮食'),
-            ],
-          ),
-        ),
-        body: const TabBarView(
-          children: [
-            WeightTab(),
-            ExerciseTab(),
-            DietTab(),
-          ],
-        ),
+    return Container(
+      margin: const EdgeInsets.fromLTRB(18, 12, 18, 2),
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: scheme.primary,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: List<Widget>.generate(_tabs.length, (i) {
+          final selected = i == index;
+          final tab = _tabs[i];
+          return Expanded(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => onChanged(i),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                decoration: BoxDecoration(
+                  color: selected ? kHealthAccent : Colors.transparent,
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      tab.icon,
+                      size: 16,
+                      color: selected ? Colors.white : healthSub(context),
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      tab.label,
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight:
+                            selected ? FontWeight.w700 : FontWeight.w500,
+                        color: selected ? Colors.white : healthInk(context),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        }),
       ),
     );
   }

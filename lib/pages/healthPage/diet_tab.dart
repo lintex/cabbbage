@@ -1,10 +1,10 @@
-import 'package:cabbbage/components/my_date_selector.dart';
 import 'package:cabbbage/components/my_input_field.dart';
 import 'package:cabbbage/components/my_line_chart.dart';
-import 'package:cabbbage/components/my_section_card.dart';
 import 'package:cabbbage/components/my_quote_footer.dart';
+import 'package:cabbbage/components/my_section_card.dart';
 import 'package:cabbbage/controllers/health_controller.dart';
 import 'package:cabbbage/models/health_models.dart';
+import 'package:cabbbage/pages/healthPage/health_style.dart';
 import 'package:cabbbage/tools/tools.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -24,10 +24,6 @@ class _DietTabState extends State<DietTab> {
   int _lunch = 7;
   int _dinner = 7;
   final _note = TextEditingController();
-
-  static const Color _cBreakfast = Color(0xFF5B8FF9);
-  static const Color _cLunch = Color(0xFFF6BD16);
-  static const Color _cDinner = Color(0xFFE8684A);
 
   @override
   void initState() {
@@ -57,9 +53,16 @@ class _DietTabState extends State<DietTab> {
   }
 
   Color _satColor(int v) {
-    if (v >= 9) return const Color(0xFFe8736a);
-    if (v >= 7) return const Color(0xFFf0a44a);
-    return const Color(0xFF08C160);
+    if (v >= 9) return kHealthUp;
+    if (v >= 7) return const Color(0xFFF0A44A);
+    return kHealthDown;
+  }
+
+  String _satTag(int v) {
+    if (v >= 9) return '很撑';
+    if (v >= 7) return '满足';
+    if (v >= 4) return '适中';
+    return '偏饿';
   }
 
   void _submit() {
@@ -71,6 +74,7 @@ class _DietTabState extends State<DietTab> {
       dinner: _dinner,
       note: _note.text.trim(),
     ));
+    setState(() {});
     Get.snackbar(
       existed ? '已更新' : '已记录',
       '${Tools.fmtMD(_date)} 的饮食数据已保存',
@@ -80,22 +84,8 @@ class _DietTabState extends State<DietTab> {
   }
 
   Future<void> _confirmDelete(String date) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('删除记录'),
-        content: Text('确定删除 ${Tools.fmtMD(date)} 的饮食记录吗？'),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('取消')),
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('删除')),
-        ],
-      ),
-    );
-    if (ok == true) {
+    final ok = await confirmHealthDelete(context, date, '饮食');
+    if (ok) {
       c.deleteDiet(date);
       if (mounted) {
         setState(() {
@@ -105,70 +95,115 @@ class _DietTabState extends State<DietTab> {
     }
   }
 
-  Widget _sliderRow(String label, int value, ValueChanged<int> onChanged) {
-    final color = _satColor(value);
-    return Row(
-      children: [
-        SizedBox(
-          width: 44,
-          child: Text(label,
-              style: TextStyle(
-                  fontSize: 13,
-                  color: Theme.of(context).colorScheme.inversePrimary)),
-        ),
-        Expanded(
-          child: Slider(
-            value: value.toDouble(),
-            min: 0,
-            max: 10,
-            divisions: 10,
-            activeColor: color,
-            label: '$value',
-            onChanged: (v) => onChanged(v.round()),
-          ),
-        ),
-        SizedBox(
-          width: 26,
-          child: Text(
-            '$value',
-            textAlign: TextAlign.right,
-            style: TextStyle(
-                fontSize: 15, fontWeight: FontWeight.bold, color: color),
-          ),
-        ),
-      ],
-    );
+  double _avg(List<int> vals) {
+    if (vals.isEmpty) return 0;
+    var sum = 0;
+    for (final v in vals) {
+      sum += v;
+    }
+    return sum / vals.length;
   }
 
-  Widget _legend(List<Map<String, dynamic>> items) {
-    return Wrap(
-      spacing: 12,
-      children: items
-          .map((it) => Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                      color: it['color'] as Color,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
+  Widget _mealTile({
+    required BuildContext context,
+    required String label,
+    required IconData icon,
+    required Color mealColor,
+    required int value,
+    required ValueChanged<int> onChanged,
+  }) {
+    final satColor = _satColor(value);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.fromLTRB(12, 10, 10, 2),
+      decoration: BoxDecoration(
+        color: healthSurface(context),
+        borderRadius: BorderRadius.circular(13),
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 30,
+                height: 30,
+                decoration: BoxDecoration(
+                  color: healthTint(context, mealColor),
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                child: Icon(icon, size: 17, color: mealColor),
+              ),
+              const SizedBox(width: 9),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
+                  color: healthInk(context),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: healthTint(context, satColor),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  _satTag(value),
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
+                    color: satColor,
                   ),
-                  const SizedBox(width: 4),
-                  Text(it['name'] as String,
-                      style: TextStyle(
-                          fontSize: 11,
-                          color: Theme.of(context).colorScheme.tertiary)),
-                ],
-              ))
-          .toList(),
+                ),
+              ),
+              const Spacer(),
+              Text(
+                '$value',
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                  height: 1.0,
+                  color: satColor,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+              Text(
+                ' /10',
+                style: TextStyle(fontSize: 10, color: healthSub(context)),
+              ),
+            ],
+          ),
+          SliderTheme(
+            data: SliderTheme.of(context).copyWith(
+              trackHeight: 5,
+              activeTrackColor: satColor,
+              inactiveTrackColor: satColor.withOpacity(0.16),
+              thumbColor: satColor,
+              overlayColor: satColor.withOpacity(0.14),
+              thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 8),
+              overlayShape: const RoundSliderOverlayShape(overlayRadius: 16),
+              tickMarkShape: SliderTickMarkShape.noTickMark,
+              showValueIndicator: ShowValueIndicator.never,
+            ),
+            child: Slider(
+              value: value.toDouble(),
+              min: 0,
+              max: 10,
+              divisions: 10,
+              label: '$value',
+              onChanged: (v) => onChanged(v.round()),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final hasRecord = c.dietOf(_date) != null;
     return ListView(
       padding: const EdgeInsets.only(bottom: 40),
       children: [
@@ -176,69 +211,113 @@ class _DietTabState extends State<DietTab> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('记录饮食',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 4),
-              Text('拖动滑块记录三餐的饱腹度（0 不饿 - 10 很撑）',
-                  style: TextStyle(fontSize: 11, color: scheme.tertiary)),
-              const SizedBox(height: 10),
-              MyDateSelector(value: _date, onChanged: _selectDate),
-              const SizedBox(height: 8),
-              _sliderRow('早餐', _breakfast, (v) => setState(() => _breakfast = v)),
-              _sliderRow('午餐', _lunch, (v) => setState(() => _lunch = v)),
-              _sliderRow('晚餐', _dinner, (v) => setState(() => _dinner = v)),
-              const SizedBox(height: 4),
-              MyInputField(controller: _note, label: '备注', hint: '吃了什么、感觉如何…'),
-              const SizedBox(height: 12),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: scheme.surface,
-                    foregroundColor: scheme.inversePrimary,
-                    elevation: 0,
-                    padding: const EdgeInsets.symmetric(vertical: 13),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12)),
-                  ),
-                  onPressed: _submit,
-                  child: const Text('保存当天饮食'),
+              HealthCardHeader(
+                icon: Icons.restaurant_rounded,
+                title: '记录饮食',
+                trailing: HealthPill(
+                  text: '${Tools.fmtMD(_date)} ${hasRecord ? '已记录' : '未记录'}',
+                  color: hasRecord ? kHealthAccent : healthSub(context),
+                  icon: hasRecord ? Icons.check_circle_rounded : null,
                 ),
+              ),
+              const SizedBox(height: 5),
+              Text(
+                '拖动滑块记录三餐饱腹度：0 不饿 · 10 很撑',
+                style: TextStyle(fontSize: 10.5, color: healthSub(context)),
+              ),
+              const SizedBox(height: 12),
+              HealthDateBar(value: _date, onChanged: _selectDate),
+              const SizedBox(height: 14),
+              _mealTile(
+                context: context,
+                label: '早餐',
+                icon: Icons.free_breakfast_rounded,
+                mealColor: kDietBreakfast,
+                value: _breakfast,
+                onChanged: (v) => setState(() => _breakfast = v),
+              ),
+              _mealTile(
+                context: context,
+                label: '午餐',
+                icon: Icons.lunch_dining_rounded,
+                mealColor: kDietLunch,
+                value: _lunch,
+                onChanged: (v) => setState(() => _lunch = v),
+              ),
+              _mealTile(
+                context: context,
+                label: '晚餐',
+                icon: Icons.dinner_dining_rounded,
+                mealColor: kDietDinner,
+                value: _dinner,
+                onChanged: (v) => setState(() => _dinner = v),
+              ),
+              const SizedBox(height: 2),
+              MyInputField(controller: _note, label: '备注', hint: '吃了什么、感觉如何…'),
+              const SizedBox(height: 14),
+              HealthPrimaryButton(
+                label: hasRecord ? '更新当天饮食' : '保存当天饮食',
+                onPressed: _submit,
               ),
             ],
           ),
         ),
         MySectionCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('近 30 天饱腹度曲线',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 8),
-              Obx(() {
-                final cutoff = Tools.dateStr(-29);
-                final list = c.diets
-                    .where((e) => e.date.compareTo(cutoff) >= 0)
-                    .toList();
-                if (list.isEmpty) {
-                  return SizedBox(
-                    height: 100,
-                    child: Center(
-                      child: Text('暂无饮食记录，先记一条吧',
-                          style:
-                              TextStyle(fontSize: 12, color: scheme.tertiary)),
-                    ),
-                  );
-                }
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _legend([
-                      {'name': '早餐', 'color': _cBreakfast},
-                      {'name': '午餐', 'color': _cLunch},
-                      {'name': '晚餐', 'color': _cDinner},
-                    ]),
-                    MyLineChart(
+          child: Obx(() {
+            final cutoff = Tools.dateStr(-29);
+            final list = c.diets
+                .where((e) => e.date.compareTo(cutoff) >= 0)
+                .toList();
+            final bVals = list.map((e) => e.breakfast).toList();
+            final lVals = list.map((e) => e.lunch).toList();
+            final dVals = list.map((e) => e.dinner).toList();
+            final overall = list.isEmpty
+                ? 0.0
+                : (bVals.fold<int>(0, (a, b) => a + b) +
+                        lVals.fold<int>(0, (a, b) => a + b) +
+                        dVals.fold<int>(0, (a, b) => a + b)) /
+                    (list.length * 3);
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                HealthCardHeader(
+                  icon: Icons.show_chart_rounded,
+                  title: '近 30 天饱腹度',
+                  trailing: list.isEmpty
+                      ? null
+                      : HealthPill(
+                          text: '均值 ${overall.toStringAsFixed(1)}',
+                          color: kHealthAccent,
+                        ),
+                ),
+                const SizedBox(height: 10),
+                if (list.isEmpty)
+                  const HealthEmpty(
+                    icon: Icons.restaurant_menu_rounded,
+                    text: '暂无饮食记录，先记一条吧',
+                  )
+                else ...[
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      HealthLegendChip(
+                          label: '早餐',
+                          color: kDietBreakfast,
+                          value: '均 ${_avg(bVals).toStringAsFixed(1)}'),
+                      HealthLegendChip(
+                          label: '午餐',
+                          color: kDietLunch,
+                          value: '均 ${_avg(lVals).toStringAsFixed(1)}'),
+                      HealthLegendChip(
+                          label: '晚餐',
+                          color: kDietDinner,
+                          value: '均 ${_avg(dVals).toStringAsFixed(1)}'),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  HealthChartPanel(
+                    child: MyLineChart(
                       height: 160,
                       labels: list.map((e) => Tools.fmtMD(e.date)).toList(),
                       minY: 0,
@@ -247,97 +326,157 @@ class _DietTabState extends State<DietTab> {
                       series: [
                         LineSeries(
                           name: '早餐',
-                          color: _cBreakfast,
-                          values: list.map((e) => e.breakfast.toDouble()).toList(),
+                          color: kDietBreakfast,
+                          values: bVals.map((v) => v.toDouble()).toList(),
                         ),
                         LineSeries(
                           name: '午餐',
-                          color: _cLunch,
-                          values: list.map((e) => e.lunch.toDouble()).toList(),
+                          color: kDietLunch,
+                          values: lVals.map((v) => v.toDouble()).toList(),
                         ),
                         LineSeries(
                           name: '晚餐',
-                          color: _cDinner,
-                          values: list.map((e) => e.dinner.toDouble()).toList(),
+                          color: kDietDinner,
+                          values: dVals.map((v) => v.toDouble()).toList(),
                         ),
                       ],
                     ),
-                  ],
-                );
-              }),
-            ],
-          ),
+                  ),
+                ],
+              ],
+            );
+          }),
         ),
         MySectionCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Obx(() => Row(children: [
-                    const Text('历史记录',
-                        style: TextStyle(
-                            fontSize: 16, fontWeight: FontWeight.bold)),
-                    const Spacer(),
-                    Text('${c.diets.length} 条',
-                        style: TextStyle(fontSize: 12, color: scheme.tertiary)),
-                  ])),
-              const SizedBox(height: 6),
+              Obx(() => HealthCardHeader(
+                    icon: Icons.history_rounded,
+                    title: '历史记录',
+                    trailing: HealthPill(
+                      text: '${c.diets.length} 条',
+                      color: healthSub(context),
+                    ),
+                  )),
+              const SizedBox(height: 8),
               Obx(() {
                 final list = c.diets;
                 if (list.isEmpty) {
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    child: Text('还没有饮食记录',
-                        style: TextStyle(fontSize: 12, color: scheme.tertiary)),
+                  return const HealthEmpty(
+                    icon: Icons.restaurant_rounded,
+                    text: '还没有饮食记录',
                   );
                 }
                 final children = <Widget>[];
                 for (var i = list.length - 1; i >= 0; i--) {
                   final rec = list[i];
-                  children.add(InkWell(
+                  final selected = rec.date == _date;
+                  final rel = healthRelativeDay(rec.date);
+                  children.add(GestureDetector(
+                    behavior: HitTestBehavior.opaque,
                     onTap: () {
                       setState(() {
                         _date = rec.date;
                         _loadForDate(rec.date);
                       });
                     },
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          vertical: 7, horizontal: 4),
+                      decoration: BoxDecoration(
+                        color: selected
+                            ? healthTint(context, kHealthAccent)
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          HealthDateBadge(date: rec.date),
+                          const SizedBox(width: 10),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(rec.date,
-                                    style: TextStyle(
-                                        fontSize: 14,
-                                        color: scheme.inversePrimary)),
-                                const SizedBox(height: 2),
-                                Text(
-                                  '早${rec.breakfast} · 午${rec.lunch} · 晚${rec.dinner}',
-                                  style: TextStyle(
-                                      fontSize: 12, color: scheme.tertiary),
+                                Row(
+                                  children: [
+                                    Text(
+                                      healthWeekday(rec.date),
+                                      style: TextStyle(
+                                        fontSize: 13.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: healthInk(context),
+                                      ),
+                                    ),
+                                    if (rel.isNotEmpty) ...[
+                                      const SizedBox(width: 5),
+                                      Text(
+                                        rel,
+                                        style: const TextStyle(
+                                          fontSize: 10.5,
+                                          fontWeight: FontWeight.w600,
+                                          color: kHealthAccent,
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                                const SizedBox(height: 5),
+                                Wrap(
+                                  spacing: 5,
+                                  runSpacing: 4,
+                                  children: [
+                                    HealthLegendChip(
+                                        label: '早餐 ${rec.breakfast}',
+                                        color: kDietBreakfast),
+                                    HealthLegendChip(
+                                        label: '午餐 ${rec.lunch}',
+                                        color: kDietLunch),
+                                    HealthLegendChip(
+                                        label: '晚餐 ${rec.dinner}',
+                                        color: kDietDinner),
+                                  ],
                                 ),
                                 if (rec.note.isNotEmpty) ...[
-                                  const SizedBox(height: 2),
-                                  Text(rec.note,
-                                      style: TextStyle(
-                                          fontSize: 11,
-                                          color: scheme.tertiary)),
+                                  const SizedBox(height: 5),
+                                  Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Padding(
+                                        padding: const EdgeInsets.only(top: 1),
+                                        child: Icon(
+                                          Icons.notes_rounded,
+                                          size: 12,
+                                          color: healthSub(context),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 3),
+                                      Expanded(
+                                        child: Text(
+                                          rec.note,
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            color: healthSub(context),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ],
                               ],
                             ),
                           ),
-                          IconButton(
-                            visualDensity: VisualDensity.compact,
-                            icon: const Icon(Icons.delete_outline, size: 20),
+                          const SizedBox(width: 4),
+                          HealthDeleteButton(
                             onPressed: () => _confirmDelete(rec.date),
                           ),
                         ],
                       ),
                     ),
                   ));
+                  if (i > 0) children.add(const HealthRowDivider());
                 }
                 return Column(children: children);
               }),

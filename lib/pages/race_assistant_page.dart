@@ -3,13 +3,14 @@ import 'package:cabbbage/controllers/race_extra_controller.dart';
 import 'package:cabbbage/models/database.dart';
 import 'package:cabbbage/models/marathon.dart';
 import 'package:cabbbage/models/race_extra.dart';
+import 'package:cabbbage/pages/raceAssistantPage/race_style.dart';
 import 'package:cabbbage/tools/tools.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-/// 马拉松比赛助手（升级版）：
-/// 列表 / 月历双视图、三组折叠（已确定 / 未确定 / 已过期）、11 种比赛状态、
-/// 抽签倒计时提示、新增 / 编辑 / 删除。
+/// 马拉松比赛助手：
+/// 列表 / 日历双视图、下一场比赛概览、三组折叠（已确定 / 未确定 / 已过期）、
+/// 11 种比赛状态、抽签倒计时提示；点击赛事卡片进入赛事详情页。
 class RaceAssistantPage extends StatefulWidget {
   const RaceAssistantPage({super.key});
 
@@ -43,84 +44,29 @@ class _RaceAssistantPageState extends State<RaceAssistantPage> {
     });
   }
 
-  Future<void> _confirmDelete(Marathon m) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('删除比赛'),
-        content: Text('确定删除「${m.name}」吗？'),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('取消')),
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('删除')),
-        ],
-      ),
-    );
-    if (ok == true) {
-      await db.deleteMarathon(m.id);
-      extraCtrl.removeExtra(m.id);
-      Get.snackbar('已删除', '「${m.name}」已删除',
-          duration: const Duration(seconds: 1),
-          snackPosition: SnackPosition.BOTTOM);
-    }
-  }
-
-  Color _statusColor(String s) {
-    const green = {'已中签', '已完赛', '候补中签', '执裁'};
-    const blue = {'待抽签', '已报名'};
-    const yellow = {'报名中'};
-    const red = {'未报名', '未中签', '弃赛', '退赛'};
-    if (green.contains(s)) return const Color(0xFF08C160);
-    if (blue.contains(s)) return const Color(0xFF3370FF);
-    if (yellow.contains(s)) return const Color(0xFFF0A44A);
-    if (red.contains(s)) return const Color(0xFFE8736A);
-    return const Color(0xFF9AA0A6);
-  }
-
-  Widget _badge(String status) {
-    final color = _statusColor(status);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(
-        color: color.withOpacity(0.15),
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Text(
-        status,
-        style: TextStyle(
-            fontSize: 10, color: color, fontWeight: FontWeight.bold),
-      ),
-    );
+  Future<void> _openDetail(Marathon m) async {
+    await Get.toNamed('/raceDetail', arguments: m);
   }
 
   String _ymd(DateTime d) =>
       '${d.year}-${Tools.pad2(d.month)}-${Tools.pad2(d.day)}';
 
-  String _fmtDateTime(DateTime? t) {
-    if (t == null) return '未设置时间';
-    return '${t.year}-${Tools.pad2(t.month)}-${Tools.pad2(t.day)} '
-        '${Tools.pad2(t.hour)}:${Tools.pad2(t.minute)}';
-  }
-
-  String _lotteryHint(RaceExtra ex) {
-    if (ex.lotteryDate.isEmpty) return '';
-    final t = DateTime.tryParse(
-        '${ex.lotteryDate} ${ex.lotteryTime.isEmpty ? '00:00' : ex.lotteryTime}');
-    if (t == null) return '';
-    final diff = t.difference(DateTime.now());
-    if (diff.isNegative) return '抽签已过';
-    final days = (diff.inMinutes / 1440).ceil();
-    if (days <= 0) return '今天抽签';
-    return '距抽签 $days 天';
+  Marathon? _nextRace(List<Marathon> normal, DateTime now) {
+    Marathon? next;
+    DateTime? nextTime;
+    for (final m in normal) {
+      final t = m.time;
+      if (t == null || t.isBefore(now)) continue;
+      if (nextTime == null || t.isBefore(nextTime)) {
+        next = m;
+        nextTime = t;
+      }
+    }
+    return next;
   }
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final accent = Theme.of(context).focusColor;
     return Scaffold(
       appBar: AppBar(
         title: const Text('马拉松比赛助手', style: TextStyle(fontSize: 18)),
@@ -129,163 +75,426 @@ class _RaceAssistantPageState extends State<RaceAssistantPage> {
           icon: const Icon(Icons.arrow_back_ios_new_rounded),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
-        actions: [
-          IconButton(
-            tooltip: '列表视图',
-            icon: Icon(Icons.view_list_rounded,
-                color: _calendar ? null : accent),
-            onPressed: () => setState(() => _calendar = false),
-          ),
-          IconButton(
-            tooltip: '日历视图',
-            icon: Icon(Icons.calendar_month_rounded,
-                color: _calendar ? accent : null),
-            onPressed: () {
-              if (!_calendar) _scrollCalendarOnBuild = true;
-              setState(() => _calendar = true);
-            },
-          ),
-          IconButton(
-            tooltip: '添加比赛',
-            icon: const Icon(Icons.add),
-            onPressed: () => _openEdit(),
+      ),
+      body: Column(
+        children: [
+          _buildTopBar(context),
+          Expanded(
+            child: Obx(() {
+              final all = db.rawMarathons.whereType<Marathon>().toList();
+              all.sort((a, b) {
+                final at = a.time ?? DateTime(2100);
+                final bt = b.time ?? DateTime(2100);
+                return at.compareTo(bt);
+              });
+              if (all.isEmpty) return _buildEmpty(context);
+              if (_calendar) return _buildCalendar(all);
+
+              final now = DateTime.now();
+              final normal = <Marathon>[];
+              final uncertain = <Marathon>[];
+              final expired = <Marathon>[];
+              for (final m in all) {
+                final t = m.time;
+                if (t != null && t.isBefore(now)) {
+                  expired.add(m);
+                } else if (isUncertainRaceStatus(extraCtrl.statusOf(m))) {
+                  uncertain.add(m);
+                } else {
+                  normal.add(m);
+                }
+              }
+
+              return ListView(
+                padding: const EdgeInsets.only(bottom: 40),
+                children: [
+                  _heroCard(context, _nextRace(normal, now)),
+                  _sectionHeader(
+                    '已确定比赛',
+                    normal.length,
+                    kRaceGreen,
+                    _normalExpanded,
+                    () => setState(() => _normalExpanded = !_normalExpanded),
+                  ),
+                  if (_normalExpanded)
+                    if (normal.isEmpty)
+                      _emptyHint('暂无已确定的比赛')
+                    else
+                      ...normal.map(_raceTile),
+                  _sectionHeader(
+                    '未确定比赛',
+                    uncertain.length,
+                    kRaceYellow,
+                    _uncertainExpanded,
+                    () =>
+                        setState(() => _uncertainExpanded = !_uncertainExpanded),
+                  ),
+                  if (_uncertainExpanded)
+                    if (uncertain.isEmpty)
+                      _emptyHint('暂无未确定的比赛')
+                    else
+                      ...uncertain.map(_raceTile),
+                  _sectionHeader(
+                    '已过期比赛',
+                    expired.length,
+                    kRaceGrey,
+                    _expiredExpanded,
+                    () => setState(() => _expiredExpanded = !_expiredExpanded),
+                  ),
+                  if (_expiredExpanded)
+                    if (expired.isEmpty)
+                      _emptyHint('暂无已过期的比赛')
+                    else
+                      ...expired.map(_raceTile),
+                  // 随机语录：列表最后一项，随页面滚动
+                  const MyQuoteFooter(),
+                ],
+              );
+            }),
           ),
         ],
       ),
-      body: Obx(() {
-        final all = db.rawMarathons.whereType<Marathon>().toList();
-        all.sort((a, b) {
-          final at = a.time ?? DateTime(2100);
-          final bt = b.time ?? DateTime(2100);
-          return at.compareTo(bt);
-        });
-        if (all.isEmpty) {
-          return Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.flag_outlined,
-                    size: 64, color: scheme.tertiary.withOpacity(0.6)),
-                const SizedBox(height: 10),
-                Text('还没有比赛日程',
-                    style: TextStyle(fontSize: 15, color: scheme.tertiary)),
-                const SizedBox(height: 12),
-                ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: accent,
-                    foregroundColor: Colors.white,
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12)),
-                  ),
-                  onPressed: () => _openEdit(),
-                  icon: const Icon(Icons.add),
-                  label: const Text('添加第一场比赛'),
-                ),
-              ],
-            ),
-          );
-        }
-
-        if (_calendar) return _buildCalendar(all);
-
-        final now = DateTime.now();
-        final normal = <Marathon>[];
-        final uncertain = <Marathon>[];
-        final expired = <Marathon>[];
-        for (final m in all) {
-          final t = m.time;
-          if (t != null && t.isBefore(now)) {
-            expired.add(m);
-          } else if (isUncertainRaceStatus(extraCtrl.statusOf(m))) {
-            uncertain.add(m);
-          } else {
-            normal.add(m);
-          }
-        }
-
-        return ListView(
-          padding: const EdgeInsets.only(bottom: 40),
-          children: [
-            _sectionHeader(
-              '已确定比赛',
-              normal.length,
-              _normalExpanded,
-              () => setState(() => _normalExpanded = !_normalExpanded),
-            ),
-            if (_normalExpanded)
-              if (normal.isEmpty)
-                _emptyHint('暂无已确定的比赛')
-              else
-                ...normal.map(_raceTile),
-            _sectionHeader(
-              '未确定比赛',
-              uncertain.length,
-              _uncertainExpanded,
-              () => setState(() => _uncertainExpanded = !_uncertainExpanded),
-            ),
-            if (_uncertainExpanded)
-              if (uncertain.isEmpty)
-                _emptyHint('暂无未确定的比赛')
-              else
-                ...uncertain.map(_raceTile),
-            _sectionHeader(
-              '已过期比赛',
-              expired.length,
-              _expiredExpanded,
-              () => setState(() => _expiredExpanded = !_expiredExpanded),
-            ),
-            if (_expiredExpanded)
-              if (expired.isEmpty)
-                _emptyHint('暂无已过期的比赛')
-              else
-                ...expired.map(_raceTile),
-            // 随机语录：列表最后一项，随页面滚动
-            const MyQuoteFooter(),
-          ],
-        );
-      }),
     );
   }
 
-  Widget _emptyHint(String text) {
+  // ---------------------------------------------------------------- 顶部操作条
+
+  Widget _buildTopBar(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 4, 24, 6),
-      child: Text(
-        text,
-        style: TextStyle(
-            fontSize: 12, color: Theme.of(context).colorScheme.tertiary),
+      padding: const EdgeInsets.fromLTRB(18, 4, 18, 4),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(3),
+            decoration: BoxDecoration(
+              color: scheme.primary,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _viewTab(
+                  context,
+                  icon: Icons.view_list_rounded,
+                  label: '列表',
+                  selected: !_calendar,
+                  onTap: () => setState(() => _calendar = false),
+                ),
+                _viewTab(
+                  context,
+                  icon: Icons.calendar_month_rounded,
+                  label: '日历',
+                  selected: _calendar,
+                  onTap: () {
+                    if (!_calendar) _scrollCalendarOnBuild = true;
+                    setState(() => _calendar = true);
+                  },
+                ),
+              ],
+            ),
+          ),
+          const Spacer(),
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => _openEdit(),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: kRaceAccent,
+                borderRadius: BorderRadius.circular(11),
+              ),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.add_rounded, size: 17, color: Colors.white),
+                  SizedBox(width: 2),
+                  Text(
+                    '添加比赛',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.white,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _sectionHeader(
-      String title, int count, bool expanded, VoidCallback onTap) {
-    final scheme = Theme.of(context).colorScheme;
+  Widget _viewTab(
+    BuildContext context, {
+    required IconData icon,
+    required String label,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: selected ? kRaceAccent : Colors.transparent,
+          borderRadius: BorderRadius.circular(9),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              icon,
+              size: 15,
+              color: selected ? Colors.white : raceSub(context),
+            ),
+            const SizedBox(width: 4),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                color: selected ? Colors.white : raceInk(context),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------- 空状态
+
+  Widget _buildEmpty(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 32),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 76,
+              height: 76,
+              decoration: BoxDecoration(
+                color: raceTint(context, kRaceAccent),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Icons.flag_rounded, size: 36, color: kRaceAccent),
+            ),
+            const SizedBox(height: 14),
+            Text(
+              '还没有比赛日程',
+              style: TextStyle(
+                fontSize: 15.5,
+                fontWeight: FontWeight.w700,
+                color: raceInk(context),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              '记录想跑的比赛，倒计时会显示在这里',
+              style: TextStyle(fontSize: 12, color: raceSub(context)),
+            ),
+            const SizedBox(height: 16),
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: kRaceAccent,
+                foregroundColor: Colors.white,
+                elevation: 0,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              onPressed: () => _openEdit(),
+              icon: const Icon(Icons.add_rounded, size: 18),
+              label: const Text('添加第一场比赛'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------- 下一场比赛
+
+  Widget _heroCard(BuildContext context, Marathon? next) {
+    final dark = raceDark(context);
+    return Container(
+      margin: const EdgeInsets.fromLTRB(18, 6, 18, 4),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            kRaceAccent.withOpacity(dark ? 0.24 : 0.16),
+            kRaceAccent.withOpacity(dark ? 0.10 : 0.05),
+          ],
+        ),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: next == null
+          ? Row(
+              children: [
+                const Icon(Icons.flag_outlined,
+                    size: 17, color: kRaceAccent),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    '暂无已确定的下一场比赛',
+                    style: TextStyle(fontSize: 12.5, color: raceSub(context)),
+                  ),
+                ),
+              ],
+            )
+          : Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Row(
+                        children: [
+                          Icon(Icons.flag_rounded,
+                              size: 13, color: kRaceAccent),
+                          SizedBox(width: 4),
+                          Text(
+                            '下一场比赛',
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
+                              color: kRaceAccent,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        next.name,
+                        style: TextStyle(
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w700,
+                          color: raceInk(context),
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        raceDateTimeText(next.time),
+                        style: TextStyle(
+                            fontSize: 11.5, color: raceSub(context)),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 10),
+                _countdownBlock(context, raceCountdown(next.time), 30),
+              ],
+            ),
+    );
+  }
+
+  Widget _countdownBlock(BuildContext context, RaceCountdown cd, double size) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        if (cd.label.isNotEmpty)
+          Text(
+            cd.label,
+            style: TextStyle(fontSize: 10, color: raceSub(context)),
+          ),
+        const SizedBox(height: 2),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: [
+            Text(
+              cd.value,
+              style: TextStyle(
+                fontSize: size,
+                fontWeight: FontWeight.w800,
+                height: 1.0,
+                color: cd.expired ? raceSub(context) : kRaceAccent,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+            if (cd.unit.isNotEmpty) ...[
+              const SizedBox(width: 2),
+              Text(
+                cd.unit,
+                style: TextStyle(fontSize: 10.5, color: raceSub(context)),
+              ),
+            ],
+          ],
+        ),
+      ],
+    );
+  }
+
+  // ---------------------------------------------------------------- 列表视图
+
+  Widget _sectionHeader(String title, int count, Color color, bool expanded,
+      VoidCallback onTap) {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(22, 14, 22, 4),
+        padding: const EdgeInsets.fromLTRB(18, 18, 18, 4),
         child: Row(
           children: [
+            Container(
+              width: 4,
+              height: 15,
+              decoration: BoxDecoration(
+                color: color,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              title,
+              style: TextStyle(
+                fontSize: 14.5,
+                fontWeight: FontWeight.w700,
+                color: raceInk(context),
+              ),
+            ),
+            const SizedBox(width: 8),
+            RacePill(text: '$count', color: color),
+            const Spacer(),
             Icon(
               expanded
-                  ? Icons.expand_more_rounded
-                  : Icons.chevron_right_rounded,
-              size: 20,
-              color: scheme.tertiary,
+                  ? Icons.expand_less_rounded
+                  : Icons.expand_more_rounded,
+              size: 21,
+              color: raceSub(context),
             ),
-            const SizedBox(width: 2),
-            Text(title,
-                style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                    color: scheme.inversePrimary)),
-            const SizedBox(width: 6),
-            Text('$count',
-                style: TextStyle(fontSize: 12, color: scheme.tertiary)),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _emptyHint(String text) {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(18, 4, 18, 0),
+      padding: const EdgeInsets.symmetric(vertical: 13),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.primary.withOpacity(0.55),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Center(
+        child: Text(
+          text,
+          style: TextStyle(fontSize: 12, color: raceSub(context)),
         ),
       ),
     );
@@ -293,52 +502,26 @@ class _RaceAssistantPageState extends State<RaceAssistantPage> {
 
   Widget _raceTile(Marathon m) {
     final scheme = Theme.of(context).colorScheme;
-    final accent = Theme.of(context).focusColor;
     final status = extraCtrl.statusOf(m);
     final ex = extraCtrl.effectiveExtra(m);
-    final now = DateTime.now();
-    final t = m.time;
-
-    String top = '';
-    String big = '--';
-    String unit = '天';
-    if (t != null) {
-      final diff = t.difference(now);
-      if (diff.isNegative) {
-        final days = ((-diff.inMinutes) / 1440).ceil();
-        top = '已过';
-        unit = '天';
-        big = days <= 0 ? '0' : '$days';
-      } else {
-        final mins = diff.inMinutes;
-        if (mins < 1440) {
-          top = '还有';
-          unit = '小时';
-          final hours = diff.inHours;
-          big = hours <= 0 ? '${mins.clamp(0, 59).toInt()}' : '$hours';
-          if (hours <= 0) unit = '分钟';
-        } else {
-          top = '还有';
-          unit = '天';
-          big = '${(mins / 1440).ceil()}';
-        }
-      }
-    }
+    final statusColor = raceStatusColor(status);
+    final cd = raceCountdown(m.time);
+    final lotteryHint = status == '待抽签' ? raceLotteryHint(ex) : '';
 
     final locationParts = <String>[];
     if ((m.start ?? '').isNotEmpty) locationParts.add(m.start!);
     if ((m.finish ?? '').isNotEmpty) locationParts.add('→ ${m.finish}');
     final locationText = locationParts.join(' ');
-    final lotteryHint = _lotteryHint(ex);
 
     return GestureDetector(
-      onTap: () => _openEdit(m),
+      behavior: HitTestBehavior.opaque,
+      onTap: () => _openDetail(m),
       child: Container(
         margin: const EdgeInsets.fromLTRB(18, 8, 18, 0),
-        padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+        padding: const EdgeInsets.fromLTRB(14, 13, 10, 12),
         decoration: BoxDecoration(
           color: scheme.primary,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(16),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -347,96 +530,92 @@ class _RaceAssistantPageState extends State<RaceAssistantPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
+                  Text(
+                    m.name,
+                    style: TextStyle(
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w700,
+                      height: 1.25,
+                      color: raceInk(context),
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 7),
+                  Wrap(
+                    spacing: 5,
+                    runSpacing: 5,
                     children: [
-                      Flexible(
-                        child: Text(
-                          m.name,
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.bold,
-                            color: scheme.inversePrimary,
-                          ),
-                          overflow: TextOverflow.ellipsis,
+                      RacePill(text: status, color: statusColor),
+                      if (ex.events.isNotEmpty)
+                        RacePill(text: ex.events, color: kRaceAccent),
+                      if (lotteryHint.isNotEmpty)
+                        RacePill(
+                          text: lotteryHint,
+                          color: statusColor,
+                          icon: Icons.hourglass_top_rounded,
                         ),
-                      ),
-                      const SizedBox(width: 6),
-                      _badge(status),
                     ],
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    _fmtDateTime(m.time),
-                    style: TextStyle(fontSize: 12, color: scheme.tertiary),
+                  const SizedBox(height: 8),
+                  _infoLine(
+                    context,
+                    Icons.calendar_today_rounded,
+                    raceDateTimeText(m.time),
                   ),
-                  if (ex.events.isNotEmpty) ...[
-                    const SizedBox(height: 2),
-                    Text('类型：${ex.events}',
-                        style:
-                            TextStyle(fontSize: 11, color: scheme.tertiary)),
-                  ],
-                  if (locationText.isNotEmpty) ...[
-                    const SizedBox(height: 2),
-                    Text(locationText,
-                        style:
-                            TextStyle(fontSize: 11, color: scheme.tertiary)),
-                  ],
-                  if (lotteryHint.isNotEmpty) ...[
-                    const SizedBox(height: 3),
-                    Text(
-                      lotteryHint,
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        color: _statusColor(status),
-                      ),
-                    ),
-                  ],
+                  if (locationText.isNotEmpty)
+                    _infoLine(context, Icons.place_outlined, locationText),
                 ],
               ),
             ),
-            const SizedBox(width: 6),
-            Column(
-              children: [
-                if (top.isNotEmpty)
-                  Text(top,
-                      style: TextStyle(fontSize: 10, color: scheme.tertiary)),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                  textBaseline: TextBaseline.alphabetic,
-                  children: [
-                    Text(
-                      big,
-                      style: TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.bold,
-                        color: t != null && t.isBefore(now)
-                            ? scheme.tertiary
-                            : accent,
-                      ),
-                    ),
-                    const SizedBox(width: 2),
-                    Text(unit,
-                        style:
-                            TextStyle(fontSize: 10, color: scheme.tertiary)),
-                  ],
-                ),
-                InkWell(
-                  onTap: () => _confirmDelete(m),
-                  borderRadius: BorderRadius.circular(20),
-                  child: Padding(
-                    padding: const EdgeInsets.all(4),
-                    child: Icon(Icons.delete_outline,
-                        size: 18, color: scheme.tertiary),
+            const SizedBox(width: 8),
+            Padding(
+              padding: const EdgeInsets.only(top: 2, right: 2),
+              child: Column(
+                children: [
+                  _countdownBlock(context, cd, 26),
+                  const SizedBox(height: 6),
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    size: 18,
+                    color: raceSub(context).withOpacity(0.55),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ],
         ),
       ),
     );
   }
+
+  Widget _infoLine(BuildContext context, IconData icon, String text) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 1.5),
+            child: Icon(icon, size: 13, color: raceSub(context)),
+          ),
+          const SizedBox(width: 4),
+          Expanded(
+            child: Text(
+              text,
+              style: TextStyle(
+                fontSize: 11.5,
+                color: raceSub(context),
+                height: 1.35,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------- 日历视图
 
   Widget _buildCalendar(List<Marathon> all) {
     final now = DateTime.now();
@@ -488,8 +667,6 @@ class _RaceAssistantPageState extends State<RaceAssistantPage> {
   }
 
   Widget _calendarMonth(DateTime month, List<Marathon> all, {Key? key}) {
-    final scheme = Theme.of(context).colorScheme;
-    final accent = Theme.of(context).focusColor;
     final year = month.year;
     final mon = month.month;
     final daysInMonth = DateTime(year, mon + 1, 0).day;
@@ -521,42 +698,60 @@ class _RaceAssistantPageState extends State<RaceAssistantPage> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SizedBox(
-              width: 46,
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: isSunday
+                    ? raceTint(context, kRaceAccent)
+                    : raceSurface(context),
+                borderRadius: BorderRadius.circular(11),
+              ),
               child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text('$day',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.bold,
-                        color: isSunday ? accent : scheme.inversePrimary,
-                      )),
-                  Text(weekdayLabels[weekday - 1],
-                      style: TextStyle(fontSize: 9, color: scheme.tertiary)),
+                  Text(
+                    '$day',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                      height: 1.0,
+                      color: isSunday ? kRaceAccent : raceInk(context),
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    weekdayLabels[weekday - 1],
+                    style: TextStyle(
+                      fontSize: 9,
+                      height: 1.0,
+                      color: raceSub(context),
+                    ),
+                  ),
                 ],
               ),
             ),
-            const SizedBox(width: 6),
+            const SizedBox(width: 8),
             Expanded(
               child: dayRaces.isEmpty
                   ? GestureDetector(
+                      behavior: HitTestBehavior.opaque,
                       onTap: () => _openEdit(null, dateStr),
                       child: Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 9),
+                            horizontal: 10, vertical: 10),
                         decoration: BoxDecoration(
-                          color: scheme.surface,
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: scheme.outline),
+                          color: raceSurface(context),
+                          borderRadius: BorderRadius.circular(11),
                         ),
                         child: Row(
                           children: [
-                            Icon(Icons.add_circle_outline,
-                                size: 15, color: scheme.tertiary),
+                            Icon(Icons.add_circle_outline_rounded,
+                                size: 15, color: raceSub(context)),
                             const SizedBox(width: 5),
                             Text('无赛事，点击添加',
                                 style: TextStyle(
-                                    fontSize: 12, color: scheme.tertiary)),
+                                    fontSize: 12, color: raceSub(context))),
                           ],
                         ),
                       ),
@@ -565,14 +760,15 @@ class _RaceAssistantPageState extends State<RaceAssistantPage> {
                       children: dayRaces.map((m) {
                         final status = extraCtrl.statusOf(m);
                         return GestureDetector(
-                          onTap: () => _openEdit(m),
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => _openDetail(m),
                           child: Container(
-                            margin: const EdgeInsets.only(bottom: 4),
+                            margin: const EdgeInsets.only(bottom: 5),
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 10, vertical: 8),
                             decoration: BoxDecoration(
-                              color: scheme.primary,
-                              borderRadius: BorderRadius.circular(8),
+                              color: raceSurface(context),
+                              borderRadius: BorderRadius.circular(11),
                             ),
                             child: Row(
                               children: [
@@ -585,8 +781,8 @@ class _RaceAssistantPageState extends State<RaceAssistantPage> {
                                         m.name,
                                         style: TextStyle(
                                           fontSize: 13,
-                                          fontWeight: FontWeight.bold,
-                                          color: scheme.inversePrimary,
+                                          fontWeight: FontWeight.w600,
+                                          color: raceInk(context),
                                         ),
                                         overflow: TextOverflow.ellipsis,
                                       ),
@@ -595,12 +791,14 @@ class _RaceAssistantPageState extends State<RaceAssistantPage> {
                                           '${Tools.pad2(m.time!.hour)}:${Tools.pad2(m.time!.minute)}',
                                           style: TextStyle(
                                               fontSize: 10,
-                                              color: scheme.tertiary),
+                                              color: raceSub(context)),
                                         ),
                                     ],
                                   ),
                                 ),
-                                _badge(status),
+                                RacePill(
+                                    text: status,
+                                    color: raceStatusColor(status)),
                               ],
                             ),
                           ),
@@ -615,25 +813,38 @@ class _RaceAssistantPageState extends State<RaceAssistantPage> {
 
     final card = Container(
       margin: const EdgeInsets.fromLTRB(18, 10, 18, 0),
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
       decoration: BoxDecoration(
-        color: scheme.primary.withOpacity(0.55),
-        borderRadius: BorderRadius.circular(14),
+        color: Theme.of(context).colorScheme.primary,
+        borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Text('$year年$mon月',
-                  style: const TextStyle(
-                      fontSize: 15, fontWeight: FontWeight.bold)),
+              Container(
+                width: 4,
+                height: 15,
+                decoration: BoxDecoration(
+                  color: kRaceAccent,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                '$year年$mon月',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: raceInk(context),
+                ),
+              ),
               const Spacer(),
-              Text('共 $raceCount 场',
-                  style: TextStyle(fontSize: 11, color: scheme.tertiary)),
+              RacePill(text: '共 $raceCount 场', color: kRaceAccent),
             ],
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 8),
           ...rows,
         ],
       ),
