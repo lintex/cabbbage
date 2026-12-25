@@ -3,7 +3,7 @@ import 'package:cabbbage/tools/tools.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 
-/// 参赛清单状态管理：默认 6 分类种子，支持勾选、增删改、排序、恢复默认。
+/// 参赛清单状态管理：默认 6 分类种子，支持勾选、增删改、拖动排序（含跨分类）、恢复默认。
 class KitController extends GetxController {
   final GetStorage _box = GetStorage();
   static const String _key = 'kit_panels';
@@ -135,18 +135,56 @@ class KitController extends GetxController {
     _commit(next);
   }
 
-  /// delta = -1 上移，+1 下移。
-  void moveItem(int panelIndex, int itemIndex, int delta) {
-    if (panelIndex < 0 || panelIndex >= panels.length) return;
+  /// 展开 / 收起全部分类。
+  void setAllPanelsExpanded(bool expanded) {
+    var changed = false;
+    for (final p in panels) {
+      if (p.expanded != expanded) {
+        p.expanded = expanded;
+        changed = true;
+      }
+    }
+    if (!changed) return;
+    _commit(panels.toList());
+  }
+
+  /// 拖动分类排序：[insertSlot] 是移动前目标位置的插入槽位（0..panels.length）。
+  /// 返回是否真的发生了顺序变化。
+  bool movePanel(int fromIndex, int insertSlot) {
+    if (fromIndex < 0 || fromIndex >= panels.length) return false;
+    var slot = insertSlot.clamp(0, panels.length);
+    if (slot == fromIndex || slot == fromIndex + 1) return false;
     final next = panels.toList();
-    final items = next[panelIndex].items;
-    final target = itemIndex + delta;
-    if (itemIndex < 0 || itemIndex >= items.length) return;
-    if (target < 0 || target >= items.length) return;
-    final tmp = items[itemIndex];
-    items[itemIndex] = items[target];
-    items[target] = tmp;
+    final moved = next.removeAt(fromIndex);
+    if (slot > fromIndex) slot -= 1;
+    slot = slot.clamp(0, next.length);
+    next.insert(slot, moved);
     _commit(next);
+    return true;
+  }
+
+  /// 拖动物品排序 / 跨分类移动。
+  /// [insertSlot] 是移动前目标分类中的插入槽位（0..目标分类物品数）；
+  /// 同分类内会先移除再对槽位做偏移修正。移动成功后目标分类自动展开。
+  /// 返回是否真的发生了位置或所属分类变化。
+  bool moveItemTo(int fromPanel, int fromItem, int toPanel, int insertSlot) {
+    if (fromPanel < 0 || fromPanel >= panels.length) return false;
+    if (toPanel < 0 || toPanel >= panels.length) return false;
+    final next = panels.toList();
+    final source = next[fromPanel];
+    final target = next[toPanel];
+    if (fromItem < 0 || fromItem >= source.items.length) return false;
+    var slot = insertSlot.clamp(0, target.items.length);
+    if (fromPanel == toPanel && (slot == fromItem || slot == fromItem + 1)) {
+      return false;
+    }
+    final item = source.items.removeAt(fromItem);
+    if (fromPanel == toPanel && slot > fromItem) slot -= 1;
+    slot = slot.clamp(0, target.items.length);
+    target.items.insert(slot, item);
+    target.expanded = true;
+    _commit(next);
+    return true;
   }
 
   void clearAllChecked() {

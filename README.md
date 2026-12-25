@@ -59,7 +59,7 @@
 | 赛事详情 | `/raceDetail` | 点击赛事卡片进入：顶部渐变总览卡（状态/类型胶囊、赛事名、比赛时间、大号倒计时，有待抽签信息时并列显示抽签时间与倒计时）；分卡展示**赛事信息**（比赛时间/类型/状态/抽签时间）、**起终点**（起点/终点）、**参赛安排**（酒店/领物点/参赛号）；底部提供**编辑赛事**主按钮与**删除**描边按钮（二次确认后删除并返回列表）；赛事不存在时给出容错提示 |
 | 配速工具 | `/pace` | 两个 Tab：**配速计算**（全马/半马/10公里/5公里/自定义距离；完赛时间 ↔ 配速 ↔ 时速三向联动；4:00/3:30/3:00/2:30 快捷目标）；**配速员分段**（全马/半马、完赛时间、起跑时间 → 平均配速 + 每公里累计用时 + 预计到达时刻，5km 加粗、终点行高亮） |
 | 田协等级 | `/rank` | 内置中国田协大众选手等级标准（马拉松/半程马拉松/10公里/5公里 × 男/女 × 8 个年龄组）；输入年龄与完赛时间给出 精英级 / 一级 / 二级 / 未达标 及三档标准线 |
-| 参赛清单 | `/checklist` | 默认 6 大分类 65 项参赛物品；勾选已准备、统计 `已准备/总数`、新增/编辑/删除、上移下移、全部取消勾选、恢复默认；编辑模式开关 |
+| 参赛清单 | `/checklist` | 重新设计：顶部**渐变进度概览卡**（进度环 + 已准备/总数 + 待准备提示 + 全部取消/恢复默认）；分类清单工具条支持 **全部展开 / 全部收起**；**拖动排序**取代上下箭头——长按分类标题或物品即可拖动（分类左侧常驻拖动手柄，编辑模式物品右侧也显示拖动手柄），支持分类排序、分类内物品排序、**跨分类拖动物品**（可插入任意位置、拖到分类标题放到最前、悬停 0.5 秒自动展开收起的目标分类、拖到上下边缘自动滚动），绿色插入指示线 + 实时落点高亮 + 跟手浮层卡片，松手后自动展开目标分类并高亮新位置；勾选已准备、新增/编辑/删除（删除二次确认）、全部取消勾选、恢复默认；编辑模式开关（显示修改/删除/拖动手柄，不再有上下箭头）；底部保留随机语录 |
 | 课程表 | `/timeTable` | **可编辑**周课表：周一~周五（5 列）× 默认 8 节；点击左侧节次修改上课时间，点击格子编辑班级/老师/地点（可清空）；当前正在上课的节次自动淡红高亮；数据自动持久化 |
 | 尺子 | `/ruler` | 按屏幕**真实物理 DPI** 换算的 `cm` / `inch` 双刻度尺（`CustomPainter` 绘制）；右下角校准按钮可对照真实尺子微调（倍率存 `rulerScaleFactor`） |
 | 设置 | `/settings` | 昵称修改、UUID 复制、**云端同步入口**、**自动切换黑夜模式（真正跟随系统）**、手动黑夜模式、**字体三档（小 0.88× / 中 1.00× / 大 1.16×，全局生效）**、**桌面小组件（添加说明 / 立即刷新）**、**导出全部数据为 Markdown（可选保存文件夹，各分类一个 .md）**、系统管理、关于 |
@@ -136,7 +136,8 @@ cabbbage/
 │   │   ├── raceEditPage/race_edit_page.dart # 赛事新建/编辑表单
 │   │   ├── pace_calculate_page.dart # 配速工具（计算器 + 配速员分段）
 │   │   ├── rank_page.dart           # 田协大众等级标准
-│   │   ├── checklist_page.dart      # 参赛清单
+│   │   ├── checklist_page.dart      # 参赛清单（拖动排序 / 跨分类移动 / 进度概览）
+│   │   ├── checklistPage/           # checklist_style（共享配色、进度胶囊、拖动浮层卡片）
 │   │   ├── timetable_page.dart      # 可编辑课程表
 │   │   ├── ruler_page.dart          # 尺子
 │   │   ├── rulerPage/               # display_metrics.dart（读取真实 DPI）
@@ -407,7 +408,7 @@ flutter pub cache clean  # 清 Flutter 包缓存（谨慎，会影响其他项�
 | 赛事新增/编辑表单 | `lib/pages/raceEditPage/race_edit_page.dart` |
 | 配速算法 / 分段表 | `lib/tools/pace_math.dart`、`lib/pages/pace_calculate_page.dart` |
 | 田协标准数据 | `lib/models/rank_standard.dart`、`lib/pages/rank_page.dart` |
-| 参赛清单默认物品 / 状态 | `lib/models/kit_data.dart`、`lib/controllers/kit_controller.dart`、`lib/pages/checklist_page.dart` |
+| 参赛清单默认物品 / 状态 / 拖动排序 | `lib/models/kit_data.dart`、`lib/controllers/kit_controller.dart`（`movePanel` / `moveItemTo` / `setAllPanelsExpanded`）、`lib/pages/checklist_page.dart`、`lib/pages/checklistPage/checklist_style.dart` |
 | 课程表默认时间 / 单元格 / 高亮 | `lib/controllers/timetable_controller.dart`、`lib/pages/timetable_page.dart` |
 | 尺子刻度绘制 | `lib/pages/ruler_page.dart` |
 | 设置页 / 字体档位 / 主题切换 | `lib/pages/settings_page.dart`、`lib/controllers/font_scale_controller.dart` |
