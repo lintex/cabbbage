@@ -392,8 +392,8 @@ class MarkdownExporter {
 
     b.writeln('## 课程安排');
     b.writeln();
-    for (var d = 0; d < tt.days.length; d++) {
-      b.writeln('### ${tt.days[d]}');
+    for (final d in tt.visibleDays) {
+      b.writeln('### ${tt.dayName(d)}');
       b.writeln();
       final rows = <List<String>>[];
       for (var p = 0; p < tt.periods.length; p++) {
