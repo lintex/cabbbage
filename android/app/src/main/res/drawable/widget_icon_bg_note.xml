@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 标题前置图标底：10dp 圆角方形，配色同 App 内标题图标 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/widget_icon_bg_note" />
+    <corners android:radius="10dp" />
+</shape>

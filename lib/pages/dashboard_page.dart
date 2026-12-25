@@ -1,5 +1,4 @@
 import 'package:cabbbage/components/my_card_content.dart';
-import 'package:cabbbage/components/my_circle_tool_button.dart';
 import 'package:cabbbage/components/my_dashboard_tile.dart';
 import 'package:cabbbage/components/my_drawer.dart';
 import 'package:cabbbage/components/my_input_field.dart';
@@ -15,6 +14,13 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
+
+// 仪表盘四个模块的主题色（与桌面小组件的强调色保持一致）
+const Color _accentRace = Color(0xFFE07A3F); // 马拉松：暖橙
+const Color _accentHealth = Color(0xFF3CB371); // 健康：绿
+const Color _accentTodo = Color(0xFF4A90E2); // 待办：蓝
+const Color _accentNote = Color(0xFF8E7CF0); // 笔记：紫
+const Color _accentQuick = Color(0xFFF0A93B); // 快捷记录：琥珀
 
 class DashboardPage extends StatefulWidget {
   const DashboardPage({super.key});
@@ -119,26 +125,89 @@ class _DashboardPageState extends State<DashboardPage> {
     return parts.isEmpty ? '已记录' : parts.join(' ');
   }
 
-  Widget _metric(String label, String value, String sub) {
-    final scheme = Theme.of(context).colorScheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+  bool get _isDark => Theme.of(context).brightness == Brightness.dark;
+
+  Color get _ink => Theme.of(context).colorScheme.inversePrimary;
+
+  // ---------------------------------------------------------------- 通用小件
+
+  /// 卡片标题行：圆角图标 + 标题 + 右侧动作
+  Widget _tileHeader({
+    required String title,
+    required IconData icon,
+    required Color accent,
+    String? action,
+    Widget? trailing,
+  }) {
+    return Row(
       children: [
-        Text(label, style: TextStyle(fontSize: 11, color: scheme.tertiary)),
-        const SizedBox(height: 2),
+        Container(
+          width: 30,
+          height: 30,
+          decoration: BoxDecoration(
+            color: accent.withOpacity(_isDark ? 0.20 : 0.12),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Icon(icon, size: 17, color: accent),
+        ),
+        const SizedBox(width: 9),
         Text(
-          value,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
+          title,
           style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.bold,
-            color: scheme.inversePrimary,
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.2,
+            color: _ink,
           ),
         ),
-        if (sub.isNotEmpty)
-          Text(sub, style: TextStyle(fontSize: 10, color: scheme.tertiary)),
+        const Spacer(),
+        if (trailing != null)
+          trailing
+        else if (action != null)
+          Text(action,
+              style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.tertiary)),
       ],
+    );
+  }
+
+  /// 圆形小图标按钮（新增待办等）
+  Widget _roundIconButton({
+    required IconData icon,
+    required Color accent,
+    required VoidCallback onTap,
+    double size = 30,
+  }) {
+    return Material(
+      color: accent.withOpacity(_isDark ? 0.22 : 0.13),
+      shape: const CircleBorder(),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: SizedBox(
+          width: size,
+          height: size,
+          child: Icon(icon, size: size * 0.55, color: accent),
+        ),
+      ),
+    );
+  }
+
+  Widget _emptyHint(String text, IconData icon) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 14, bottom: 4),
+      child: Row(
+        children: [
+          Icon(icon, size: 15, color: Theme.of(context).colorScheme.tertiary),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              text,
+              style: TextStyle(
+                  fontSize: 12.5, color: Theme.of(context).colorScheme.tertiary),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -165,7 +234,9 @@ class _DashboardPageState extends State<DashboardPage> {
       body: SingleChildScrollView(
         child: Column(
           children: [
-            // 赛事倒计时
+            const SizedBox(height: 4),
+
+            // ① 赛事倒计时
             Obx(() {
               final list = db.stillMarathons;
               return GestureDetector(
@@ -174,70 +245,166 @@ class _DashboardPageState extends State<DashboardPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        children: [
-                          Text('马拉松比赛助手',
-                              style: TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.bold,
-                                  color: scheme.inversePrimary)),
-                          const Spacer(),
-                          Text('查看全部 ›',
-                              style: TextStyle(
-                                  fontSize: 12, color: scheme.tertiary)),
-                        ],
+                      _tileHeader(
+                        title: '马拉松比赛助手',
+                        icon: Icons.emoji_events_outlined,
+                        accent: _accentRace,
+                        action: '全部 ›',
                       ),
-                      const SizedBox(height: 8),
                       if (list.isEmpty)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 6),
-                          child: Text(
-                            '暂无即将开始的赛事，点这里添加 →',
-                            style:
-                                TextStyle(fontSize: 12, color: scheme.tertiary),
-                          ),
-                        )
+                        _emptyHint('暂无即将开始的赛事，点这里添加 →',
+                            Icons.event_available_outlined)
                       else
-                        ...list.take(3).map((m) => Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 5),
+                        ...List.generate(list.length, (i) {
+                          final m = list[i];
+                          final days =
+                              m.time == null ? '' : Tools.diffDays(m.time!);
+                          // 最近一场：高亮卡片
+                          if (i == 0) {
+                            return Container(
+                              margin: const EdgeInsets.only(top: 12),
+                              padding: const EdgeInsets.fromLTRB(13, 11, 13, 12),
+                              decoration: BoxDecoration(
+                                color: _accentRace.withOpacity(
+                                    _isDark ? 0.18 : 0.10),
+                                borderRadius: BorderRadius.circular(14),
+                              ),
                               child: Row(
                                 children: [
                                   Expanded(
-                                    child: Text(
-                                      m.name,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        fontSize: 15,
-                                      ),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        const Text(
+                                          '最近一场',
+                                          style: TextStyle(
+                                            fontSize: 10,
+                                            height: 1.2,
+                                            fontWeight: FontWeight.w600,
+                                            letterSpacing: 0.6,
+                                            color: _accentRace,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          m.name,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 15,
+                                            fontWeight: FontWeight.w600,
+                                            height: 1.2,
+                                            color: _ink,
+                                          ),
+                                        ),
+                                        if (m.time != null) ...[
+                                          const SizedBox(height: 3),
+                                          Text(
+                                            '${m.time!.year}.${Tools.pad2(m.time!.month)}.${Tools.pad2(m.time!.day)}',
+                                            style: TextStyle(
+                                              fontSize: 11,
+                                              color: scheme.tertiary,
+                                            ),
+                                          ),
+                                        ],
+                                      ],
                                     ),
                                   ),
-                                  const SizedBox(width: 8),
-                                  if (m.time != null) ...[
-                                    Text(
-                                      Tools.diffDays(m.time!),
-                                      style: TextStyle(
-                                        fontSize: 20,
-                                        fontWeight: FontWeight.bold,
-                                        color: scheme.inversePrimary,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 2),
-                                    Text('天',
-                                        style: TextStyle(
+                                  const SizedBox(width: 10),
+                                  if (m.time != null)
+                                    Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.baseline,
+                                      textBaseline: TextBaseline.alphabetic,
+                                      children: [
+                                        Text(
+                                          days,
+                                          style: const TextStyle(
+                                            fontSize: 30,
+                                            height: 1.0,
+                                            fontWeight: FontWeight.w800,
+                                            color: _accentRace,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 2),
+                                        const Text(
+                                          '天',
+                                          style: TextStyle(
                                             fontSize: 11,
-                                            color: scheme.tertiary)),
-                                  ],
+                                            height: 1.4,
+                                            color: _accentRace,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                 ],
                               ),
-                            )),
+                            );
+                          }
+                          // 后续赛事：紧凑行
+                          return Column(
+                            children: [
+                              const SizedBox(height: 2),
+                              Divider(
+                                height: 1,
+                                thickness: 0.6,
+                                color: _isDark
+                                    ? Colors.white.withOpacity(0.07)
+                                    : const Color(0xFFF0F1F3),
+                              ),
+                              Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 8),
+                                child: Row(
+                                  children: [
+                                    Container(
+                                      width: 6,
+                                      height: 6,
+                                      decoration: BoxDecoration(
+                                        color: _accentRace.withOpacity(0.55),
+                                        shape: BoxShape.circle,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        m.name,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                            fontSize: 14, color: _ink),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    if (m.time != null) ...[
+                                      Text(
+                                        days,
+                                        style: TextStyle(
+                                          fontSize: 17,
+                                          fontWeight: FontWeight.w700,
+                                          color: _ink,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 2),
+                                      Text('天',
+                                          style: TextStyle(
+                                              fontSize: 11,
+                                              color: scheme.tertiary)),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                            ],
+                          );
+                        }),
                     ],
                   ),
                 ),
               );
             }),
 
-            // 健康记录概览
+            // ② 健康记录概览
             Obx(() {
               final latestWeight = health.latestWeight;
               final today = Tools.dateStr(0);
@@ -258,33 +425,45 @@ class _DashboardPageState extends State<DashboardPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        children: [
-                          Text('健康记录',
-                              style: TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.bold,
-                                  color: scheme.inversePrimary)),
-                          const Spacer(),
-                          Text('体重 · 锻炼 · 饮食 ›',
-                              style: TextStyle(
-                                  fontSize: 12, color: scheme.tertiary)),
-                        ],
+                      _tileHeader(
+                        title: '健康记录',
+                        icon: Icons.favorite_border,
+                        accent: _accentHealth,
+                        action: '体重 · 锻炼 · 饮食 ›',
                       ),
-                      const SizedBox(height: 10),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _metric('最新体重', weightText, weightSub),
-                          ),
-                          Expanded(
-                            child: _metric('今日锻炼',
-                                _exerciseSummary(todayExercise), ''),
-                          ),
-                          Expanded(
-                            child: _metric('今日饮食', dietText, ''),
-                          ),
-                        ],
+                      const SizedBox(height: 12),
+                      IntrinsicHeight(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Expanded(
+                              child: _statBlock(
+                                label: '最新体重',
+                                value: weightText,
+                                sub: weightSub,
+                                accent: _accentHealth,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: _statBlock(
+                                label: '今日锻炼',
+                                value: _exerciseSummary(todayExercise),
+                                sub: '',
+                                accent: _accentTodo,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: _statBlock(
+                                label: '今日饮食',
+                                value: dietText,
+                                sub: '',
+                                accent: _accentRace,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   ),
@@ -292,84 +471,96 @@ class _DashboardPageState extends State<DashboardPage> {
               );
             }),
 
-            // 快捷输入（放在待办事项上方）
+            // ③ 快捷记录
             MyDashboardTile(
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: Center(
-                      child: MyCircleToolButton(
+                  _tileHeader(
+                    title: '快捷记录',
+                    icon: Icons.bolt_outlined,
+                    accent: _accentQuick,
+                    action: '一步落笔 ›',
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      _quickAction(
                         icon: Icons.image_outlined,
-                        onPressed: _pickImage,
+                        label: '存图片',
+                        accent: const Color(0xFFE86A8A),
+                        onTap: _pickImage,
                       ),
-                    ),
-                  ),
-                  Expanded(
-                    child: Center(
-                      child: MyCircleToolButton(
+                      _quickAction(
                         icon: Icons.check_box_outlined,
-                        onPressed: _showAddTodoDialog,
+                        label: '加待办',
+                        accent: _accentTodo,
+                        onTap: _showAddTodoDialog,
                       ),
-                    ),
-                  ),
-                  Expanded(
-                    child: Center(
-                      child: MyCircleToolButton(
+                      _quickAction(
                         icon: Icons.paste_rounded,
-                        onPressed: _pasteQuickNote,
+                        label: '粘贴',
+                        accent: _accentNote,
+                        onTap: _pasteQuickNote,
                       ),
-                    ),
-                  ),
-                  Expanded(
-                    child: Center(
-                      child: MyCircleToolButton(
+                      _quickAction(
                         icon: CupertinoIcons.add,
-                        onPressed: () => Get.toNamed('/newNote'),
+                        label: '新建',
+                        accent: _accentHealth,
+                        onTap: () => Get.toNamed('/newNote'),
                       ),
-                    ),
+                    ],
                   ),
                 ],
               ),
             ),
 
-            // 待办事项（最近 3 条）
+            // ④ 待办事项（最近 3 条）
             Obx(() {
               final todos = db.lastTodos;
               return MyDashboardTile(
-                child: Stack(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (todos.isEmpty)
-                      const SizedBox(
-                        height: 50,
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: Text("没有需要完成的待办事项！"),
-                        ),
-                      )
-                    else
-                      GestureDetector(
-                        onTap: () => Get.toNamed('/todo'),
-                        child: Column(
-                          children: todos
-                              .map((todo) => MyCardContent(note: todo))
-                              .toList(),
-                        ),
-                      ),
-                    Align(
-                      alignment: Alignment.topRight,
-                      child: MyCircleToolButton(
-                        icon: CupertinoIcons.plus_app,
-                        onPressed: _showAddTodoDialog,
+                    _tileHeader(
+                      title: '待办事项',
+                      icon: Icons.checklist_rounded,
+                      accent: _accentTodo,
+                      trailing: Row(
+                        children: [
+                          if (todos.isNotEmpty) ...[
+                            Text(
+                              '${todos.length}',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: _accentTodo,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                          ],
+                          _roundIconButton(
+                            icon: CupertinoIcons.plus_app,
+                            accent: _accentTodo,
+                            onTap: _showAddTodoDialog,
+                          ),
+                        ],
                       ),
                     ),
-                    if (todos.length > 1)
-                      const Positioned(
-                        right: 10,
-                        bottom: 0,
-                        child: Text(
-                          "待办事项",
-                          style: TextStyle(),
+                    if (todos.isEmpty)
+                      _emptyHint('没有需要完成的待办事项！',
+                          Icons.task_alt_rounded)
+                    else
+                      GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => Get.toNamed('/todo'),
+                        child: Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Column(
+                            children: todos
+                                .map((todo) => MyCardContent(note: todo))
+                                .toList(),
+                          ),
                         ),
                       ),
                   ],
@@ -377,7 +568,7 @@ class _DashboardPageState extends State<DashboardPage> {
               );
             }),
 
-            // 随机笔记：单个方块、不滚动，随机展示 3 条，点击进入笔记页
+            // ⑤ 随机笔记：单个方块、不滚动，随机展示 3 条，点击进入笔记页
             Obx(() {
               final notes = db.randomNotes;
               return GestureDetector(
@@ -388,75 +579,166 @@ class _DashboardPageState extends State<DashboardPage> {
                   db.fetchRandomNotes();
                 },
                 child: MyDashboardTile(
-                  child: notes.isEmpty
-                      ? Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 8),
-                          child: Text(
-                            '还没有笔记，点击记一条 ›',
-                            style: TextStyle(
-                                fontSize: 12, color: scheme.tertiary),
-                          ),
-                        )
-                      : Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _tileHeader(
+                        title: '随机笔记',
+                        icon: Icons.auto_stories_outlined,
+                        accent: _accentNote,
+                        action: '全部 ›',
+                      ),
+                      if (notes.isEmpty)
+                        _emptyHint('还没有笔记，点击记一条 ›',
+                            Icons.edit_note_outlined)
+                      else
+                        ...List.generate(notes.length, (i) {
+                          final text = notes[i]
+                              .text
+                              .replaceAll(RegExp(r'\s+'), ' ')
+                              .trim();
+                          return Container(
+                            margin: const EdgeInsets.only(top: 9),
+                            padding:
+                                const EdgeInsets.fromLTRB(10, 9, 10, 9),
+                            decoration: BoxDecoration(
+                              color: _isDark
+                                  ? Colors.white.withOpacity(0.05)
+                                  : const Color(0xFFF7F8FA),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text('随机笔记',
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 6),
+                                  child: Container(
+                                    width: 6,
+                                    height: 6,
+                                    decoration: BoxDecoration(
+                                      color: _accentNote.withOpacity(0.7),
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    text,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.bold,
-                                        color: scheme.inversePrimary)),
-                                const Spacer(),
-                                Text('查看全部 ›',
-                                    style: TextStyle(
-                                        fontSize: 12, color: scheme.tertiary)),
+                                      fontSize: 14,
+                                      height: 1.45,
+                                      color: _ink,
+                                    ),
+                                  ),
+                                ),
                               ],
                             ),
-                            const SizedBox(height: 10),
-                            for (int i = 0; i < notes.length; i++) ...[
-                              if (i > 0) const SizedBox(height: 10),
-                              Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Padding(
-                                    padding: const EdgeInsets.only(
-                                        top: 7, right: 8),
-                                    child: Container(
-                                      width: 6,
-                                      height: 6,
-                                      decoration: BoxDecoration(
-                                        color: Colors.lightGreen.shade400,
-                                        shape: BoxShape.circle,
-                                      ),
-                                    ),
-                                  ),
-                                  Expanded(
-                                    child: Text(
-                                      notes[i]
-                                          .text
-                                          .replaceAll(RegExp(r'\s+'), ' ')
-                                          .trim(),
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        fontSize: 15,
-                                        height: 1.35,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ],
-                        ),
+                          );
+                        }),
+                    ],
+                  ),
                 ),
               );
             }),
 
+            const SizedBox(height: 12),
+
             // 随机语录：作为滚动内容的最后一项，随页面一起滚走
             const MyQuoteFooter(),
+
+            const SizedBox(height: 20),
           ],
+        ),
+      ),
+    );
+  }
+
+  /// 健康记录里的数据块
+  Widget _statBlock({
+    required String label,
+    required String value,
+    required String sub,
+    required Color accent,
+  }) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(10, 9, 10, 10),
+      decoration: BoxDecoration(
+        color: accent.withOpacity(_isDark ? 0.16 : 0.07),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 10.5,
+              height: 1.2,
+              color: Theme.of(context).colorScheme.tertiary,
+            ),
+          ),
+          const SizedBox(height: 5),
+          Text(
+            value,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 13.5,
+              height: 1.3,
+              fontWeight: FontWeight.w700,
+              color: _ink,
+            ),
+          ),
+          if (sub.isNotEmpty)
+            Text(
+              sub,
+              style: TextStyle(
+                fontSize: 10,
+                color: Theme.of(context).colorScheme.tertiary,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// 快捷记录按钮
+  Widget _quickAction({
+    required IconData icon,
+    required String label,
+    required Color accent,
+    required VoidCallback onTap,
+  }) {
+    return Expanded(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Column(
+            children: [
+              Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(
+                  color: accent.withOpacity(_isDark ? 0.20 : 0.12),
+                  borderRadius: BorderRadius.circular(15),
+                ),
+                child: Icon(icon, size: 22, color: accent),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 11,
+                  color: Theme.of(context).colorScheme.tertiary,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

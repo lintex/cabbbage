@@ -1,23 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 桌面小组件：待办事项（对应仪表盘待办方块 + 右上角新增按钮） -->
+<!-- 桌面小组件：待办事项（对应仪表盘待办卡片 + 右上角新增按钮） -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_todo_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/widget_card_bg"
     android:orientation="vertical"
-    android:padding="15dp">
+    android:padding="16dp">
 
-    <!-- 标题行：待办事项 ｜ ＋ -->
+    <!-- 标题行：图标 + 待办事项 ｜ ＋ -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
+        <ImageView
+            android:layout_width="30dp"
+            android:layout_height="30dp"
+            android:background="@drawable/widget_icon_bg_todo"
+            android:contentDescription="@null"
+            android:padding="7dp"
+            android:src="@drawable/ic_widget_todo" />
+
         <TextView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginStart="9dp"
             android:layout_weight="1"
             android:includeFontPadding="false"
             android:text="@string/widget_todo_label"
@@ -29,36 +38,36 @@
             android:id="@+id/widget_todo_add"
             android:layout_width="30dp"
             android:layout_height="30dp"
+            android:background="@drawable/widget_icon_bg_todo"
             android:contentDescription="@string/widget_todo_add_desc"
-            android:padding="3dp"
-            android:scaleType="fitCenter"
-            android:src="@drawable/ic_widget_add" />
+            android:padding="7dp"
+            android:src="@drawable/ic_widget_add_todo" />
     </LinearLayout>
 
     <TextView
         android:id="@+id/widget_todo_empty"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
+        android:layout_marginTop="14dp"
         android:includeFontPadding="false"
         android:text="@string/widget_waiting_sync"
-        android:textColor="@color/widget_text"
-        android:textSize="14sp" />
+        android:textColor="@color/widget_secondary"
+        android:textSize="12sp" />
 
     <!-- 待办 1 -->
     <LinearLayout
         android:id="@+id/widget_todo_row_1"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
+        android:layout_marginTop="8dp"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:visibility="gone">
 
         <ImageView
             android:id="@+id/widget_todo_check_1"
-            android:layout_width="22dp"
-            android:layout_height="22dp"
+            android:layout_width="20dp"
+            android:layout_height="20dp"
             android:contentDescription="@null"
             android:src="@drawable/ic_widget_checkbox_off" />
 
@@ -66,7 +75,7 @@
             android:id="@+id/widget_todo_text_1"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="2dp"
+            android:layout_marginStart="4dp"
             android:layout_weight="1"
             android:ellipsize="end"
             android:includeFontPadding="false"
@@ -87,8 +96,8 @@
 
         <ImageView
             android:id="@+id/widget_todo_check_2"
-            android:layout_width="22dp"
-            android:layout_height="22dp"
+            android:layout_width="20dp"
+            android:layout_height="20dp"
             android:contentDescription="@null"
             android:src="@drawable/ic_widget_checkbox_off" />
 
@@ -96,7 +105,7 @@
             android:id="@+id/widget_todo_text_2"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="2dp"
+            android:layout_marginStart="4dp"
             android:layout_weight="1"
             android:ellipsize="end"
             android:includeFontPadding="false"
@@ -117,8 +126,8 @@
 
         <ImageView
             android:id="@+id/widget_todo_check_3"
-            android:layout_width="22dp"
-            android:layout_height="22dp"
+            android:layout_width="20dp"
+            android:layout_height="20dp"
             android:contentDescription="@null"
             android:src="@drawable/ic_widget_checkbox_off" />
 
@@ -126,7 +135,7 @@
             android:id="@+id/widget_todo_text_3"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="2dp"
+            android:layout_marginStart="4dp"
             android:layout_weight="1"
             android:ellipsize="end"
             android:includeFontPadding="false"

@@ -14,6 +14,9 @@ import android.widget.RemoteViews
 import androidx.core.content.ContextCompat
 import com.ixxj.cabbbage.MainActivity
 import com.ixxj.cabbbage.R
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 /**
@@ -113,6 +116,7 @@ object WidgetRenderer {
         )
 
         val now = System.currentTimeMillis()
+        val dateFormat = SimpleDateFormat("yyyy.MM.dd", Locale.getDefault())
         // 与仪表盘一致：取最近 3 场未开始的赛事；比赛过期后在下次刷新时自动剔除
         val list = payload?.marathons.orEmpty().filter { it.time > now }.take(3)
 
@@ -122,6 +126,13 @@ object WidgetRenderer {
                 views.setViewVisibility(MARATHON_ROWS[i], View.VISIBLE)
                 views.setTextViewText(MARATHON_NAMES[i], m.name)
                 views.setTextViewText(MARATHON_DAYS[i], diffDays(m.time, now))
+                // 首场为「最近一场」高亮块，附带比赛日期
+                if (i == 0) {
+                    views.setTextViewText(
+                        R.id.widget_marathon_date_1,
+                        dateFormat.format(Date(m.time))
+                    )
+                }
             } else {
                 views.setViewVisibility(MARATHON_ROWS[i], View.GONE)
             }

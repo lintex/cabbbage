@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 最近一场赛事的高亮块：14dp 圆角、8% 暖橙底 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/widget_highlight_race" />
+    <corners android:radius="14dp" />
+</shape>

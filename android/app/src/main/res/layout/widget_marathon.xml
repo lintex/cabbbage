@@ -1,23 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 桌面小组件：马拉松比赛助手（对应仪表盘第一张卡片 MyDashboardTile） -->
+<!-- 桌面小组件：马拉松比赛助手（对应仪表盘第 1 张卡片 MyDashboardTile） -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_marathon_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/widget_card_bg"
     android:orientation="vertical"
-    android:padding="15dp">
+    android:padding="16dp">
 
-    <!-- 标题行：马拉松比赛助手 ｜ 查看全部 › -->
+    <!-- 标题行：图标 + 马拉松比赛助手 ｜ 查看全部 › -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
+        <ImageView
+            android:layout_width="30dp"
+            android:layout_height="30dp"
+            android:background="@drawable/widget_icon_bg_race"
+            android:contentDescription="@null"
+            android:padding="7dp"
+            android:src="@drawable/ic_widget_race" />
+
         <TextView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginStart="9dp"
             android:layout_weight="1"
             android:includeFontPadding="false"
             android:text="@string/widget_marathon_label"
@@ -38,51 +47,87 @@
         android:id="@+id/widget_marathon_empty"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
+        android:layout_marginTop="14dp"
         android:includeFontPadding="false"
         android:text="@string/widget_waiting_sync"
         android:textColor="@color/widget_secondary"
         android:textSize="12sp" />
 
-    <!-- 第 1 场 -->
+    <!-- 最近一场：高亮块 -->
     <LinearLayout
         android:id="@+id/widget_marathon_row_1"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="12dp"
+        android:background="@drawable/widget_highlight_race"
         android:gravity="center_vertical"
         android:orientation="horizontal"
+        android:padding="12dp"
         android:visibility="gone">
 
-        <TextView
-            android:id="@+id/widget_marathon_name_1"
+        <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:ellipsize="end"
-            android:includeFontPadding="false"
-            android:maxLines="1"
-            android:textColor="@color/widget_text"
-            android:textSize="15sp" />
+            android:orientation="vertical">
 
-        <TextView
-            android:id="@+id/widget_marathon_days_1"
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:includeFontPadding="false"
+                android:letterSpacing="0.06"
+                android:text="@string/widget_next_race"
+                android:textColor="@color/widget_accent_race"
+                android:textSize="10sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/widget_marathon_name_1"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:textColor="@color/widget_title"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/widget_marathon_date_1"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:includeFontPadding="false"
+                android:textColor="@color/widget_secondary"
+                android:textSize="11sp" />
+        </LinearLayout>
+
+        <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:includeFontPadding="false"
-            android:textColor="@color/widget_title"
-            android:textSize="20sp"
-            android:textStyle="bold" />
+            android:layout_marginStart="10dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="2dp"
-            android:includeFontPadding="false"
-            android:text="@string/widget_day_unit"
-            android:textColor="@color/widget_secondary"
-            android:textSize="11sp" />
+            <TextView
+                android:id="@+id/widget_marathon_days_1"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:includeFontPadding="false"
+                android:textColor="@color/widget_accent_race"
+                android:textSize="28sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="2dp"
+                android:includeFontPadding="false"
+                android:text="@string/widget_day_unit"
+                android:textColor="@color/widget_accent_race"
+                android:textSize="11sp" />
+        </LinearLayout>
     </LinearLayout>
 
     <!-- 第 2 场 -->
@@ -90,10 +135,19 @@
         android:id="@+id/widget_marathon_row_2"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="6dp"
         android:gravity="center_vertical"
         android:orientation="horizontal"
+        android:paddingTop="8dp"
+        android:paddingBottom="8dp"
         android:visibility="gone">
+
+        <ImageView
+            android:layout_width="6dp"
+            android:layout_height="6dp"
+            android:layout_marginEnd="8dp"
+            android:contentDescription="@null"
+            android:src="@drawable/widget_dot_race" />
 
         <TextView
             android:id="@+id/widget_marathon_name_2"
@@ -104,7 +158,7 @@
             android:includeFontPadding="false"
             android:maxLines="1"
             android:textColor="@color/widget_text"
-            android:textSize="15sp" />
+            android:textSize="14sp" />
 
         <TextView
             android:id="@+id/widget_marathon_days_2"
@@ -113,7 +167,7 @@
             android:layout_marginStart="8dp"
             android:includeFontPadding="false"
             android:textColor="@color/widget_title"
-            android:textSize="20sp"
+            android:textSize="17sp"
             android:textStyle="bold" />
 
         <TextView
@@ -131,10 +185,19 @@
         android:id="@+id/widget_marathon_row_3"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="6dp"
         android:gravity="center_vertical"
         android:orientation="horizontal"
+        android:paddingTop="8dp"
+        android:paddingBottom="8dp"
         android:visibility="gone">
+
+        <ImageView
+            android:layout_width="6dp"
+            android:layout_height="6dp"
+            android:layout_marginEnd="8dp"
+            android:contentDescription="@null"
+            android:src="@drawable/widget_dot_race" />
 
         <TextView
             android:id="@+id/widget_marathon_name_3"
@@ -145,7 +208,7 @@
             android:includeFontPadding="false"
             android:maxLines="1"
             android:textColor="@color/widget_text"
-            android:textSize="15sp" />
+            android:textSize="14sp" />
 
         <TextView
             android:id="@+id/widget_marathon_days_3"
@@ -154,7 +217,7 @@
             android:layout_marginStart="8dp"
             android:includeFontPadding="false"
             android:textColor="@color/widget_title"
-            android:textSize="20sp"
+            android:textSize="17sp"
             android:textStyle="bold" />
 
         <TextView

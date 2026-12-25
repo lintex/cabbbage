@@ -1,14 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- 桌面小组件配色：与仪表盘 MyDashboardTile 的夜间主题一致 -->
-    <color name="widget_card_bg">#323232</color>
-    <!-- inversePrimary: RGB 229,229,229 -->
+    <color name="widget_card_bg">#2B2B2B</color>
+    <color name="widget_card_border">#1AFFFFFF</color>
     <color name="widget_title">#E5E5E5</color>
     <color name="widget_text">#E6E6E6</color>
-    <!-- Colors.grey.shade500 -->
     <color name="widget_secondary">#9E9E9E</color>
-    <color name="widget_dot">#9CCC65</color>
-    <color name="widget_checkbox_on">#9CCC65</color>
+
+    <color name="widget_accent_race">#EE9463</color>
+    <color name="widget_accent_todo">#6FA8F0</color>
+    <color name="widget_accent_note">#A99CF7</color>
+
+    <color name="widget_icon_bg_race">#33EE9463</color>
+    <color name="widget_icon_bg_todo">#336FA8F0</color>
+    <color name="widget_icon_bg_note">#33A99CF7</color>
+    <color name="widget_chip_bg_race">#33EE9463</color>
+    <color name="widget_highlight_race">#2EEE9463</color>
+    <color name="widget_note_item_bg">#14FFFFFF</color>
+
+    <color name="widget_dot">#B3A99CF7</color>
+    <color name="widget_dot_race">#8CEE9463</color>
+
+    <color name="widget_checkbox_on">#6FA8F0</color>
     <color name="widget_checkbox_check">#FFFFFF</color>
-    <color name="widget_checkbox_border">#8A8A8A</color>
+    <color name="widget_checkbox_border">#5A5A5A</color>
 </resources>
