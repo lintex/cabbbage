@@ -145,23 +145,28 @@ class _TodoPageState extends State<TodoPage> {
                         borderRadius: BorderRadius.circular(14),
                       ),
                       child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Expanded(
                             child: MyCheckbox(
                               taskCompleted: completed,
                               noteId: todo.id,
                               text: todo.text,
+                              fullText: true,
                             ),
                           ),
-                          IconButton(
-                            tooltip: '编辑',
-                            visualDensity: VisualDensity.compact,
-                            icon: Icon(
-                              Icons.edit_outlined,
-                              size: 18,
-                              color: scheme.tertiary,
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: IconButton(
+                              tooltip: '编辑',
+                              visualDensity: VisualDensity.compact,
+                              icon: Icon(
+                                Icons.edit_outlined,
+                                size: 18,
+                                color: scheme.tertiary,
+                              ),
+                              onPressed: () => _showEditor(context, note: todo),
                             ),
-                            onPressed: () => _showEditor(context, note: todo),
                           ),
                         ],
                       ),
