@@ -14,6 +14,7 @@
  *   GET    /api/records/:collection/:id        查询单条记录
  *   PUT    /api/records/:collection/:id        新增或修改单条记录：{ data, updatedAt? }
  *   DELETE /api/records/:collection/:id?updatedAt=  软删除单条记录
+ *   GET    /api/files                          列出当前账号的图片附件（name / size / uploaded）
  *   PUT    /api/files/:name                    上传图片附件（原始二进制 body，Content-Type: image/*）→ { ok, name, size, contentType }
  *   GET    /api/files/:name                    下载图片附件（必须登录，且只能访问自己上传的文件）
  *   HEAD   /api/files/:name                    检查图片是否存在（返回 Content-Length / Content-Type）
@@ -44,6 +45,7 @@ const MAX_FUTURE_SKEW_MS = 5 * 60 * 1000; // 允许客户端时间快于服务�
 const COLLECTION_RE = /^[a-z][a-z0-9_]{0,39}$/;
 const RECORD_ID_RE = /^[A-Za-z0-9_.:-]{1,128}$/;
 const MAX_FILE_BYTES = 10 * 1024 * 1024; // 单个图片附件上限 10MB（需与 Flutter 端 CloudConfig.maxImageBytes 一致）
+const MAX_LIST_FILES = 1000; // GET /api/files 单次最多返回的附件数（R2 list 上限）
 const FILE_NAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD_LEN = 6;
@@ -688,6 +690,30 @@ async function handleDeleteRecord(url, env, user, collection, id) {
 // 图片附件接口（Cloudflare R2，按 user.id 前缀隔离）
 // ============================================================
 
+async function handleListFiles(env, user, url) {
+  const bucket = getBucket(env);
+  const prefix = `u/${user.id}/`;
+  let limit = toNonNegInt(url.searchParams.get('limit'), 100);
+  if (limit < 1) limit = 1;
+  if (limit > MAX_LIST_FILES) limit = MAX_LIST_FILES;
+  const cursor = url.searchParams.get('cursor') || undefined;
+  const listed = await bucket.list({ prefix, limit, cursor });
+  const files = [];
+  for (const obj of (listed && listed.objects) || []) {
+    if (!obj || typeof obj.key !== 'string') continue;
+    if (!obj.key.startsWith(prefix)) continue; // 防御：绝不返回其它用户前缀的对象
+    const name = obj.key.slice(prefix.length);
+    if (!name || name.includes('/')) continue;
+    files.push({
+      name,
+      size: Number(obj.size || 0),
+      uploaded: obj.uploaded ? new Date(obj.uploaded).getTime() : 0,
+    });
+  }
+  const nextCursor = listed && listed.truncated && listed.cursor ? String(listed.cursor) : null;
+  return json({ files, hasMore: nextCursor !== null, nextCursor });
+}
+
 async function handlePutFile(request, env, user, name) {
   const fileName = validateFileName(name);
   const bucket = getBucket(env);
@@ -786,6 +812,7 @@ export default {
             'GET /api/records/:collection/:id',
             'PUT /api/records/:collection/:id',
             'DELETE /api/records/:collection/:id',
+            'GET /api/files',
             'PUT /api/files/:name',
             'GET /api/files/:name',
             'HEAD /api/files/:name',
@@ -844,6 +871,11 @@ export default {
           if (method === 'DELETE') return await handleDeleteRecord(url, env, user, collection, id);
           throw methodNotAllowed();
         }
+      }
+
+      if (path === '/api/files') {
+        if (method !== 'GET') throw methodNotAllowed();
+        return await handleListFiles(env, user, url);
       }
 
       if (path.startsWith('/api/files/')) {

@@ -313,6 +313,47 @@ class CloudSyncService extends GetxController with WidgetsBindingObserver {
     }
   }
 
+  /// 清理 R2 上不再被任何图片笔记引用的孤儿附件（需手动触发，带 24 小时宽限期）。
+  ///
+  /// 会先同步一次，确保本机已拉全云端图片笔记记录，避免误删其它设备刚创建的图片；
+  /// 返回 null 表示未执行（未登录 / 正在同步 / 前置同步失败 / 接口异常，具体看 [lastError]）。
+  Future<ImageCleanupResult?> cleanupOrphanImages() async {
+    if (!_auth.loggedIn.value) {
+      lastError.value = '请先登录';
+      return null;
+    }
+    if (!CloudConfig.isConfigured) {
+      lastError.value = '尚未配置云同步服务地址，请修改 cloud_config.dart 中的 baseUrl';
+      return null;
+    }
+    if (_running) return null;
+    final outcome = await syncNow();
+    if (outcome != SyncOutcome.success || _running) return null;
+    _running = true;
+    syncing.value = true;
+    try {
+      notice.value = '';
+      lastError.value = '';
+      final res = await CloudAdapters.cleanupOrphanImages(_auth.api);
+      if (res.hasWarning) notice.value = res.warnings.join('；');
+      return res;
+    } on CloudApiException catch (e) {
+      if (e.isUnauthorized) {
+        lastError.value = '登录已过期，请重新登录';
+        _auth.handleUnauthorized();
+      } else {
+        lastError.value = e.message;
+      }
+      return null;
+    } catch (e) {
+      lastError.value = '清理失败：$e';
+      return null;
+    } finally {
+      _running = false;
+      syncing.value = false;
+    }
+  }
+
   // ============================================================
   // 内部实现
   // ============================================================

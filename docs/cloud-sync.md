@@ -178,7 +178,7 @@ cd cloudflare
 node --test test/*.test.mjs
 ```
 
-使用 Node 22 内置 `node:sqlite` 在内存里模拟 D1，覆盖：健康检查 / CORS、注册登录登出与 token 失效、多用户严格隔离、增量同步与 LWW 冲突、软删除墓碑、单条 CRUD 与参数校验、510 条记录分页拉取、R2 图片附件上传 / 下载 / HEAD / 删除 / 用户隔离与校验（共 7 组用例）。
+使用 Node 22 内置 `node:sqlite` 在内存里模拟 D1，覆盖：健康检查 / CORS、注册登录登出与 token 失效、多用户严格隔离、增量同步与 LWW 冲突、软删除墓碑、单条 CRUD 与参数校验、510 条记录分页拉取、R2 图片附件上传 / 下载 / HEAD / 删除 / 用户隔离与校验、R2 附件列表与分页（共 8 组用例）。
 
 ---
 
@@ -196,6 +196,7 @@ node --test test/*.test.mjs
 | GET | `/api/records/:collection/:id` | 是 | 单条查询 |
 | PUT | `/api/records/:collection/:id` | 是 | 新增或修改 `{data, updatedAt?}` |
 | DELETE | `/api/records/:collection/:id?updatedAt=` | 是 | 软删除（写墓碑） |
+| GET | `/api/files?limit=&cursor=` | 是 | 列出当前账号自己的图片附件 `{files:[{name,size,uploaded}], hasMore, nextCursor}` |
 | PUT | `/api/files/:name` | 是 | 上传图片附件：原始二进制 body，`Content-Type: image/*`，≤ 10MB → `{ok,name,size,contentType}` |
 | GET | `/api/files/:name` | 是 | 下载图片附件（返回二进制） |
 | HEAD | `/api/files/:name` | 是 | 检查附件是否存在（`Content-Length` / `Content-Type`） |
@@ -275,6 +276,7 @@ await sync.refreshPendingCount(); // 刷新「待同步条数」
 - **删除**：图片笔记删除被服务端接受后，会顺手调用 `DELETE /api/files/:name` 清理 R2 附件（失败忽略，最多留下一个孤儿文件）。冲突被拒绝的删除不会删附件。
 - **降级**：服务端未绑定 R2（`501 R2_NOT_CONFIGURED`）时，App 自动跳过附件上传/下载，只同步图片记录的文字/文件名，并在同步页「附件提示」中说明，不影响其它数据同步。
 - **网络失败**：上传/下载过程中的网络异常会按退避时间重试；下载中断不会留下半截文件（写盘为一次性写入）。
+- **清理孤儿附件**：同步页提供「清理云端孤儿图片」按钮（手动确认后执行）：先同步一次确保本机已拉全图片笔记，再用 `GET /api/files` 列出自己 R2 前缀下的所有文件，删除「未被任何图片笔记引用、且上传超过 24 小时」的文件；上传时间未知的文件不删；本机图片不受影响；未绑定 R2 时只提示不报错。
 
 ### 4.5 直接调用记录 CRUD（可选）
 
@@ -289,6 +291,7 @@ await api.deleteRecord('notes', 'custom-id');
 // 图片附件（同样自动带 token）
 await api.uploadFile('demo.jpg', bytes, contentType: 'image/jpeg');
 final data = await api.downloadFile('demo.jpg'); // 404 时返回 null
+final list = await api.listFiles(); // 当前账号自己的附件列表（分页）
 await api.deleteFile('demo.jpg');
 ```
 
@@ -341,7 +344,7 @@ await api.deleteFile('demo.jpg');
 
 ## 7. 已知取舍与限制
 
-- **图片附件**通过 Cloudflare R2 同步（每张 ≤ 10MB，仅 `image/*`；超限或非图片格式会在同步页提示并跳过该张）。云端未开通 R2 时自动降级为只同步文件名、不同步图片文件。删除笔记时若离线或附件删除失败，可能在 R2 留下孤儿文件，可在 Cloudflare Dashboard 的 R2 桶中手动清理。
+- **图片附件**通过 Cloudflare R2 同步（每张 ≤ 10MB，仅 `image/*`；超限或非图片格式会在同步页提示并跳过该张）。云端未开通 R2 时自动降级为只同步文件名、不同步图片文件。删除笔记时若离线或附件删除失败，可能在 R2 留下孤儿文件，可在同步页「清理云端孤儿图片」或 Cloudflare Dashboard 的 R2 桶中手动清理。
 - 设备相关配置（`uuid`、`version`、`buildNumber`、`isFirstRun`）不同步，避免多设备互相干扰。
 - 没有邮箱验证码、找回密码、刷新 token 机制：密码忘记只能直接删改 D1 `users` 表重建账号（个人项目足够）。
 - 冲突是记录级 Last-Write-Wins（同一记录两端同时改只保留较新一份；笔记正文以整条记录为单位）。

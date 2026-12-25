@@ -252,6 +252,15 @@ class CloudApi {
 
   // ---------------- 图片附件（Cloudflare R2） ----------------
 
+  /// 列出当前账号自己的图片附件：GET /api/files?limit=&cursor=
+  Future<CloudFileList> listFiles({int limit = 500, String? cursor}) async {
+    final json = await request('GET', '/api/files', query: {
+      'limit': '$limit',
+      if (cursor != null && cursor.isNotEmpty) 'cursor': cursor,
+    });
+    return CloudFileList.fromJson(json);
+  }
+
   /// 上传图片附件：PUT /api/files/:name（原始二进制 body，仅 image/*，单张 ≤ 10MB）
   Future<Map<String, dynamic>> uploadFile(
     String name,

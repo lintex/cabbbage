@@ -141,3 +141,73 @@ enum SyncOutcome {
   notConfigured,
   failed,
 }
+
+/// R2 中的一个图片附件（GET /api/files 返回条目）
+class CloudFileInfo {
+  const CloudFileInfo({required this.name, this.size = 0, this.uploadedAt = 0});
+
+  final String name;
+  final int size;
+
+  /// 上传时间（毫秒时间戳；服务端未返回时为 0）
+  final int uploadedAt;
+
+  factory CloudFileInfo.fromJson(Map<String, dynamic> json) {
+    return CloudFileInfo(
+      name: (json['name'] ?? '').toString(),
+      size: (json['size'] as num?)?.toInt() ?? 0,
+      uploadedAt: (json['uploaded'] as num?)?.toInt() ?? 0,
+    );
+  }
+}
+
+/// GET /api/files 返回值（当前账号自己的附件列表，支持分页）
+class CloudFileList {
+  const CloudFileList({
+    required this.files,
+    this.hasMore = false,
+    this.nextCursor,
+  });
+
+  final List<CloudFileInfo> files;
+  final bool hasMore;
+  final String? nextCursor;
+
+  factory CloudFileList.fromJson(Map<String, dynamic> json) {
+    final out = <CloudFileInfo>[];
+    final raw = json['files'];
+    if (raw is List) {
+      for (final e in raw) {
+        if (e is Map) {
+          out.add(CloudFileInfo.fromJson(Map<String, dynamic>.from(e)));
+        }
+      }
+    }
+    final cursor = json['nextCursor'];
+    return CloudFileList(
+      files: out,
+      hasMore: json['hasMore'] == true,
+      nextCursor: cursor == null ? null : cursor.toString(),
+    );
+  }
+}
+
+/// 清理云端孤儿图片附件的结果
+class ImageCleanupResult {
+  const ImageCleanupResult({
+    this.deleted = 0,
+    this.failed = 0,
+    this.warnings = const <String>[],
+  });
+
+  /// 已删除的孤儿文件数
+  final int deleted;
+
+  /// 删除失败的文件数
+  final int failed;
+
+  /// 提示信息（如 R2 未绑定、部分删除失败）
+  final List<String> warnings;
+
+  bool get hasWarning => warnings.isNotEmpty;
+}

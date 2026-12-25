@@ -673,6 +673,74 @@ class CloudAdapters {
     }
   }
 
+  /// 清理 R2 上不再被任何图片笔记引用的孤儿附件。
+  ///
+  /// 判定规则（保守）：
+  ///   - 引用集合 = 本机当前所有图片笔记（`cabId = 8`）的 R2 文件名；调用方应先完成一次成功同步，
+  ///     保证本机已拉全云端图片笔记，避免误删其它设备刚建好的图片；
+  ///   - 只删除上传时间早于 `now - minAge` 的文件（宽限期，防止删除正在创建中的图片）；
+  ///   - 上传时间未知（为 0）的文件不删；删除失败不影响其余文件，只记录失败数量。
+  static Future<ImageCleanupResult> cleanupOrphanImages(
+    CloudApi api, {
+    Duration minAge = const Duration(hours: 24),
+  }) async {
+    final warnings = <String>[];
+    final referenced = <String>{};
+    for (final n in await _imageNotes()) {
+      final name = imageFileKey(n.text);
+      if (name.isNotEmpty) referenced.add(name);
+    }
+    final cutoff =
+        DateTime.now().subtract(minAge).millisecondsSinceEpoch;
+    var deleted = 0;
+    var failed = 0;
+    String? cursor;
+    var pages = 0;
+    try {
+      do {
+        pages++;
+        final page = await api.listFiles(limit: 500, cursor: cursor);
+        for (final f in page.files) {
+          final name = f.name;
+          if (name.isEmpty) continue;
+          if (referenced.contains(name)) continue; // 仍被图片笔记引用
+          if (f.uploadedAt <= 0 || f.uploadedAt > cutoff) continue; // 宽限期内 / 时间未知
+          try {
+            await api.deleteFile(name);
+            await forgetUploadedImage(name);
+            deleted++;
+          } on CloudApiException catch (e) {
+            if (e.code == 'R2_NOT_CONFIGURED') {
+              warnings.add('服务端尚未绑定 R2 存储，无法清理云端附件');
+              return ImageCleanupResult(
+                deleted: deleted,
+                failed: failed,
+                warnings: warnings,
+              );
+            }
+            if (e.isNetworkError || e.isUnauthorized) rethrow;
+            failed++;
+          }
+        }
+        cursor = page.hasMore ? page.nextCursor : null;
+      } while (cursor != null && cursor.isNotEmpty && pages < 100);
+    } on CloudApiException catch (e) {
+      if (e.code == 'R2_NOT_CONFIGURED') {
+        warnings.add('服务端尚未绑定 R2 存储，无法清理云端附件');
+      } else {
+        rethrow;
+      }
+    }
+    if (failed > 0) {
+      warnings.add('有 $failed 个云端附件删除失败，可稍后重试');
+    }
+    return ImageCleanupResult(
+      deleted: deleted,
+      failed: failed,
+      warnings: warnings,
+    );
+  }
+
   static Future<List<Note>> _imageNotes() async {
     final notes = await Database.isar.notes.where().anyId().findAll();
     return notes.where((n) => n.cabId == 8).toList();

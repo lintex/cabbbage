@@ -80,8 +80,26 @@ class FakeBucket {
     this.store.set(key, {
       bytes: Buffer.from(bytes),
       contentType: (options.httpMetadata && options.httpMetadata.contentType) || 'application/octet-stream',
+      uploaded: new Date(),
     });
     return { key, size: bytes.byteLength };
+  }
+
+  async list(options = {}) {
+    const prefix = options.prefix || '';
+    const limit = options.limit || 1000;
+    const keys = [...this.store.keys()].filter((k) => k.startsWith(prefix)).sort();
+    const start = options.cursor ? Number(options.cursor) || 0 : 0;
+    const slice = keys.slice(start, start + limit);
+    const truncated = start + slice.length < keys.length;
+    return {
+      objects: slice.map((key) => {
+        const item = this.store.get(key);
+        return { key, size: item.bytes.length, uploaded: item.uploaded };
+      }),
+      truncated,
+      cursor: truncated ? String(start + slice.length) : undefined,
+    };
   }
 
   async get(key) {
@@ -542,4 +560,61 @@ test('R2 图片附件：上传 / 下载 / HEAD / 删除 / 用户隔离 / 校验'
   const noBucket = await rawApi(noR2, 'PUT', '/api/files/pic1.jpg', { token: alice.token, body: jpeg, contentType: 'image/jpeg' });
   assert.equal(noBucket.status, 501);
   assert.equal(JSON.parse(noBucket.buffer.toString()).error.code, 'R2_NOT_CONFIGURED');
+});
+
+test('R2 附件列表：仅返回自己的文件 / 分页 / 未绑定 R2 降级', async () => {
+  const env = makeEnv();
+  const alice = await register(env, 'alice-list@example.com');
+  const bob = await register(env, 'bob-list@example.com');
+  const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 9, 9]);
+  const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 7]);
+
+  // 未登录
+  assert.equal((await api(env, 'GET', '/api/files')).status, 401);
+
+  // 空列表
+  const empty = await api(env, 'GET', '/api/files', { token: alice.token });
+  assert.equal(empty.status, 200);
+  assert.deepEqual(empty.json.files, []);
+  assert.equal(empty.json.hasMore, false);
+  assert.equal(empty.json.nextCursor, null);
+
+  // Alice 传 3 个、Bob 传 1 个
+  for (const name of ['a.jpg', 'b.png', 'c.jpg']) {
+    const r = await rawApi(env, 'PUT', `/api/files/${name}`, {
+      token: alice.token,
+      body: name.endsWith('.png') ? png : jpeg,
+      contentType: name.endsWith('.png') ? 'image/png' : 'image/jpeg',
+    });
+    assert.equal(r.status, 200);
+  }
+  assert.equal((await rawApi(env, 'PUT', '/api/files/bob.jpg', { token: bob.token, body: jpeg, contentType: 'image/jpeg' })).status, 200);
+
+  // 完整列表：只含自己的 3 个文件，带 size / uploaded
+  const all = await api(env, 'GET', '/api/files', { token: alice.token });
+  assert.equal(all.status, 200);
+  assert.deepEqual(all.json.files.map((f) => f.name), ['a.jpg', 'b.png', 'c.jpg']);
+  assert.equal(all.json.files.find((f) => f.name === 'b.png').size, png.length);
+  assert.ok(all.json.files.every((f) => f.uploaded > 0));
+  assert.equal(all.json.hasMore, false);
+
+  // 分页：limit=2 → 第一页 2 个 + nextCursor；第二页 1 个 + 结束
+  const page1 = await api(env, 'GET', '/api/files?limit=2', { token: alice.token });
+  assert.deepEqual(page1.json.files.map((f) => f.name), ['a.jpg', 'b.png']);
+  assert.equal(page1.json.hasMore, true);
+  assert.ok(page1.json.nextCursor);
+  const page2 = await api(env, 'GET', `/api/files?limit=2&cursor=${encodeURIComponent(page1.json.nextCursor)}`, { token: alice.token });
+  assert.deepEqual(page2.json.files.map((f) => f.name), ['c.jpg']);
+  assert.equal(page2.json.hasMore, false);
+  assert.equal(page2.json.nextCursor, null);
+
+  // Bob 只能看到自己的文件
+  const bobAll = await api(env, 'GET', '/api/files', { token: bob.token });
+  assert.deepEqual(bobAll.json.files.map((f) => f.name), ['bob.jpg']);
+
+  // 未绑定 R2 → 501
+  const noR2 = { DB: env.DB, AUTH_SECRET: SECRET };
+  const noBucket = await api(noR2, 'GET', '/api/files', { token: alice.token });
+  assert.equal(noBucket.status, 501);
+  assert.equal(noBucket.json.error.code, 'R2_NOT_CONFIGURED');
 });

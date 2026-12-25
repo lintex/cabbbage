@@ -142,6 +142,47 @@ class _CloudSyncPageState extends State<CloudSyncPage> {
     if (mounted) setState(() => _hint = '已退出登录');
   }
 
+  Future<void> _cleanupOrphans() async {
+    if (_sync.syncing.value) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('清理云端孤儿图片'),
+        content: const Text(
+          '将先同步一次，再删除云端 R2 中未被任何图片笔记引用、且上传超过 24 小时的图片文件。\n\n本机图片不会受影响，正在使用的图片也不会被删除。是否继续？',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('取消'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('开始清理'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    final res = await _sync.cleanupOrphanImages();
+    if (!mounted) return;
+    if (res == null) {
+      final err = _sync.lastError.value;
+      if (err.isNotEmpty) {
+        Get.snackbar('清理未完成', err,
+            duration: const Duration(seconds: 3),
+            snackPosition: SnackPosition.BOTTOM);
+      }
+      return;
+    }
+    final msg = res.deleted > 0
+        ? '已删除 ${res.deleted} 个云端孤儿图片'
+        : '没有需要清理的云端孤儿图片';
+    Get.snackbar('清理完成', msg,
+        duration: const Duration(seconds: 2),
+        snackPosition: SnackPosition.BOTTOM);
+  }
+
   Future<void> _syncNow() async {
     final outcome = await _sync.syncNow();
     if (!mounted) return;
@@ -367,6 +408,15 @@ class _CloudSyncPageState extends State<CloudSyncPage> {
                 ),
               ],
             ),
+            const SizedBox(height: 2),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: syncing ? null : _cleanupOrphans,
+                icon: const Icon(Icons.cleaning_services_rounded, size: 18),
+                label: const Text('清理云端孤儿图片'),
+              ),
+            ),
           ],
         ),
       ),
@@ -405,6 +455,7 @@ class _CloudSyncPageState extends State<CloudSyncPage> {
             '· 无网络时照常读写本地，网络恢复或回到 App 时自动同步；同一记录冲突时以修改时间较新的一次为准。\n'
             '· 图片记录连原图一起同步：图片文件上传到 Cloudflare R2（单张 ≤ 10MB），其它设备同步后自动下载到本机；服务端未开通 R2 时降级为只同步文字。\n'
             '· 删除图片记录时会尝试一并删除云端的图片文件。UUID、版本号等设备信息不同步。\n'
+            '· 如云端仍有残留的孤儿图片，可用下方「清理云端孤儿图片」手动清理（只删除未被任何图片笔记引用且上传超过 24 小时的文件）。\n'
             '· 不同账号的数据在服务端按 user_id 完全隔离，所有接口都会校验登录身份。',
             style: TextStyle(fontSize: 13, height: 1.5, color: scheme.tertiary),
           ),
