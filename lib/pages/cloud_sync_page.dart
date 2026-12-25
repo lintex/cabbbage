@@ -319,6 +319,14 @@ class _CloudSyncPageState extends State<CloudSyncPage> {
                   style: TextStyle(fontSize: 13, color: scheme.error),
                 ),
               ),
+            if (_sync.notice.value.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                  '附件提示：${_sync.notice.value}',
+                  style: TextStyle(fontSize: 13, color: scheme.tertiary),
+                ),
+              ),
             const SizedBox(height: 12),
             Row(
               children: [
@@ -393,9 +401,10 @@ class _CloudSyncPageState extends State<CloudSyncPage> {
           ),
           const SizedBox(height: 6),
           Text(
-            '· 同步内容：笔记 / 待办 / 日记 / 图片记录文本、马拉松赛事及扩展状态、体重 / 锻炼 / 饮食记录、语录、参赛清单、课程表、昵称与字体等设置。\n'
+            '· 同步内容：笔记 / 待办 / 日记 / 图片记录、马拉松赛事及扩展状态、体重 / 锻炼 / 饮食记录、语录、参赛清单、课程表、昵称与字体等设置。\n'
             '· 无网络时照常读写本地，网络恢复或回到 App 时自动同步；同一记录冲突时以修改时间较新的一次为准。\n'
-            '· 图片记录只同步文字 / 路径，不同步图片文件本身；UUID、版本号等设备信息不同步。\n'
+            '· 图片记录连原图一起同步：图片文件上传到 Cloudflare R2（单张 ≤ 10MB），其它设备同步后自动下载到本机；服务端未开通 R2 时降级为只同步文字。\n'
+            '· 删除图片记录时会尝试一并删除云端的图片文件。UUID、版本号等设备信息不同步。\n'
             '· 不同账号的数据在服务端按 user_id 完全隔离，所有接口都会校验登录身份。',
             style: TextStyle(fontSize: 13, height: 1.5, color: scheme.tertiary),
           ),

@@ -14,6 +14,15 @@
  *   GET    /api/records/:collection/:id        查询单条记录
  *   PUT    /api/records/:collection/:id        新增或修改单条记录：{ data, updatedAt? }
  *   DELETE /api/records/:collection/:id?updatedAt=  软删除单条记录
+ *   PUT    /api/files/:name                    上传图片附件（原始二进制 body，Content-Type: image/*）→ { ok, name, size, contentType }
+ *   GET    /api/files/:name                    下载图片附件（必须登录，且只能访问自己上传的文件）
+ *   HEAD   /api/files/:name                    检查图片是否存在（返回 Content-Length / Content-Type）
+ *   DELETE /api/files/:name                    删除图片附件
+ *
+ * 文件存储（Cloudflare R2，绑定变量 BUCKET）：
+ *   - 实际对象 key 固定为 `u/<token 用户 id>/<name>`，name 由客户端生成（如 1735..._1.jpg）；
+ *   - 所有文件接口先经过 authenticate()，客户端只能操作自己前缀下的对象，无法跨用户读取/覆盖/删除；
+ *   - 单文件上限 10MB，Content-Type 必须是 image/*；文件名只允许字母数字与 . _ -。
  *
  * 数据隔离（硬性要求）：
  *   1. 除 register / login / health 外，所有接口必须先通过 authenticate() 校验 Bearer token；
@@ -34,6 +43,8 @@ const PULL_LIMIT = 500; // 单次最多返回 500 条变更（客户端据 hasMo
 const MAX_FUTURE_SKEW_MS = 5 * 60 * 1000; // 允许客户端时间快于服务端 5 分钟，超出则按服务端当前时间处理
 const COLLECTION_RE = /^[a-z][a-z0-9_]{0,39}$/;
 const RECORD_ID_RE = /^[A-Za-z0-9_.:-]{1,128}$/;
+const MAX_FILE_BYTES = 10 * 1024 * 1024; // 单个图片附件上限 10MB（需与 Flutter 端 CloudConfig.maxImageBytes 一致）
+const FILE_NAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD_LEN = 6;
 const MAX_PASSWORD_LEN = 72;
@@ -104,6 +115,35 @@ function getDb(env) {
     throw new HttpError(500, 'SERVER_MISCONFIGURED', '服务端未绑定 D1 数据库（变量名 DB）');
   }
   return env.DB;
+}
+
+function getBucket(env) {
+  if (!env || !env.BUCKET) {
+    // 501：客户端据此降级为「仅同步文字」，不阻塞普通数据同步
+    throw new HttpError(501, 'R2_NOT_CONFIGURED', '服务端未绑定 R2 存储（变量名 BUCKET）');
+  }
+  return env.BUCKET;
+}
+
+/** 对象 key 强制加上用户前缀，实现按用户隔离 */
+function fileKey(userId, name) {
+  return `u/${userId}/${name}`;
+}
+
+function validateFileName(value) {
+  const name = typeof value === 'string' ? value : '';
+  if (!FILE_NAME_RE.test(name) || name.includes('..')) {
+    throw new HttpError(400, 'INVALID_FILE_NAME', '文件名不合法');
+  }
+  return name;
+}
+
+function validateImageContentType(value) {
+  const ct = typeof value === 'string' ? value.split(';')[0].trim().toLowerCase() : '';
+  if (!ct.startsWith('image/') || ct.length > 100) {
+    throw new HttpError(415, 'UNSUPPORTED_MEDIA_TYPE', '仅支持上传图片（Content-Type 需为 image/*）');
+  }
+  return ct;
 }
 
 /** 读取并校验 JSON 请求体（必须是对象） */
@@ -645,6 +685,75 @@ async function handleDeleteRecord(url, env, user, collection, id) {
 }
 
 // ============================================================
+// 图片附件接口（Cloudflare R2，按 user.id 前缀隔离）
+// ============================================================
+
+async function handlePutFile(request, env, user, name) {
+  const fileName = validateFileName(name);
+  const bucket = getBucket(env);
+  const contentType = validateImageContentType(request.headers.get('content-type'));
+  const declared = Number(request.headers.get('content-length') || 0);
+  if (declared > MAX_FILE_BYTES) {
+    throw new HttpError(413, 'FILE_TOO_LARGE', `单个文件不能超过 ${Math.floor(MAX_FILE_BYTES / 1024 / 1024)}MB`);
+  }
+  const bytes = await request.arrayBuffer();
+  if (bytes.byteLength === 0) {
+    throw new HttpError(400, 'EMPTY_FILE', '文件内容为空');
+  }
+  if (bytes.byteLength > MAX_FILE_BYTES) {
+    throw new HttpError(413, 'FILE_TOO_LARGE', `单个文件不能超过 ${Math.floor(MAX_FILE_BYTES / 1024 / 1024)}MB`);
+  }
+  await bucket.put(fileKey(user.id, fileName), bytes, {
+    httpMetadata: { contentType },
+  });
+  return json({ ok: true, name: fileName, size: bytes.byteLength, contentType });
+}
+
+async function handleGetFile(request, env, user, name) {
+  const fileName = validateFileName(name);
+  const bucket = getBucket(env);
+  const key = fileKey(user.id, fileName);
+  if (request.method.toUpperCase() === 'HEAD') {
+    const meta = await bucket.head(key);
+    if (!meta) {
+      return new Response(null, {
+        status: 404,
+        headers: { ...CORS_HEADERS, 'Cache-Control': 'private, no-store' },
+      });
+    }
+    return new Response(null, {
+      status: 200,
+      headers: {
+        ...CORS_HEADERS,
+        'Content-Type': (meta.httpMetadata && meta.httpMetadata.contentType) || 'application/octet-stream',
+        'Content-Length': String(meta.size),
+        'Cache-Control': 'private, no-store',
+      },
+    });
+  }
+  const obj = await bucket.get(key);
+  if (!obj) {
+    throw new HttpError(404, 'FILE_NOT_FOUND', '文件不存在');
+  }
+  return new Response(obj.body, {
+    status: 200,
+    headers: {
+      ...CORS_HEADERS,
+      'Content-Type': (obj.httpMetadata && obj.httpMetadata.contentType) || 'application/octet-stream',
+      'Content-Length': String(obj.size),
+      'Cache-Control': 'private, no-store',
+    },
+  });
+}
+
+async function handleDeleteFile(env, user, name) {
+  const fileName = validateFileName(name);
+  const bucket = getBucket(env);
+  await bucket.delete(fileKey(user.id, fileName));
+  return json({ ok: true });
+}
+
+// ============================================================
 // 路由入口
 // ============================================================
 
@@ -677,6 +786,10 @@ export default {
             'GET /api/records/:collection/:id',
             'PUT /api/records/:collection/:id',
             'DELETE /api/records/:collection/:id',
+            'PUT /api/files/:name',
+            'GET /api/files/:name',
+            'HEAD /api/files/:name',
+            'DELETE /api/files/:name',
           ],
         });
       }
@@ -731,6 +844,23 @@ export default {
           if (method === 'DELETE') return await handleDeleteRecord(url, env, user, collection, id);
           throw methodNotAllowed();
         }
+      }
+
+      if (path.startsWith('/api/files/')) {
+        const rawName = path.slice('/api/files/'.length);
+        if (!rawName || rawName.includes('/')) {
+          throw new HttpError(400, 'INVALID_FILE_NAME', '文件名不合法');
+        }
+        let name = '';
+        try {
+          name = decodeURIComponent(rawName);
+        } catch {
+          throw new HttpError(400, 'INVALID_FILE_NAME', '文件名不合法');
+        }
+        if (method === 'PUT') return await handlePutFile(request, env, user, name);
+        if (method === 'GET' || method === 'HEAD') return await handleGetFile(request, env, user, name);
+        if (method === 'DELETE') return await handleDeleteFile(env, user, name);
+        throw methodNotAllowed();
       }
 
       throw new HttpError(404, 'NOT_FOUND', '接口不存在');

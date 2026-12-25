@@ -20,6 +20,21 @@ class CloudConfig {
   /// 单次同步最多推送条数（需与 Worker 端 MAX_RECORDS_PER_PUSH 保持一致）
   static const int maxPushPerRound = 20;
 
+  /// 单张图片附件大小上限（需与 Worker 端 MAX_FILE_BYTES 保持一致）
+  static const int maxImageBytes = 10 * 1024 * 1024;
+
+  /// 根据文件名推断图片 MIME 类型（Worker 只接受 image/*）
+  static String imageContentType(String name) {
+    final lower = name.toLowerCase();
+    if (lower.endsWith('.png')) return 'image/png';
+    if (lower.endsWith('.gif')) return 'image/gif';
+    if (lower.endsWith('.webp')) return 'image/webp';
+    if (lower.endsWith('.bmp')) return 'image/bmp';
+    if (lower.endsWith('.heic')) return 'image/heic';
+    if (lower.endsWith('.heif')) return 'image/heif';
+    return 'image/jpeg';
+  }
+
   /// 自动同步周期（前台运行时）
   static const Duration autoSyncInterval = Duration(seconds: 45);
 

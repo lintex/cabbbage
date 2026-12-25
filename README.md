@@ -28,12 +28,12 @@
 
 ## 项目简介
 
-**Cabbbage（开笔记）** 是一款跨平台（主要面向 Android / iOS）的本地优先效率 & 跑步工具。所有数据都保存在设备本地，无需登录、无需联网即可使用；**另可选登录账号，把数据同步到自己的 Cloudflare D1（Workers + D1，免费套餐即可，见 [docs/cloud-sync.md](docs/cloud-sync.md)）实现多设备同步**：
+**Cabbbage（开笔记）** 是一款跨平台（主要面向 Android / iOS）的本地优先效率 & 跑步工具。所有数据都保存在设备本地，无需登录、无需联网即可使用；**另可选登录账号，把数据同步到自己的 Cloudflare（Workers + D1 + R2，免费套餐即可，见 [docs/cloud-sync.md](docs/cloud-sync.md)）实现多设备同步**：
 
 - 结构化数据（笔记、待办、马拉松赛事）用 **Isar 3** 数据库；
 - 扩展功能（健康记录、参赛清单、语录、可编辑课表、赛事扩展字段、字体档位等）用 **GetStorage 存 JSON**，不需要重新生成 Isar 代码；
 - 轻量配置（主题、昵称、UUID、版本号）也存 `GetStorage`；
-- 云端同步（可选）：Cloudflare Worker + D1 提供注册 / 登录 / 登出与增量同步接口，按 `user_id` 严格隔离；本地读写不依赖网络，断网照常使用，网络恢复后自动同步。
+- 云端同步（可选）：Cloudflare Worker + D1 提供注册 / 登录 / 登出与增量同步接口，按 `user_id` 严格隔离；Cloudflare R2 存放笔记图片附件（同样按账号前缀隔离，未开通 R2 时自动降级为只同步文字）；本地读写不依赖网络，断网照常使用，网络恢复后自动同步。
 
 - 当前版本：`26.1223.1958`（`pubspec.yaml` 写作 `26.12.23+26122319`，构建时用 `--build-name=26.1223.1958 --build-number=26122319`）
 - 版本规则：统一使用「两位年份.月日.时分」三段式，如 `26.1223.1958`（月日四位、24 小时制两位时分）；Android `versionCode` 取 `YYMMDDHH`（如 `26122319`，不超过 2100000000）
@@ -61,7 +61,7 @@
 | 课程表 | `/timeTable` | **可编辑**周课表：周一~周五（5 列）× 默认 8 节；点击左侧节次修改上课时间，点击格子编辑班级/老师/地点（可清空）；当前正在上课的节次自动淡红高亮；数据自动持久化 |
 | 尺子 | `/ruler` | 按屏幕**真实物理 DPI** 换算的 `cm` / `inch` 双刻度尺（`CustomPainter` 绘制）；右下角校准按钮可对照真实尺子微调（倍率存 `rulerScaleFactor`） |
 | 设置 | `/settings` | 昵称修改、UUID 复制、**云端同步入口**、**自动切换黑夜模式（真正跟随系统）**、手动黑夜模式、**字体三档（小 0.88× / 中 1.00× / 大 1.16×，全局生效）**、**导出全部数据为 Markdown（可选保存文件夹，各分类一个 .md）**、系统管理、关于 |
-| 云端同步 | `/cloud` | 注册 / 登录 / 登出（登录态本地持久化，重启免登录）；展示同步状态、待同步条数、上次同步时间；手动「立即同步」、自动同步开关；账号冲突时按记录最后修改时间 LWW 合并；换账号需确认清空本机数据。服务端代码在 `cloudflare/`，部署见 `docs/cloud-sync.md` |
+| 云端同步 | `/cloud` | 注册 / 登录 / 登出（登录态本地持久化，重启免登录）；展示同步状态、待同步条数、上次同步时间；手动「立即同步」、自动同步开关；账号冲突时按记录最后修改时间 LWW 合并；图片笔记连原图一起同步（Cloudflare R2，单张 ≤ 10MB）；换账号需确认清空本机数据。服务端代码在 `cloudflare/`，部署见 `docs/cloud-sync.md` |
 | 关于 | `/about` | 版本号、检查更新（读取 GitHub Releases 最新版本，可下载 APK 并调起系统安装器自动更新，下载中显示进度/支持取消，自动处理「安装未知应用」授权）、版权信息；**连点 logo 7 次** 可进入隐藏的 `/manage` 管理页 |
 | 全部功能 | `/grid` | 功能宫格聚合入口（记录与效率 / 跑步工具 两组） |
 | 欢迎页 | `/welcome` | 首次运行 / 新构建号首次启动时展示，写入默认配置与示例数据（仅当本地无赛事/无笔记时） |
@@ -89,7 +89,7 @@
 | 交互组件 | `flutter_slidable`、`badges`、`readmore`、`vibration`、`clipboard` | 滑动操作、徽标、展开全文、震动、剪贴板 |
 | 系统能力 | `path_provider`、`package_info_plus`、`image_picker`、`flutter_email_sender`、`feedback`、`uuid` | 路径、版本、选图、邮件反馈 |
 | 国际化 | `flutter_localizations` + 自定义 `Messages` | 默认 `zh_CN`，回退 `en_US` |
-| 云端同步（可选） | Cloudflare Workers + D1 | Worker 零第三方依赖（`cloudflare/src/index.js`），PBKDF2-SHA256 密码哈希、HS256 JWT（30 天）、增量同步 / LWW 冲突 / 软删除；Flutter 端用 `dart:io HttpClient`，不新增依赖；免费套餐即可 |
+| 云端同步（可选） | Cloudflare Workers + D1 + R2 | Worker 零第三方依赖（`cloudflare/src/index.js`），PBKDF2-SHA256 密码哈希、HS256 JWT（30 天）、增量同步 / LWW 冲突 / 软删除；图片附件存 R2（`u/<userId>/<name>`，单张 ≤ 10MB）；Flutter 端用 `dart:io HttpClient`，不新增依赖；免费套餐即可 |
 | 代码规范 | `flutter_lints: ^4.0.0` | 配置见 `analysis_options.yaml` |
 
 ---
@@ -149,9 +149,9 @@ cabbbage/
 │   │   └── cloud/                   # 云端同步接入层
 │   │       ├── cloud_config.dart      # Worker 地址 baseUrl、超时、集合名（部署后改这里）
 │   │       ├── cloud_models.dart      # CloudUser / CloudChange / SyncResponse 等模型
-│   │       ├── cloud_api.dart         # HTTP 客户端：注册/登录/同步/记录 CRUD
+│   │       ├── cloud_api.dart         # HTTP 客户端：注册/登录/同步/记录 CRUD/图片附件上传下载
 │   │       ├── cloud_auth_service.dart# 登录态管理（GetStorage 持久化）
-│   │       ├── cloud_adapters.dart    # 本地数据（Isar/GetStorage）↔ 云端记录 适配与映射
+│   │       ├── cloud_adapters.dart    # 本地数据（Isar/GetStorage）↔ 云端记录 适配与映射（含图片附件）
 │   │       └── cloud_sync_service.dart# 同步引擎：快照差分、增量拉取、冲突合并、离线重试
 │   ├── components/                  # 自定义 UI 组件（MyAppBar、MyLineChart、MyInputField、MySectionCard…）
 │   ├── theme/theme.dart             # lightMode / darkMode 与调色板变量
@@ -162,10 +162,10 @@ cabbbage/
 │   ├── fonts/                       # 5 个自定义字体
 │   ├── images/                      # logo、头像、about 图、尺子图等
 │   └── weatherAnimation/            # Lottie 天气动画 JSON（预留）
-├── cloudflare/                      # 云端同步服务端（Cloudflare Workers + D1，免费套餐）
+├── cloudflare/                      # 云端同步服务端（Cloudflare Workers + D1 + R2，免费套餐）
 │   ├── schema.sql                   # D1 建表 SQL（users / user_seq / records + 索引）
-│   ├── src/index.js                 # Worker 完整代码（鉴权、同步、记录 CRUD、数据隔离）
-│   ├── wrangler.toml                # Worker 配置（部署前填 database_id）
+│   ├── src/index.js                 # Worker 完整代码（鉴权、同步、记录 CRUD、图片附件、数据隔离）
+│   ├── wrangler.toml                # Worker 配置（部署前填 database_id；已含 R2 绑定 BUCKET）
 │   ├── package.json / .dev.vars.example / .gitignore
 │   └── test/worker.test.mjs         # 零依赖端到端测试（Node 22 内置 node:sqlite 模拟 D1）
 ├── docs/cloud-sync.md               # 云端同步部署步骤、接口说明、安全注意事项
@@ -295,16 +295,17 @@ Isar 的 `Marathon` 模型字段保持不变（避免手改生成代码），赛
 - 字体档位由 `FontScaleController` + `GetMaterialApp.builder` 里的 `MediaQuery(textScaler)` 实现，设置页切换后全应用即时生效并持久化。
 - 主题模式由 `themeMode` 控制：自动模式 = `ThemeMode.system`；手动模式 = 浅色/深色。
 
-### 6. 云端同步（可选，Cloudflare Workers + D1）
+### 6. 云端同步（可选，Cloudflare Workers + D1 + R2）
 
-不登录时 App 完全是本地应用；部署好 `cloudflare/` 下的 Worker 并把地址填到 `lib/services/cloud/cloud_config.dart` 的 `baseUrl` 后，即可在「设置 → 云端同步」注册 / 登录并跨设备同步。完整部署步骤、接口表、安全注意事项见 **[docs/cloud-sync.md](docs/cloud-sync.md)**。
+不登录时 App 完全是本地应用；部署好 `cloudflare/` 下的 Worker（D1 存数据 + R2 存图片附件）并把地址填到 `lib/services/cloud/cloud_config.dart` 的 `baseUrl` 后，即可在「设置 → 云端同步」注册 / 登录并跨设备同步。完整部署步骤、接口表、安全注意事项见 **[docs/cloud-sync.md](docs/cloud-sync.md)**。
 
-- **服务端**（`cloudflare/`）：`schema.sql` 三张表（`users` / `user_seq` / `records`），`src/index.js` 提供 `/api/auth/register`、`/api/auth/login`、`/api/auth/logout`、`/api/me`、`/api/sync`、`/api/records` CRUD；密码 PBKDF2-SHA256（100,000 次迭代 + 随机盐），token 为 HS256 JWT（30 天）；**所有 SQL 都以 `user_id = ?` 过滤，`user_id` 只来自 token 校验结果**；冲突按 `updatedAt` Last-Write-Wins，删除写墓碑。
+- **服务端**（`cloudflare/`）：`schema.sql` 三张表（`users` / `user_seq` / `records`），`src/index.js` 提供 `/api/auth/register`、`/api/auth/login`、`/api/auth/logout`、`/api/me`、`/api/sync`、`/api/records` CRUD 与 `/api/files/:name` 图片附件（PUT / GET / HEAD / DELETE）；密码 PBKDF2-SHA256（100,000 次迭代 + 随机盐），token 为 HS256 JWT（30 天）；**所有 SQL 都以 `user_id = ?` 过滤，`user_id` 只来自 token 校验结果**，R2 对象 key 固定 `u/<userId>/<name>`；冲突按 `updatedAt` Last-Write-Wins，删除写墓碑。
 - **客户端**（`lib/services/cloud/`）：`CloudAuthService` 负责登录态（GetStorage 持久化，重启免登录）；`CloudSyncService` 负责同步：本地当前数据 vs「影子状态」做差分 → 分批推送（每批 ≤ 20 条）+ 按 `cursor` 增量拉取 → `CloudAdapters` 写回 Isar / GetStorage 并调用各 Controller 的 `reload()` 刷新界面。
+- **图片附件（R2）**：图片记录（`Note.cabId = 8`）云端记录里 `text` 存 R2 文件名（不是本机绝对路径，保证跨设备一致）；同步时先把本地尚未上传的图片（≤ 10MB，`image/*`）`PUT /api/files/:name` 到 R2 再推记录；拉到图片记录而本机没有文件时自动 `GET /api/files/:name` 下载到 `note_images/` 并更新 `Note.text` 为本机路径；删除图片笔记被服务端接受后顺手 `DELETE /api/files/:name`。服务端未绑定 R2（501）时自动降级为只同步文字并在同步页提示。
 - **离线与重试**：本地读写永远不依赖网络；网络异常 / 5xx 时按 10s、30s、1m、3m、5m 退避重试，回前台与每 45 秒也会自动同步（同步页可关自动同步或手动立即同步）。
 - **账号切换**：本机数据首次绑定账号后记录 `cloud_owner_uid`；登录其他账号会弹窗确认「清空本机数据并以新账号云端为准」，首轮只拉取不上传，避免串号。新设备 / 重装后首次登录已有账号时会先探测云端：云端为空则上传本机数据；云端已有数据则先拉取云端，语录 / 清单 / 课表以云端为准，不重复上传默认种子。
-- **同步范围**：笔记 / 待办 / 日记 / 图片记录文本、马拉松赛事及扩展状态、体重 / 锻炼 / 饮食、语录、参赛清单、课程表、`userName` / `font_level` / `rulerScaleFactor` / `autoDarkMode` / `isDarkMode`；**不同步**图片文件本身与 `uuid` / 版本号等设备信息。
-- **集合与 record_id 映射**：`notes`、`marathons` 用本地 id → 云端 uuid 映射（`cloud_map_notes` / `cloud_map_marathons`）；`race_extras` 按赛事云端 uuid；`health_*` 用日期；`quotes` / `kit_panels` 用条目 id；`timetable` 固定 `default`；`settings` 用设置 key（服务端数据写回本地时有白名单校验）。
+- **同步范围**：笔记 / 待办 / 日记 / 图片记录（含图片附件）、马拉松赛事及扩展状态、体重 / 锻炼 / 饮食、语录、参赛清单、课程表、`userName` / `font_level` / `rulerScaleFactor` / `autoDarkMode` / `isDarkMode`；**不同步** `uuid` / 版本号等设备信息。
+- **集合与 record_id 映射**：`notes`、`marathons` 用本地 id → 云端 uuid 映射（`cloud_map_notes` / `cloud_map_marathons`）；`race_extras` 按赛事云端 uuid；`health_*` 用日期；`quotes` / `kit_panels` 用条目 id；`timetable` 固定 `default`；`settings` 用设置 key（服务端数据写回本地时有白名单校验）；图片附件用 R2 文件名（本地 `cloud_image_paths` 记录映射、`cloud_uploaded_images` 记录已上传）。
 
 ---
 
@@ -392,7 +393,7 @@ flutter pub cache clean  # 清 Flutter 包缓存（谨慎，会影响其他项�
 | 日期/倒计时/UUID/图片落盘 | `lib/tools/tools.dart` |
 | 版本号与检查更新 | `lib/pages/about_page.dart`（关于页与更新弹窗）、`lib/services/update_service.dart`（GitHub Releases 查询/下载/安装），原生安装通道见 `MainActivity.kt`（`canInstallPackages` / `openInstallPermissionSettings` / `installApk`）、`AndroidManifest.xml` 的 `FileProvider` 与 `REQUEST_INSTALL_PACKAGES`、`res/xml/file_paths.xml` |
 | 首次运行初始化数据 | `lib/pages/welcome_page.dart`、`lib/main.dart` 的 `isFirstRun()` |
-| 云端同步（Worker 地址、同步范围、登录页） | `lib/services/cloud/cloud_config.dart`（`baseUrl` 与集合名）、`cloud_adapters.dart`（本地 ↔ 云端映射）、`cloud_sync_service.dart`（同步引擎）、`lib/pages/cloud_sync_page.dart`；服务端在 `cloudflare/src/index.js`、`cloudflare/schema.sql`；部署文档 `docs/cloud-sync.md` |
+| 云端同步（Worker 地址、同步范围、登录页） | `lib/services/cloud/cloud_config.dart`（`baseUrl` 与集合名）、`cloud_adapters.dart`（本地 ↔ 云端映射、图片附件上传下载）、`cloud_sync_service.dart`（同步引擎）、`lib/pages/cloud_sync_page.dart`；服务端在 `cloudflare/src/index.js`、`cloudflare/schema.sql`、`cloudflare/wrangler.toml`（含 R2 绑定）；部署文档 `docs/cloud-sync.md` |
 
 ### 新增页面模板
 
@@ -444,13 +445,16 @@ A：文字状态保存在 `race_extras`（按赛事 id），同时会换算回 `
 A：可切换国内镜像源；若遇到奇怪的构建缓存问题，按 `flutter clean` → `flutter pub get` 顺序处理。
 
 **Q：云端同步怎么开启？同步页提示「尚未配置」怎么办？**
-A：按 `docs/cloud-sync.md` 部署 `cloudflare/` 里的 Worker（创建 D1 → 导入 `schema.sql` → `wrangler secret put AUTH_SECRET` → `wrangler deploy`），把得到的地址填进 `lib/services/cloud/cloud_config.dart` 的 `baseUrl` 即可。不部署也不影响本地功能。
+A：按 `docs/cloud-sync.md` 部署 `cloudflare/` 里的 Worker（创建 D1 → 导入 `schema.sql` → 创建 R2 桶 `cabbbage-files`（图片附件，可选）→ `wrangler secret put AUTH_SECRET` → `wrangler deploy`），把得到的地址填进 `lib/services/cloud/cloud_config.dart` 的 `baseUrl` 即可。不部署也不影响本地功能。
 
 **Q：多设备/换账号同步会串数据吗？**
-A：服务端所有记录以 `(user_id, collection, record_id)` 为主键，`user_id` 只取自 token，接口不会信任请求里的 `user_id`；同一台设备切换账号时会弹窗确认清空本机数据并以新账号云端为准。
+A：服务端所有记录以 `(user_id, collection, record_id)` 为主键，`user_id` 只取自 token，接口不会信任请求里的 `user_id`；图片附件在 R2 的 key 固定为 `u/<token 用户 id>/<name>`，同样无法访问别人的文件；同一台设备切换账号时会弹窗确认清空本机数据并以新账号云端为准。
 
 **Q：同步冲突怎么处理？**
-A：按记录维度的 Last-Write-Wins：每条记录带最后修改时间 `updatedAt`，服务端只接受不旧于现有版本的写入，被覆盖一方的本地会自动采纳服务端版本。图片记录只同步路径文本，不同步图片文件。
+A：按记录维度的 Last-Write-Wins：每条记录带最后修改时间 `updatedAt`，服务端只接受不旧于现有版本的写入，被覆盖一方的本地会自动采纳服务端版本。图片笔记的记录和原图附件分开同步：记录按 LWW 合并，附件按同名文件覆盖上传，其它设备同步后自动下载。
+
+**Q：图片同步需要额外开通什么？没开 R2 会怎样？**
+A：需要部署时创建一个 R2 桶（`npx wrangler r2 bucket create cabbbage-files`，`wrangler.toml` 已写好绑定）。不开通也能同步文字：文件接口返回 `501 R2_NOT_CONFIGURED`，App 会降级为只同步图片笔记的文件名并在同步页给出「附件提示」，其它数据不受影响。
 
 ---
 
@@ -462,8 +466,8 @@ A：按记录维度的 Last-Write-Wins：每条记录带最后修改时间 `upda
 - **天气模块**：`lib/models/weather_model.dart` 与 `assets/weatherAnimation/` 下的 Lottie 动画目前没有页面调用，为后续功能预留。
 - **包名**：Android `applicationId` 为 `com.example.xiao_note`，iOS Bundle ID 为 `com.example.xiaoNote`，正式发布前建议替换为正式域名包名。
 - **未使用的依赖**：`provider` 当前未被引用，可在后续整理。
-- **原小程序未迁移**：微信登录、知晓云云同步/上传下载（依赖小程序账号与 BaaS），以及纯占位的 `plan` 训练课表页；云同步已改为可选的 Cloudflare Workers + D1 方案（`cloudflare/`、`docs/cloud-sync.md`）。
-- **云端同步的已知取舍**：图片文件本身不同步（仅同步路径文本，后续可接 R2）；无邮箱验证 / 找回密码 / 刷新 token；登出默认清本地 token，`POST /api/auth/logout {"all":true}` 才会让该账号所有 token 立即失效；客户端使用 `dart:io`，不支持 Flutter Web。
+- **原小程序未迁移**：微信登录、知晓云云同步/上传下载（依赖小程序账号与 BaaS），以及纯占位的 `plan` 训练课表页；云同步已改为可选的 Cloudflare Workers + D1 + R2 方案（`cloudflare/`、`docs/cloud-sync.md`）。
+- **云端同步的已知取舍**：图片附件走 R2（单张 ≤ 10MB，仅 `image/*`；云端未开通 R2 时降级为只同步文件名，删除笔记时若离线可能留下少量 R2 孤儿文件）；无邮箱验证 / 找回密码 / 刷新 token；登出默认清本地 token，`POST /api/auth/logout {"all":true}` 才会让该账号所有 token 立即失效；客户端使用 `dart:io`，不支持 Flutter Web。
 
 ---
 

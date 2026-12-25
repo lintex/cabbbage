@@ -38,6 +38,9 @@ class CloudSyncService extends GetxController with WidgetsBindingObserver {
   /// 最近一次错误信息（空串表示正常）
   final RxString lastError = ''.obs;
 
+  /// 非致命提示（例如服务端未绑定 R2、单张图片过大未上传；文字数据仍会正常同步）
+  final RxString notice = ''.obs;
+
   /// 是否开启自动同步（周期同步 + 回到前台同步 + 失败重试）
   final RxBool autoSync = true.obs;
 
@@ -167,6 +170,7 @@ class CloudSyncService extends GetxController with WidgetsBindingObserver {
     lastSyncAt.value = 0;
     pendingChanges.value = 0;
     lastError.value = '';
+    notice.value = '';
     _adoptBaselineAfterSync = true;
     await syncNow();
   }
@@ -178,6 +182,7 @@ class CloudSyncService extends GetxController with WidgetsBindingObserver {
     _debounceTimer?.cancel();
     _retryIndex = 0;
     lastError.value = '';
+    notice.value = '';
     pendingChanges.value = 0;
   }
 
@@ -198,6 +203,8 @@ class CloudSyncService extends GetxController with WidgetsBindingObserver {
     _running = true;
     syncing.value = true;
     try {
+      notice.value = '';
+      final warnings = <String>{};
       _loadState(user.id);
 
       // 首次绑定账号：若云端已有数据（新设备 / 重装后登录已有账号），先以云端为准拉取，
@@ -213,6 +220,11 @@ class CloudSyncService extends GetxController with WidgetsBindingObserver {
 
       final diff = await _buildDiff();
       pendingChanges.value = diff.length;
+
+      // 图片附件：先把本机已有但尚未上传的图片文件传上 R2，再推送记录
+      //（避免其它设备先拉到图片记录却找不到附件）；R2 未绑定时只给出提示，文字照常同步
+      warnings.addAll(await CloudAdapters.uploadPendingImages(_auth.api));
+
       final queue = List<CloudChange>.from(diff);
       var cursor = _cursor;
       var rounds = 0;
@@ -225,13 +237,14 @@ class CloudSyncService extends GetxController with WidgetsBindingObserver {
 
         final res = await _auth.api.sync(since: cursor, changes: batch);
 
-        // 1) 被服务端接受的推送 → 更新影子状态
+        // 1) 被服务端接受的推送 → 更新影子状态（删除图片笔记时顺手清理 R2 附件）
         final rejected = <String>{};
         for (final c in res.conflicts) {
           rejected.add('${c.collection}|${c.id}');
         }
         for (final c in batch) {
           if (rejected.contains('${c.collection}|${c.id}')) continue;
+          if (c.deleted) await _deleteRemoteImageOf(c);
           _setShadow(c.collection, c.id, c.deleted, c.data);
         }
 
@@ -255,10 +268,14 @@ class CloudSyncService extends GetxController with WidgetsBindingObserver {
         if (queue.isEmpty && !res.hasMore) break;
       }
 
+      // 补齐本机缺失的图片附件（刚拉取的图片记录 / 之前下载失败的记录）
+      warnings.addAll(await CloudAdapters.downloadMissingImages(_auth.api));
+
       _cursor = cursor;
       pendingChanges.value = queue.length;
       lastSyncAt.value = DateTime.now().millisecondsSinceEpoch;
       lastError.value = '';
+      if (warnings.isNotEmpty) notice.value = warnings.join('；');
       _retryIndex = 0;
       _retryTimer?.cancel();
       _retryTimer = null;
@@ -436,6 +453,25 @@ class CloudSyncService extends GetxController with WidgetsBindingObserver {
     final state = col[c.id];
     if (state == null) return false;
     return state == (c.deleted ? _deletedState : _aliveState(c.data));
+  }
+
+  /// 删除笔记被服务端接受后，顺手清理它在 R2 上的图片附件（失败不影响同步结果）。
+  /// 被服务端拒绝（冲突）的删除不会走到这里，避免误删仍存在的云端笔记附件。
+  Future<void> _deleteRemoteImageOf(CloudChange c) async {
+    if (c.collection != CloudConfig.colNotes) return;
+    final state = _shadow[c.collection]?[c.id];
+    if (state == null || !state.startsWith('d:')) return;
+    try {
+      final data = jsonDecode(state.substring(2));
+      if (data is! Map) return;
+      if ((data['cabId'] as num?)?.toInt() != 8) return;
+      final name = CloudAdapters.imageFileKey((data['text'] ?? '').toString());
+      if (name.isEmpty) return;
+      await _auth.api.deleteFile(name);
+      await CloudAdapters.forgetUploadedImage(name);
+    } catch (_) {
+      // 附件删除失败最多留下一个孤儿文件，不影响记录同步
+    }
   }
 
   /// 网络失败 / 服务端异常后按退避时间重试，网络恢复后自动继续同步
