@@ -43,7 +43,7 @@ class MarathonPage extends StatelessWidget {
                                 onPressed: (e) {
                                   mc.marathonList.remove(m);
                                 },
-                                icon: Icons.edit,
+                                icon: Icons.edit_square,
                                 backgroundColor: Colors.blue.shade300,
                                 borderRadius: BorderRadius.circular(12),
                               ),

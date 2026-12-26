@@ -51,10 +51,7 @@ class _HealthPageState extends State<HealthPage>
       appBar: GlassBar(
         title: const Text('健康记录', style: TextStyle(fontSize: 18)),
         centerTitle: true,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded),
-          onPressed: () => Navigator.of(context).maybePop(),
-        ),
+        leading: const GlassBackButton(),
       ),
       body: Column(
         children: [

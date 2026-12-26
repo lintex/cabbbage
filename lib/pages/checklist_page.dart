@@ -872,50 +872,40 @@ class _CheckListPageState extends State<CheckListPage> {
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: true,
-      leading: IconButton(
-        tooltip: '返回',
-        icon: Icon(Icons.arrow_back_ios_new_rounded,
-            size: 21, color: kitInk(context)),
-        onPressed: () => Navigator.of(context).maybePop(),
-      ),
+      leading: const GlassBackButton(),
       title: Text(
         '参赛清单',
         style: TextStyle(
             fontSize: 18, fontWeight: FontWeight.w700, color: kitInk(context)),
       ),
       actions: [
-        Center(child: _buildEditPill(context)),
-        const SizedBox(width: 4),
+        Center(child: _buildEditButton(context)),
+        const SizedBox(width: 6),
         Center(child: _buildAppBarAddButton(context)),
         const SizedBox(width: 14),
       ],
     );
   }
 
-  Widget _buildEditPill(BuildContext context) {
+  /// 编辑开关：只保留圆形图标按钮（不再带“编辑”文字，避免挤占标题）。
+  Widget _buildEditButton(BuildContext context) {
     final fg = _editing ? kitOnAccent(context) : kitAccent(context);
-    return Material(
-      color: _editing ? kitAccent(context) : kitAccentSoft(context),
-      shape: const StadiumBorder(),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => setState(() => _editing = !_editing),
-        child: Container(
-          height: 34,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          alignment: Alignment.center,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(_editing ? Icons.check_rounded : Icons.edit_rounded,
-                  size: 16, color: fg),
-              const SizedBox(width: 4),
-              Text(
-                _editing ? '完成' : '编辑',
-                style: TextStyle(
-                    fontSize: 13, fontWeight: FontWeight.w700, color: fg),
-              ),
-            ],
+    return Tooltip(
+      message: _editing ? '完成编辑' : '编辑',
+      child: Material(
+        color: _editing ? kitAccent(context) : kitAccentSoft(context),
+        shape: CircleBorder(
+          side: BorderSide(
+              color: _editing ? Colors.transparent : kitLine(context)),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => setState(() => _editing = !_editing),
+          child: SizedBox(
+            width: 38,
+            height: 38,
+            child: Icon(_editing ? Icons.check_rounded : Icons.edit_square,
+                size: 19, color: fg),
           ),
         ),
       ),
@@ -1327,7 +1317,7 @@ class _CheckListPageState extends State<CheckListPage> {
             Expanded(child: leftDraggable),
             if (_editing) ...[
               _MiniIconButton(
-                icon: Icons.edit_rounded,
+                icon: Icons.edit_square,
                 tooltip: '修改物品',
                 color: kitSub(context),
                 onTap: () => _showEditItemDialog(panelIndex, itemIndex, item),

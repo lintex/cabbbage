@@ -294,10 +294,7 @@ class _RaceEditPageState extends State<RaceEditPage> {
         title: Text(_editing != null ? '编辑比赛' : '添加比赛',
             style: const TextStyle(fontSize: 18)),
         centerTitle: true,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded),
-          onPressed: () => Navigator.of(context).maybePop(),
-        ),
+        leading: const GlassBackButton(),
         actions: [
           if (_saving)
             const Padding(

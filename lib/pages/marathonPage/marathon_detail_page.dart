@@ -80,11 +80,7 @@ class _MarathonDetailPageState extends State<MarathonDetailPage> {
             style: const TextStyle(fontSize: 18),
           ),
           centerTitle: true,
-          leading: IconButton(
-              onPressed: () => Get.back(),
-              icon: const Icon(
-                Icons.arrow_back_ios_new_rounded,
-              )),
+          leading: const GlassBackButton(),
           actions: [
             // 【按钮】修改比赛信息
             Padding(

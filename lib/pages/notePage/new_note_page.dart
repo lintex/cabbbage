@@ -41,11 +41,7 @@ class _NewNotePageState extends State<NewNotePage> {
       appBar: GlassBar(
         title: const Text('新笔记', style: TextStyle(fontSize: 18)),
         centerTitle: true,
-        leading: IconButton(
-          tooltip: '返回',
-          onPressed: () => Navigator.of(context).maybePop(),
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 21),
-        ),
+        leading: const GlassBackButton(),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 14),

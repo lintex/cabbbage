@@ -182,7 +182,7 @@ class _EditNotePageState extends State<EditNotePage> {
       pills.add(const NoteStatusPill(
         text: '草稿',
         color: kNoteAmber,
-        icon: Icons.edit_note_rounded,
+        icon: Icons.edit_square,
       ));
     }
     return pills;
@@ -219,11 +219,7 @@ class _EditNotePageState extends State<EditNotePage> {
       appBar: GlassBar(
         title: const Text('修改笔记', style: TextStyle(fontSize: 18)),
         centerTitle: true,
-        leading: IconButton(
-          tooltip: '保存并返回',
-          onPressed: _saveAndBack,
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 21),
-        ),
+        leading: GlassBackButton(tooltip: '保存并返回', onPressed: _saveAndBack),
         actions: [
           PopupMenuButton<String>(
             tooltip: '转换类型',
@@ -246,7 +242,7 @@ class _EditNotePageState extends State<EditNotePage> {
                 ),
                 _menuItem(
                   value: 'toDraft',
-                  icon: Icons.edit_note_rounded,
+                  icon: Icons.edit_square,
                   label: '转成草稿',
                   enabled: _cabId != 10,
                 ),

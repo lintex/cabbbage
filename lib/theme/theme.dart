@@ -140,6 +140,10 @@ ThemeData darkMode = ThemeData(
         cursorColor: Colors.lightGreen.shade700,
         selectionColor: Colors.lightGreen.shade200,
         selectionHandleColor: Colors.lightGreen.shade700),
+    checkboxTheme: const CheckboxThemeData(
+      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      visualDensity: VisualDensity.compact,
+    ),
     // floatActionButton 颜色
     floatingActionButtonTheme: const FloatingActionButtonThemeData(
       backgroundColor: Color.fromARGB(255, 60, 84, 32),

@@ -93,10 +93,7 @@ class _RaceDetailPageState extends State<RaceDetailPage> {
           appBar: GlassBar(
             title: const Text('赛事详情', style: TextStyle(fontSize: 18)),
             centerTitle: true,
-            leading: IconButton(
-              icon: const Icon(Icons.arrow_back_ios_new_rounded),
-              onPressed: () => Navigator.of(context).maybePop(),
-            ),
+            leading: const GlassBackButton(),
           ),
           body: Center(
             child: Text(
@@ -112,14 +109,11 @@ class _RaceDetailPageState extends State<RaceDetailPage> {
         appBar: GlassBar(
           title: const Text('赛事详情', style: TextStyle(fontSize: 18)),
           centerTitle: true,
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back_ios_new_rounded),
-            onPressed: () => Navigator.of(context).maybePop(),
-          ),
+          leading: const GlassBackButton(),
           actions: [
             IconButton(
               tooltip: '编辑赛事',
-              icon: const Icon(Icons.edit_outlined),
+              icon: const Icon(Icons.edit_square),
               onPressed: () => _openEdit(m),
             ),
           ],
@@ -418,7 +412,7 @@ class _RaceDetailPageState extends State<RaceDetailPage> {
               height: 46,
               child: ElevatedButton.icon(
                 onPressed: () => _openEdit(m),
-                icon: const Icon(Icons.edit_rounded, size: 17),
+                icon: const Icon(Icons.edit_square, size: 17),
                 label: const Text(
                   '编辑赛事',
                   style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),

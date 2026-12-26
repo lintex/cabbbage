@@ -112,12 +112,7 @@ class EditMarathonPage extends StatelessWidget {
             style: TextStyle(fontSize: 18),
           ),
           centerTitle: true,
-          leading: IconButton(
-              onPressed: () => Get.back(),
-              icon: const Icon(
-                Icons.arrow_back_ios_new_rounded,
-                size: 25,
-              )),
+          leading: const GlassBackButton(),
           actions: [
             // 右边确认按钮
             _submitButton(marathon, marathonDate, isChosen)

@@ -232,15 +232,18 @@ class _SettingPageState extends State<SettingPage> {
             trailing: const MyTrailing(),
             onPressed: () => Get.toNamed('/cloud'),
           ),
-          Obx(() {
-            final weather = Get.find<WeatherController>();
-            final manual = weather.manualCity;
-            return MySettingsTile(
-              title: '天气城市',
-              trailing: MyTrailing(text: manual.isEmpty ? '自动定位' : manual),
-              onPressed: _editWeatherCity,
-            );
-          }),
+          // 注意：WeatherController.manualCity 是普通 getter（读本地存储），
+          // 不是 .obs 可观察变量，不能包在 Obx 里，否则 GetX 会抛
+          // “[Get] the improper use of a GetX has been detected” 绿屏。
+          // 城市修改后 _saveWeatherCity 里会 setState 重建。
+          MySettingsTile(
+            title: '天气城市',
+            trailing: MyTrailing(
+                text: Get.find<WeatherController>().manualCity.isEmpty
+                    ? '自动定位'
+                    : Get.find<WeatherController>().manualCity),
+            onPressed: _editWeatherCity,
+          ),
           MySettingsTile(
             title: '自动切换黑夜模式',
             trailing: Switch(

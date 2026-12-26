@@ -222,6 +222,29 @@ class GlassBar extends StatelessWidget implements PreferredSizeWidget {
   }
 }
 
+/// 全局统一的左上角玻璃返回按钮：44×44 正圆，图标居中。
+///
+/// 所有页面的导航栏 leading 都用它，避免有的页面是裸图标按钮、有的页面是
+/// 默认形状按钮，导致返回键形状不统一。
+class GlassBackButton extends StatelessWidget {
+  const GlassBackButton({super.key, this.onPressed, this.tooltip = '返回'});
+
+  final VoidCallback? onPressed;
+  final String tooltip;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: GlassIconButton(
+        icon: const Icon(Icons.arrow_back_ios_new_rounded),
+        iconSize: 20,
+        onPressed: onPressed ?? () => Navigator.of(context).maybePop(),
+      ),
+    );
+  }
+}
+
 /// 玻璃弹窗：替代 `AlertDialog` 的外观（title / content / actions 写法一致）。
 ///
 /// 用 `showDialog(builder: (ctx) => GlassAlertDialog(...))` 弹出，

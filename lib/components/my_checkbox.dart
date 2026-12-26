@@ -63,6 +63,11 @@ class MyCheckbox extends StatelessWidget {
           fullText ? CrossAxisAlignment.start : CrossAxisAlignment.center,
       children: [
         Checkbox(
+            // 显式锁定为 shrinkWrap + compact：Checkbox 的命中尺寸 40-8=32，
+            // 与下面 _checkboxSize=32 的对齐基准一致。否则浅色主题里配了、深色
+            // 主题没配时会退回 48×48，选择框中心比文字低 8dp 变成不对齐。
+            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            visualDensity: VisualDensity.compact,
             activeColor: Colors.lightGreen.shade400,
             side: WidgetStateBorderSide.resolveWith(
               (Set<WidgetState> states) {

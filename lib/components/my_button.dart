@@ -30,6 +30,9 @@ class MyButton extends StatelessWidget {
         (isNeutral ? (isDark ? Colors.white : Colors.black87) : Colors.white);
     return GlassButton.custom(
       onTap: onPressed,
+      // 不指定 shape 时 GlassButton.custom 默认是 LiquidOval（正椭圆），
+      // 宽按钮会被画成又扁又长的椭圆；统一改成大圆角（1000）的超椭圆胶囊。
+      shape: const LiquidRoundedSuperellipse(borderRadius: 1000),
       style: isNeutral ? GlassButtonStyle.filled : GlassButtonStyle.prominent,
       tintColor: isNeutral ? null : color,
       height: 48,

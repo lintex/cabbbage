@@ -35,7 +35,7 @@
 - 轻量配置（主题、昵称、UUID、版本号）也存 `GetStorage`；
 - 云端同步（可选）：Cloudflare Worker + D1 提供注册 / 登录 / 登出与增量同步接口，按 `user_id` 严格隔离；Cloudflare R2 存放笔记图片附件（同样按账号前缀隔离，未开通 R2 时自动降级为只同步文字）；本地读写不依赖网络，断网照常使用，网络恢复后自动同步。
 
-- 当前版本：`26.1226.2049`（`pubspec.yaml` 写作 `26.12.26+26122620`，构建时用 `--build-name=26.1226.2049 --build-number=26122620`）
+- 当前版本：`26.1226.2136`（`pubspec.yaml` 写作 `26.12.26+26122621`，构建时用 `--build-name=26.1226.2136 --build-number=26122621`）
 - 视觉风格：全项目已改为 **iOS 26 风格「液态玻璃」（Liquid Glass）**，基于社区标准包 `liquid_glass_widgets`（详见下文「液态玻璃视觉」）
 - 版本规则：统一使用「两位年份.月日.时分」三段式，如 `26.1223.1958`（月日四位、24 小时制两位时分）；Android `versionCode` 取 `YYMMDDHH`（如 `26122319`，不超过 2100000000）
 - 状态管理：**GetX**（路由、依赖注入、响应式）
@@ -351,11 +351,13 @@ flutter test
 | `GlassWallpaper` / `GlassBackdrop` | 全屏柔和光斑渐变壁纸（日间浅绿/天蓝/暖黄，夜间深色），给玻璃提供可折射的底色；在 `main.dart` 的 `MaterialApp.builder` 里用 `GlassBackdrop` 包住整棵树 | 纯色 Scaffold 底 |
 | `GlassPanel` | 玻璃卡片 / 面板（底层 `GlassContainer` + `LiquidRoundedSuperellipse` 圆角） | 纯色 `Container(decoration: …)` |
 | `GlassBar` | 顶部玻璃导航栏（底层 `GlassAppBar`，固定毛玻璃） | `AppBar` / `MyAppBar` |
+| `GlassBackButton` | 统一左上角返回键：44×44 正圆 `GlassIconButton`（所有页面导航栏 leading 都用它，不再混用裸 `IconButton`） | `IconButton(arrow_back…)` |
 | `GlassAlertDialog` | 玻璃弹窗（参数与原 `AlertDialog` 兼容） | `AlertDialog` |
 | `showGlassSheet` | 玻璃底部弹窗（含安全区 + 键盘避让） | `Get.bottomSheet` / `showModalBottomSheet` |
 | `glassFill` / `glassStroke` | 轻量半透明填充 / 描边色，给日历格子、分段条、输入框等大量重复的小色块用（不跑着色器，省性能） | `colorScheme.primary` / `surface` 纯色底 |
 
 - 启动入口：`main.dart` 用 `LiquidGlassWidgets.wrap(theme: GlassThemeData.ios27(), adaptiveQuality: true, brightnessResolver: Theme.maybeBrightnessOf, child: …)` 开启，全局主题 `lib/theme/theme.dart` 把 Scaffold / AppBar / Drawer 底色都设为透明，让壁纸透出来。
+- 按钮形状：`GlassButton.custom` 不传 `shape` 时默认是 `LiquidOval`（正椭圆），宽按钮会被拉成扁椭圆，所以 `MyButton` 统一显式指定超椭圆胶囊 `LiquidRoundedSuperellipse(borderRadius: 1000)`；FAB / 圆形图标按钮保持 1:1 正方形 + `LiquidOval`（正圆）。
 - 依赖：`liquid_glass_widgets: ^1.33.0`（要求 **Flutter ≥ 3.41**；Flutter 官方 `flutter/packages` 的 `liquid_glass` 分支（`cupertino_ui` 包内）尚未发布到 pub.dev，社区包是目前可用的事实标准）。
 - 工具链：已从 Flutter 3.24.5 升级到 **Flutter 3.50.4（Dart 3.14.4）**，配套 Gradle 9.5 / AGP 9.3.1 / Kotlin 2.4.20 / compileSdk 36（Android SDK 新增 `platforms;android-36`、`build-tools;36.0.0`）；旧 SDK 保留在 `~/development/flutter-3.24.5-old`。
 - 本机构建需带国内镜像环境变量（`~/.gradle/init.gradle` 里也配了阿里云 Maven 镜像）：
@@ -371,8 +373,8 @@ export PATH="$HOME/development/flutter/bin:$PATH"
 ### 构建
 
 ```bash
-# Android（版本号规则：两位年份.月日.时分，如 26.1226.2049）
-flutter build apk --release --target-platform android-arm64 --build-name="26.1226.2049" --build-number=26122620
+# Android（版本号规则：两位年份.月日.时分，如 26.1226.2136）
+flutter build apk --release --target-platform android-arm64 --build-name="26.1226.2136" --build-number=26122621
 
 # iOS
 flutter build ios --release
