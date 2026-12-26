@@ -35,7 +35,7 @@
 - 轻量配置（主题、昵称、UUID、版本号）也存 `GetStorage`；
 - 云端同步（可选）：Cloudflare Worker + D1 提供注册 / 登录 / 登出与增量同步接口，按 `user_id` 严格隔离；Cloudflare R2 存放笔记图片附件（同样按账号前缀隔离，未开通 R2 时自动降级为只同步文字）；本地读写不依赖网络，断网照常使用，网络恢复后自动同步。
 
-- 当前版本：`26.1226.1931`（`pubspec.yaml` 写作 `26.12.26+26122619`，构建时用 `--build-name=26.1226.1931 --build-number=26122619`）
+- 当前版本：`26.1226.2049`（`pubspec.yaml` 写作 `26.12.26+26122620`，构建时用 `--build-name=26.1226.2049 --build-number=26122620`）
 - 视觉风格：全项目已改为 **iOS 26 风格「液态玻璃」（Liquid Glass）**，基于社区标准包 `liquid_glass_widgets`（详见下文「液态玻璃视觉」）
 - 版本规则：统一使用「两位年份.月日.时分」三段式，如 `26.1223.1958`（月日四位、24 小时制两位时分）；Android `versionCode` 取 `YYMMDDHH`（如 `26122319`，不超过 2100000000）
 - 状态管理：**GetX**（路由、依赖注入、响应式）
@@ -371,8 +371,8 @@ export PATH="$HOME/development/flutter/bin:$PATH"
 ### 构建
 
 ```bash
-# Android（版本号规则：两位年份.月日.时分，如 26.1226.1931）
-flutter build apk --release --target-platform android-arm64 --build-name="26.1226.1931" --build-number=26122619
+# Android（版本号规则：两位年份.月日.时分，如 26.1226.2049）
+flutter build apk --release --target-platform android-arm64 --build-name="26.1226.2049" --build-number=26122620
 
 # iOS
 flutter build ios --release

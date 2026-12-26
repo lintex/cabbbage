@@ -16,6 +16,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:cabbbage/theme/glass.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 // 仪表盘四个模块的主题色（与桌面小组件的强调色保持一致）
 const Color _accentRace = Color(0xFFE07A3F); // 马拉松：暖橙
@@ -194,6 +195,14 @@ class _DashboardPageState extends State<DashboardPage> {
       appBar: GlassBar(
         centerTitle: true,
         backgroundColor: scheme.surface,
+        // GlassAppBar 不会像 AppBar 那样因 Scaffold 带 drawer 自动加菜单键，这里手动补上
+        leading: Builder(
+          builder: (ctx) => GlassIconButton(
+            icon: const Icon(Icons.menu_rounded),
+            iconSize: 22,
+            onPressed: () => Scaffold.of(ctx).openDrawer(),
+          ),
+        ),
         title: GestureDetector(
           onTap: () => Get.toNamed('/timeline'),
           onLongPress: () => weather.refreshWeather(force: true),
