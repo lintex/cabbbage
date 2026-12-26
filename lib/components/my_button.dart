@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
@@ -16,25 +18,48 @@ class MyButton extends StatelessWidget {
 
   static const Color _neutral = Color.fromARGB(255, 222, 222, 222);
 
+  /// 低饱和度的浅灰/白系颜色（默认灰、grey.shade200~400、主题的浅灰 primary 等）
+  /// 统一按中性毛玻璃处理，不当作彩色着色。
+  static bool _isGreyish(Color c) {
+    final r = c.r, g = c.g, b = c.b;
+    final maxC = math.max(r, math.max(g, b));
+    final minC = math.min(r, math.min(g, b));
+    if (maxC <= 0) return true;
+    final sat = (maxC - minC) / maxC;
+    return sat < 0.06 && maxC > 0.5;
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final scheme = Theme.of(context).colorScheme;
-    // 原设计里「取消 / 次要按钮」传的是 scheme.primary、scheme.surface 或默认灰，
-    // 玻璃风格下这些都按中性毛玻璃处理；只有明确传入彩色（如浅绿）才着色。
-    final isNeutral = color == null ||
-        color == _neutral ||
-        color == scheme.primary ||
-        color == scheme.surface;
-    final Color fg = textColor ??
-        (isNeutral ? (isDark ? Colors.white : Colors.black87) : Colors.white);
+    // 原设计里「取消 / 次要按钮」传的是 scheme.primary、scheme.surface、默认灰
+    // 或 grey.shade300 这类浅灰，玻璃风格下都按中性毛玻璃处理；只有明确传入
+    // 彩色（如浅绿）才着色。
+    final bg = color;
+    final isNeutral = bg == null ||
+        bg == _neutral ||
+        bg == scheme.primary ||
+        bg == scheme.surface ||
+        _isGreyish(bg);
+    // 文字颜色：显式传入的优先；中性毛玻璃跟主题（白天黑 / 夜间白）；
+    // 着色按钮按底色亮度选黑或白——浅绿这类亮底用黑字，保证白天模式可读
+    // （与旧版默认黑色文字保持一致）。
+    final Color fg;
+    if (textColor != null) {
+      fg = textColor!;
+    } else if (isNeutral) {
+      fg = isDark ? Colors.white : Colors.black87;
+    } else {
+      fg = bg!.computeLuminance() > 0.45 ? Colors.black87 : Colors.white;
+    }
     return GlassButton.custom(
       onTap: onPressed,
       // 不指定 shape 时 GlassButton.custom 默认是 LiquidOval（正椭圆），
       // 宽按钮会被画成又扁又长的椭圆；统一改成大圆角（1000）的超椭圆胶囊。
       shape: const LiquidRoundedSuperellipse(borderRadius: 1000),
       style: isNeutral ? GlassButtonStyle.filled : GlassButtonStyle.prominent,
-      tintColor: isNeutral ? null : color,
+      tintColor: isNeutral ? null : bg,
       height: 48,
       child: Text(
         text,

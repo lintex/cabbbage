@@ -1,6 +1,7 @@
 import 'package:feedback/feedback.dart';
 import 'messages.dart';
 import 'pages/unknown_route_page.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:get/get.dart';
@@ -106,15 +107,23 @@ Future<void> main() async {
       themeMode: themeMode,
       builder: (context, child) {
         final fontCtrl = Get.find<FontScaleController>();
+        // 液态玻璃的 GlassAppBar 标题与 GlassIconButton 默认图标色取自
+        // CupertinoTheme / CupertinoColors.label，没有 CupertinoTheme 祖先时会跟着
+        // 系统亮度走（白天模式仍是白字）。这里按 App 当前主题亮度显式提供
+        // CupertinoTheme，保证浅色主题下玻璃控件的前景色解析为深色。
+        final brightness = Theme.of(context).brightness;
         return ValueListenableBuilder<double>(
           valueListenable: fontCtrl.scaleNotifier,
           builder: (_, scale, __) => MediaQuery(
             data: MediaQuery.of(context).copyWith(
               textScaler: TextScaler.linear(scale),
             ),
-            // 液态玻璃：整个 App 的内容都叠在全局玻璃壁纸上（页面 Scaffold 已设为透明）
-            child: GlassBackdrop(
-              child: child ?? const SizedBox.shrink(),
+            child: CupertinoTheme(
+              data: CupertinoThemeData(brightness: brightness),
+              // 液态玻璃：整个 App 的内容都叠在全局玻璃壁纸上（页面 Scaffold 已设为透明）
+              child: GlassBackdrop(
+                child: child ?? const SizedBox.shrink(),
+              ),
             ),
           ),
         );

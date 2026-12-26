@@ -162,8 +162,12 @@ class MyDrawer extends StatelessWidget {
                     final version = snapshot.data ?? '';
                     return Text(
                       version.isEmpty ? '' : 'Version: $version',
+                      // 跟随主题的三级文字色：白天是深灰、夜间是中灰，
+                      // 避免写死的浅灰在白天浅色玻璃上看不清
                       style: TextStyle(
-                          fontSize: 12, color: Colors.grey.shade400),
+                        fontSize: 12,
+                        color: Theme.of(context).colorScheme.tertiary,
+                      ),
                     );
                   },
                 ),
