@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 class MyCircleButton extends StatelessWidget {
   const MyCircleButton(
@@ -8,12 +9,10 @@ class MyCircleButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      height: 35,
-      decoration: BoxDecoration(
-          shape: BoxShape.circle, color: Theme.of(context).colorScheme.primary),
-      child: IconButton(
-          icon: Icon(buttonIcon), iconSize: 20, onPressed: onPressed),
+    return GlassIconButton(
+      icon: Icon(buttonIcon),
+      iconSize: 20,
+      onPressed: onPressed ?? () {},
     );
   }
 }

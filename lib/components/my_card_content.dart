@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:cabbbage/components/my_checkbox.dart';
+import 'package:cabbbage/components/my_markdown_text.dart';
 import 'package:cabbbage/components/my_read_more_text.dart';
 import 'package:cabbbage/models/note.dart';
 import 'package:flutter/material.dart';
@@ -31,11 +32,10 @@ class MyCardContent extends StatelessWidget {
       case >= 250:
         return textCollapsed
             ? MyReadMoreText(note.text)
-            : Text(
-                note.text,
-              );
+            : MyMarkdownText(note.text);
       default:
-        return Text(note.text);
+        // 草稿等其它类型：同样按所见即所得样式渲染
+        return MyMarkdownText(note.text);
     }
   }
 }

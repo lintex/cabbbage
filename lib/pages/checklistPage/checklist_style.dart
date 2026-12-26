@@ -1,3 +1,4 @@
+import 'package:cabbbage/theme/glass.dart';
 import 'package:flutter/material.dart';
 
 /// 参赛清单统一视觉：沿用全局清爽绿作为强调色，卡片跟随日夜主题。
@@ -16,8 +17,8 @@ Color kitAccent(BuildContext context) =>
 Color kitOnAccent(BuildContext context) =>
     kitDark(context) ? const Color(0xFF1D2910) : Colors.white;
 
-/// 卡片底色（与旧版一致的灰卡片）。
-Color kitCard(BuildContext context) => Theme.of(context).colorScheme.primary;
+/// 卡片底色（液态玻璃风格：半透明白）。
+Color kitCard(BuildContext context) => glassFill(context);
 
 /// 卡片内部更浅/更深的嵌入区域底色。
 Color kitInset(BuildContext context) => kitDark(context)
@@ -28,11 +29,6 @@ Color kitInset(BuildContext context) => kitDark(context)
 Color kitLine(BuildContext context) => kitDark(context)
     ? Colors.white.withOpacity(0.07)
     : Colors.black.withOpacity(0.07);
-
-/// 进度环 / 进度条轨道。
-Color kitTrack(BuildContext context) => kitDark(context)
-    ? Colors.white.withOpacity(0.08)
-    : Colors.black.withOpacity(0.08);
 
 Color kitInk(BuildContext context) =>
     Theme.of(context).colorScheme.inversePrimary;

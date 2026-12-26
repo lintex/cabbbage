@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:cabbbage/theme/glass.dart';
 
 class WelcomePage extends StatelessWidget {
   const WelcomePage({super.key});
@@ -15,7 +16,7 @@ class WelcomePage extends StatelessWidget {
     Database db = Get.find();
 
     return Scaffold(
-        appBar: AppBar(title: const Text("Welcome")),
+        appBar: GlassBar(title: const Text("Welcome")),
         body: Center(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,

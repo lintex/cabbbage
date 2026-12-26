@@ -33,13 +33,22 @@ Color whiteText = const Color.fromARGB(255, 229, 229, 229);
 ThemeData lightMode = ThemeData(
     useMaterial3: true,
     brightness: Brightness.light,
-    appBarTheme: AppBarTheme(
-      backgroundColor: bg,
-      surfaceTintColor: bg, // 这个颜色设置后，AppBar背景不会因为下面滚动内容而变化
+    // 液态玻璃：页面底色透明，露出全局玻璃壁纸（见 theme/glass.dart）
+    appBarTheme: const AppBarTheme(
+      backgroundColor: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+    ),
+    drawerTheme: const DrawerThemeData(
+      backgroundColor: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
+      shadowColor: Colors.transparent,
+      elevation: 0,
     ),
     dividerTheme:
         const DividerThemeData(color: Colors.transparent), // 去除底部分隔线颜色
-    scaffoldBackgroundColor: bg,
+    scaffoldBackgroundColor: Colors.transparent,
     colorScheme: ColorScheme.light(
       surface: bg,
       primary: const Color.fromARGB(255, 233, 233, 233),
@@ -96,13 +105,21 @@ ThemeData lightMode = ThemeData(
 
 ThemeData darkMode = ThemeData(
     brightness: Brightness.dark,
-    appBarTheme: AppBarTheme(
-      backgroundColor: blackBg,
-      surfaceTintColor: blackBg,
+    appBarTheme: const AppBarTheme(
+      backgroundColor: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+    ),
+    drawerTheme: const DrawerThemeData(
+      backgroundColor: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
+      shadowColor: Colors.transparent,
+      elevation: 0,
     ),
     dividerTheme:
         const DividerThemeData(color: Colors.transparent), // 去除底部分隔线颜色
-    scaffoldBackgroundColor: blackBg,
+    scaffoldBackgroundColor: Colors.transparent,
     colorScheme: ColorScheme.dark(
       surface: blackBg,
       primary: const Color.fromARGB(255, 50, 50, 50),

@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:cabbbage/components/my_markdown_text.dart';
 import 'package:cabbbage/models/database.dart';
 import 'package:cabbbage/models/note.dart';
 import 'package:flutter/material.dart';
@@ -21,10 +22,10 @@ const int kQuotePreviewMaxChars = 20;
 /// 2. 该行有多个句子时，只取第一句话（到第一个句末标点为止）；
 /// 3. 超过 [maxChars] 个字时截断并加省略号「…」。
 String quotePreviewFromNote(String raw, {int maxChars = kQuotePreviewMaxChars}) {
-  // 1. 第一行非空内容
+  // 1. 第一行非空内容（先去掉 Markdown 标记，避免语录里露出 ## / ** 等符号）
   String line = '';
   for (final l in raw.split(RegExp(r'\r?\n|\r'))) {
-    final t = l.replaceAll(RegExp(r'[ \t\u3000]+'), ' ').trim();
+    final t = notePreviewText(l);
     if (t.isNotEmpty) {
       line = t;
       break;

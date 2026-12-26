@@ -1,4 +1,5 @@
 import 'package:cabbbage/tools/tools.dart';
+import 'package:cabbbage/theme/glass.dart';
 import 'package:flutter/material.dart';
 
 /// 最近 4 天的快捷日期选择（今天 / 昨天 / 前天 / 大前天）。
@@ -30,7 +31,7 @@ class MyDateSelector extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 decoration: BoxDecoration(
-                  color: selected ? accent : scheme.primary,
+                  color: selected ? accent : glassFill(context),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Column(

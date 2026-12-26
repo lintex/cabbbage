@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import 'package:cabbbage/models/marathon.dart';
 import 'package:cabbbage/tools/tools.dart';
 import 'dart:async';
+import 'package:cabbbage/theme/glass.dart';
 
 class MarathonDetailPage extends StatefulWidget {
   const MarathonDetailPage({
@@ -73,7 +74,7 @@ class _MarathonDetailPageState extends State<MarathonDetailPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-        appBar: AppBar(
+        appBar: GlassBar(
           title: Text(
             currentMarathon.name,
             style: const TextStyle(fontSize: 18),

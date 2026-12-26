@@ -1,3 +1,4 @@
+import 'package:cabbbage/theme/glass.dart';
 import 'package:flutter/material.dart';
 
 /// 统一风格的表单输入框：圆角描边 + 主题色文字，适配深浅色。
@@ -31,7 +32,7 @@ class MyInputField extends StatelessWidget {
     final focus = Theme.of(context).focusColor;
     final border = OutlineInputBorder(
       borderRadius: BorderRadius.circular(10),
-      borderSide: BorderSide(color: scheme.outline, width: 1),
+      borderSide: BorderSide(color: glassStroke(context), width: 1),
     );
     return TextField(
       controller: controller,
@@ -46,7 +47,7 @@ class MyInputField extends StatelessWidget {
       decoration: InputDecoration(
         isDense: true,
         filled: true,
-        fillColor: scheme.surface,
+        fillColor: glassFill(context),
         labelText: label.isEmpty ? null : label,
         hintText: hint.isEmpty ? null : hint,
         labelStyle: TextStyle(color: scheme.tertiary, fontSize: 13),

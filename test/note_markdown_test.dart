@@ -1,0 +1,157 @@
+import 'package:cabbbage/components/my_markdown_text.dart';
+import 'package:cabbbage/components/my_read_more_text.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+String _plain(InlineSpan span) {
+  final buffer = StringBuffer();
+  void walk(InlineSpan s) {
+    if (s is TextSpan) {
+      if (s.text != null) buffer.write(s.text);
+      for (final child in s.children ?? const <InlineSpan>[]) {
+        walk(child);
+      }
+    }
+  }
+
+  walk(span);
+  return buffer.toString();
+}
+
+List<TextSpan> _leaves(InlineSpan span) {
+  final out = <TextSpan>[];
+  void walk(InlineSpan s) {
+    if (s is! TextSpan) return;
+    final text = s.text;
+    if (text != null && text.isNotEmpty) out.add(s);
+    for (final child in s.children ?? const <InlineSpan>[]) {
+      walk(child);
+    }
+  }
+
+  walk(span);
+  return out;
+}
+
+void main() {
+  group('笔记只读 Markdown 渲染', () {
+    const base = TextStyle(fontSize: 16);
+
+    test('标题、加粗、行内代码、引用的标记符号都不显示，且样式与编辑页一致', () {
+      final span = buildNoteMarkdownSpan(
+        text: '## 最浪漫的事\n**秘密**和`代码`\n> 引用的话',
+        baseStyle: base,
+        dark: false,
+      );
+      expect(_plain(span), '最浪漫的事\n秘密和代码\n> 引用的话');
+
+      final leaves = _leaves(span);
+      final heading = leaves.firstWhere((s) => s.text == '最浪漫的事');
+      expect(heading.style?.fontSize, 21);
+      expect(heading.style?.fontWeight, FontWeight.w800);
+
+      final bold = leaves.firstWhere((s) => s.text == '秘密');
+      expect(bold.style?.fontWeight, FontWeight.w800);
+
+      final code = leaves.firstWhere((s) => s.text == '代码');
+      expect(code.style?.fontFamily, 'monospace');
+
+      final quoteMark = leaves.firstWhere((s) => s.text!.startsWith('>'));
+      expect(quoteMark.style?.color, const Color(0xFF6557C8));
+      final quoteText = leaves.firstWhere((s) => s.text == '引用的话');
+      expect(quoteText.style?.fontStyle, FontStyle.italic);
+    });
+
+    test('深色模式下代码与引用使用深色配色', () {
+      final span = buildNoteMarkdownSpan(
+        text: '`code`\n> quote',
+        baseStyle: base,
+        dark: true,
+      );
+      final leaves = _leaves(span);
+      expect(
+          leaves.firstWhere((s) => s.text == 'code').style?.color,
+          const Color(0xFFFF9DB8));
+      expect(
+          leaves.firstWhere((s) => s.text == 'quote').style?.color,
+          const Color(0xFFB9AEFF));
+    });
+
+    test('未闭合的标记按普通文本显示', () {
+      final span = buildNoteMarkdownSpan(
+        text: '**还没写完',
+        baseStyle: base,
+        dark: false,
+      );
+      expect(_plain(span), '**还没写完');
+    });
+
+    test('notePreviewText 去掉各类标记并压成单行', () {
+      expect(
+        notePreviewText('## 最浪漫的事\n\n**秘密** 和 `代码`\n> 引用'),
+        '最浪漫的事 秘密 和 代码 引用',
+      );
+      expect(notePreviewText('普通的一句话'), '普通的一句话');
+    });
+
+    testWidgets('MyMarkdownText 完整展示时不会露出 ## 标记', (tester) async {
+      await tester.pumpWidget(const MaterialApp(
+        home: Scaffold(
+          body: MyMarkdownText('## 最浪漫的事\n**秘密**'),
+        ),
+      ));
+      expect(find.textContaining('最浪漫的事', findRichText: true),
+          findsOneWidget);
+      final rich = tester
+          .widget<RichText>(find.descendant(
+              of: find.byType(MyMarkdownText),
+              matching: find.byType(RichText)));
+      expect(_plain(rich.text), '最浪漫的事\n秘密');
+    });
+
+    testWidgets('MyReadMoreText 长文折叠后显示「… 展开」', (tester) async {
+      final longText = List.generate(12, (i) => '第${i + 1}行 **加粗文字**').join('\n');
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: SizedBox(width: 220, child: MyReadMoreText(longText)),
+        ),
+      ));
+      expect(find.textContaining('展开', findRichText: true), findsOneWidget);
+      final rich = tester.widget<RichText>(
+        find.descendant(
+          of: find.byType(MyReadMoreText),
+          matching: find.byType(RichText),
+        ),
+      );
+      final shown = _plain(rich.text);
+      expect(shown.contains('**'), isFalse);
+      expect(shown.contains('第12行'), isFalse);
+    });
+
+    testWidgets('MyReadMoreText 点击「展开」后显示全文和「收起」，不触发外层卡片点击',
+        (tester) async {
+      final longText = List.generate(12, (i) => '第${i + 1}行 **加粗文字**').join('\n');
+      var cardTapped = false;
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => cardTapped = true,
+            child: SizedBox(width: 220, child: MyReadMoreText(longText)),
+          ),
+        ),
+      ));
+      await tester.tapOnText(find.textRange.ofSubstring('展开'));
+      await tester.pump();
+      expect(cardTapped, isFalse);
+      expect(find.textContaining('收起', findRichText: true), findsOneWidget);
+      final rich = tester.widget<RichText>(
+        find.descendant(
+          of: find.byType(MyReadMoreText),
+          matching: find.byType(RichText),
+        ),
+      );
+      expect(_plain(rich.text).contains('第12行'), isTrue);
+    });
+  });
+}

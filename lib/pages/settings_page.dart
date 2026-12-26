@@ -9,11 +9,11 @@ import 'package:cabbbage/controllers/weather_controller.dart';
 import 'package:cabbbage/services/widget_bridge.dart';
 import 'package:cabbbage/tools/markdown_exporter.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
+import 'package:cabbbage/theme/glass.dart';
 
-/// 设置页：昵称、UUID、深色模式（自动跟随系统 / 手动）、字体三档、系统管理、关于。
+/// 设置页：昵称、深色模式（自动跟随系统 / 手动）、字体三档、系统管理、关于。
 class SettingPage extends StatefulWidget {
   const SettingPage({super.key});
 
@@ -25,7 +25,6 @@ class _SettingPageState extends State<SettingPage> {
   final GetStorage box = GetStorage();
 
   String _userName = 'Guest';
-  String _uuid = '';
   bool _autoDarkMode = true;
   bool _isDarkMode = false;
   bool _exporting = false;
@@ -34,7 +33,6 @@ class _SettingPageState extends State<SettingPage> {
   void initState() {
     super.initState();
     _userName = (box.read('userName') ?? 'Guest').toString();
-    _uuid = (box.read('uuid') ?? '').toString();
     _autoDarkMode = box.read('autoDarkMode') ?? true;
     _isDarkMode = box.read('isDarkMode') ?? false;
   }
@@ -50,7 +48,7 @@ class _SettingPageState extends State<SettingPage> {
     final ctl = TextEditingController(text: _userName);
     await showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => GlassAlertDialog(
         title: const Text('设置昵称'),
         content: MyInputField(
           controller: ctl,
@@ -89,7 +87,7 @@ class _SettingPageState extends State<SettingPage> {
     final ctl = TextEditingController(text: weather.manualCity);
     await showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => GlassAlertDialog(
         title: const Text('天气城市'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -139,19 +137,6 @@ class _SettingPageState extends State<SettingPage> {
     );
   }
 
-  Future<void> _copyUuid() async {
-    if (_uuid.isEmpty) {
-      Get.snackbar('提示', '暂无 UUID',
-          duration: const Duration(seconds: 1),
-          snackPosition: SnackPosition.BOTTOM);
-      return;
-    }
-    await Clipboard.setData(ClipboardData(text: _uuid));
-    Get.snackbar('已复制', 'UUID 已复制到剪贴板',
-        duration: const Duration(seconds: 1),
-        snackPosition: SnackPosition.BOTTOM);
-  }
-
   Future<void> _exportMarkdown() async {
     if (_exporting) return;
     setState(() => _exporting = true);
@@ -185,7 +170,7 @@ class _SettingPageState extends State<SettingPage> {
     final scheme = Theme.of(context).colorScheme;
     await showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => GlassAlertDialog(
         title: const Text('桌面小组件'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -231,9 +216,6 @@ class _SettingPageState extends State<SettingPage> {
     final scheme = Theme.of(context).colorScheme;
     final accent = Theme.of(context).focusColor;
     final fontCtrl = Get.find<FontScaleController>();
-    final shortUuid = _uuid.isEmpty
-        ? '未知'
-        : '${_uuid.substring(0, _uuid.length < 8 ? _uuid.length : 8)}...';
 
     return Scaffold(
       appBar: const MyAppBar(title: '设置'),
@@ -246,39 +228,21 @@ class _SettingPageState extends State<SettingPage> {
             onPressed: _editNickname,
           ),
           MySettingsTile(
-            title: 'UUID',
-            subtitle: '系统自动生成，点击复制',
-            trailing: MyTrailing(text: shortUuid),
-            onPressed: _copyUuid,
-          ),
-          MySettingsTile(
             title: '云端同步',
-            subtitle: '登录账号，多设备同步数据',
             trailing: const MyTrailing(),
             onPressed: () => Get.toNamed('/cloud'),
           ),
           Obx(() {
             final weather = Get.find<WeatherController>();
             final manual = weather.manualCity;
-            final detected = weather.city.value;
-            final String subtitle;
-            if (manual.isNotEmpty) {
-              subtitle = '顶部天气图标按该城市显示，点击可修改';
-            } else if (detected.isEmpty) {
-              subtitle = '按网络 IP 自动定位，点击可手动设置城市';
-            } else {
-              subtitle = '自动定位：$detected，点击可手动设置城市';
-            }
             return MySettingsTile(
               title: '天气城市',
-              subtitle: subtitle,
               trailing: MyTrailing(text: manual.isEmpty ? '自动定位' : manual),
               onPressed: _editWeatherCity,
             );
           }),
           MySettingsTile(
             title: '自动切换黑夜模式',
-            subtitle: '跟随系统深浅色自动切换',
             trailing: Switch(
               value: _autoDarkMode,
               activeColor: Colors.lightGreen,
@@ -297,7 +261,6 @@ class _SettingPageState extends State<SettingPage> {
           if (!_autoDarkMode)
             MySettingsTile(
               title: '黑夜模式',
-              subtitle: '手动切换深色 / 浅色',
               trailing: Switch(
                 value: _isDarkMode,
                 activeColor: Colors.lightGreen,
@@ -320,11 +283,6 @@ class _SettingPageState extends State<SettingPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text('字体大小', style: TextStyle(fontSize: 18)),
-                const SizedBox(height: 2),
-                Text(
-                  '调整全应用文字缩放，立即生效并自动记忆',
-                  style: TextStyle(fontSize: 13, color: scheme.tertiary),
-                ),
                 const SizedBox(height: 10),
                 Obx(() {
                   const keys = ['small', 'medium', 'large'];
@@ -345,7 +303,7 @@ class _SettingPageState extends State<SettingPage> {
                             child: Container(
                               padding: const EdgeInsets.symmetric(vertical: 10),
                               decoration: BoxDecoration(
-                                color: selected ? accent : scheme.primary,
+                                color: selected ? accent : glassFill(context),
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: Column(
@@ -385,25 +343,27 @@ class _SettingPageState extends State<SettingPage> {
           const SizedBox(height: 14),
           MySettingsTile(
             title: '桌面小组件',
-            subtitle: '马拉松比赛助手 · 待办事项 · 随机笔记',
             trailing: const MyTrailing(),
             onPressed: _showWidgetGuide,
           ),
           MySettingsTile(
             title: '导出全部数据（Markdown）',
-            subtitle: _exporting ? '正在导出，请稍候…' : '各分类分别一个 .md 文件，可选择保存位置',
-            trailing: const MyTrailing(),
+            trailing: _exporting
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const MyTrailing(),
             onPressed: _exportMarkdown,
           ),
           MySettingsTile(
             title: '系统管理',
-            subtitle: '本地版本号等参数',
             trailing: const MyTrailing(),
             onPressed: () => Get.toNamed('/manage'),
           ),
           MySettingsTile(
             title: '关于开笔记',
-            subtitle: '版本信息、检查更新',
             trailing: const MyTrailing(),
             onPressed: () => Get.toNamed('/about'),
           ),

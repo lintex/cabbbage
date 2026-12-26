@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:clipboard/clipboard.dart';
+import 'package:cabbbage/theme/glass.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -831,13 +832,10 @@ class _NoteEditorCardState extends State<NoteEditorCard> {
     final dark = noteDark(context);
     const accent = kNoteAccent;
 
-    return Container(
+    return GlassPanel(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-      decoration: BoxDecoration(
-        color: scheme.primary,
-        borderRadius: BorderRadius.circular(18),
-      ),
+      borderRadius: 18,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -887,7 +885,7 @@ class _NoteEditorCardState extends State<NoteEditorCard> {
             duration: const Duration(milliseconds: 160),
             padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
             decoration: BoxDecoration(
-              color: scheme.surface,
+              color: glassFill(context),
               borderRadius: BorderRadius.circular(14),
               border: Border.all(
                 color: _focused
@@ -976,13 +974,10 @@ class NoteFormatBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return SafeArea(
       top: false,
-      child: Container(
+      child: GlassPanel(
         margin: const EdgeInsets.fromLTRB(12, 4, 12, 10),
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.primary,
-          borderRadius: BorderRadius.circular(16),
-        ),
+        borderRadius: 16,
         child: AnimatedBuilder(
           animation: controller,
           builder: (context, _) {

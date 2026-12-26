@@ -4,6 +4,7 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.content.Intent
+import android.os.Bundle
 
 /**
  * 三个桌面小组件的公共基类：
@@ -55,5 +56,16 @@ class TodoWidgetProvider : BaseWidgetProvider() {
 class NoteWidgetProvider : BaseWidgetProvider() {
     override fun render(context: Context) {
         WidgetRenderer.updateNoteWidgets(context)
+    }
+
+    /** 用户缩放组件后高度变了，按新的可用高度重新决定是否追加第 4 条笔记。 */
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: Bundle
+    ) {
+        super.onAppWidgetOptionsChanged(context, appWidgetManager, appWidgetId, newOptions)
+        WidgetRenderer.updateNoteWidget(context, appWidgetId)
     }
 }

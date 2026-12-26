@@ -1,5 +1,6 @@
 import 'package:cabbbage/components/my_icon.dart';
 import 'package:cabbbage/controllers/settings_controller.dart';
+import 'package:cabbbage/theme/glass.dart';
 import 'package:cabbbage/tools/app_version.dart';
 import 'package:cabbbage/tools/tools.dart';
 import 'package:feedback/feedback.dart';
@@ -21,12 +22,15 @@ class MyDrawer extends StatelessWidget {
     sc.userName.value = (box.read('userName') ?? 'Guest').toString();
 
     return Drawer(
-      width: 250,
-      shadowColor: Colors.lightGreen[300],
-      surfaceTintColor: Colors.lightGreen[300],
-      child: Container(
-        color: Theme.of(context).colorScheme.background,
-        padding: const EdgeInsets.fromLTRB(10, 60, 10, 10),
+      width: 268,
+      backgroundColor: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
+      shadowColor: Colors.transparent,
+      elevation: 0,
+      child: GlassPanel(
+        margin: const EdgeInsets.fromLTRB(10, 12, 8, 12),
+        padding: const EdgeInsets.fromLTRB(10, 52, 10, 10),
+        borderRadius: 28,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

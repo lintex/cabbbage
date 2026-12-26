@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:cabbbage/services/cloud/cloud_config.dart';
 import 'package:cabbbage/services/cloud/cloud_models.dart';
@@ -72,42 +73,57 @@ class CloudApi {
           .join()
           .timeout(CloudConfig.requestTimeout);
 
-      var decoded = <String, dynamic>{};
-      if (text.isNotEmpty) {
-        try {
-          final parsed = jsonDecode(text);
-          if (parsed is Map) decoded = Map<String, dynamic>.from(parsed);
-        } catch (_) {
-          // 非 JSON 响应按空对象处理，下面按状态码报错
-        }
-      }
       if (resp.statusCode >= 200 && resp.statusCode < 300) {
-        return decoded;
+        return _decodeMap(text);
       }
-      var message = '请求失败（HTTP ${resp.statusCode}）';
-      String? code;
-      final err = decoded['error'];
-      if (err is Map) {
-        code = err['code']?.toString();
-        final m = (err['message'] ?? '').toString();
-        if (m.isNotEmpty) message = m;
-      }
-      throw CloudApiException(message, statusCode: resp.statusCode, code: code);
+      throw _apiError(resp.statusCode, text);
     } on CloudApiException {
       rethrow;
-    } on TimeoutException {
-      throw CloudApiException('连接云同步服务超时，请检查网络后重试', code: 'NETWORK');
-    } on HandshakeException {
-      throw CloudApiException('安全连接失败，请检查网络或系统时间', code: 'NETWORK');
-    } on SocketException {
-      throw CloudApiException('网络不可用，请检查网络连接', code: 'NETWORK');
-    } on HttpException catch (e) {
-      throw CloudApiException('网络请求失败：${e.message}', code: 'NETWORK');
     } catch (e) {
-      throw CloudApiException('网络请求失败：$e', code: 'NETWORK');
+      throw _networkError(e);
     } finally {
       client.close(force: true);
     }
+  }
+
+  Map<String, dynamic> _decodeMap(String text) {
+    if (text.isEmpty) return <String, dynamic>{};
+    try {
+      final parsed = jsonDecode(text);
+      if (parsed is Map) return Map<String, dynamic>.from(parsed);
+    } catch (_) {
+      // 非 JSON 响应按空对象处理
+    }
+    return <String, dynamic>{};
+  }
+
+  CloudApiException _apiError(int statusCode, String text) {
+    final decoded = _decodeMap(text);
+    var message = '请求失败（HTTP $statusCode）';
+    String? code;
+    final err = decoded['error'];
+    if (err is Map) {
+      code = err['code']?.toString();
+      final m = (err['message'] ?? '').toString();
+      if (m.isNotEmpty) message = m;
+    }
+    return CloudApiException(message, statusCode: statusCode, code: code);
+  }
+
+  CloudApiException _networkError(Object error) {
+    if (error is TimeoutException) {
+      return CloudApiException('连接云同步服务超时，请检查网络后重试', code: 'NETWORK');
+    }
+    if (error is HandshakeException) {
+      return CloudApiException('安全连接失败，请检查网络或系统时间', code: 'NETWORK');
+    }
+    if (error is SocketException) {
+      return CloudApiException('网络不可用，请检查网络连接', code: 'NETWORK');
+    }
+    if (error is HttpException) {
+      return CloudApiException('网络请求失败：${error.message}', code: 'NETWORK');
+    }
+    return CloudApiException('网络请求失败：$error', code: 'NETWORK');
   }
 
   // ---------------- 账号相关 ----------------
@@ -232,5 +248,107 @@ class CloudApi {
       '/api/records/${Uri.encodeComponent(collection)}/${Uri.encodeComponent(id)}',
       query: {'updatedAt': '$ts'},
     );
+  }
+
+  // ---------------- 图片附件（Cloudflare R2） ----------------
+
+  /// 列出当前账号自己的图片附件：GET /api/files?limit=&cursor=
+  Future<CloudFileList> listFiles({int limit = 500, String? cursor}) async {
+    final json = await request('GET', '/api/files', query: {
+      'limit': '$limit',
+      if (cursor != null && cursor.isNotEmpty) 'cursor': cursor,
+    });
+    return CloudFileList.fromJson(json);
+  }
+
+  /// 上传图片附件：PUT /api/files/:name（原始二进制 body，仅 image/*，单张 ≤ 10MB）
+  Future<Map<String, dynamic>> uploadFile(
+    String name,
+    Uint8List bytes, {
+    String contentType = 'application/octet-stream',
+  }) async {
+    if (!CloudConfig.isConfigured) {
+      throw CloudApiException(
+        '尚未配置云同步服务地址，请修改 lib/services/cloud/cloud_config.dart 中的 baseUrl',
+        code: 'NOT_CONFIGURED',
+      );
+    }
+    final client = HttpClient()
+      ..connectionTimeout = CloudConfig.connectTimeout;
+    try {
+      final uri = Uri.parse('$baseUrl/api/files/${Uri.encodeComponent(name)}');
+      final req = await client
+          .openUrl('PUT', uri)
+          .timeout(CloudConfig.requestTimeout);
+      req.headers.set(HttpHeaders.userAgentHeader, 'Cabbbage-App');
+      if (_token != null && _token!.isNotEmpty) {
+        req.headers.set(HttpHeaders.authorizationHeader, 'Bearer ${_token!}');
+      }
+      req.headers.set(HttpHeaders.contentTypeHeader, contentType);
+      req.contentLength = bytes.length;
+      req.add(bytes);
+      final resp = await req.close().timeout(CloudConfig.requestTimeout);
+      final text = await resp
+          .transform(utf8.decoder)
+          .join()
+          .timeout(CloudConfig.requestTimeout);
+      if (resp.statusCode >= 200 && resp.statusCode < 300) {
+        return _decodeMap(text);
+      }
+      throw _apiError(resp.statusCode, text);
+    } on CloudApiException {
+      rethrow;
+    } catch (e) {
+      throw _networkError(e);
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  /// 删除图片附件：DELETE /api/files/:name（文件不存在也返回成功）
+  Future<void> deleteFile(String name) async {
+    await request('DELETE', '/api/files/${Uri.encodeComponent(name)}');
+  }
+
+  /// 下载图片附件：GET /api/files/:name；文件不存在（404）返回 null，其它错误抛出异常
+  Future<Uint8List?> downloadFile(String name) async {
+    if (!CloudConfig.isConfigured) {
+      throw CloudApiException(
+        '尚未配置云同步服务地址，请修改 lib/services/cloud/cloud_config.dart 中的 baseUrl',
+        code: 'NOT_CONFIGURED',
+      );
+    }
+    final client = HttpClient()
+      ..connectionTimeout = CloudConfig.connectTimeout;
+    try {
+      final uri = Uri.parse('$baseUrl/api/files/${Uri.encodeComponent(name)}');
+      final req =
+          await client.getUrl(uri).timeout(CloudConfig.requestTimeout);
+      req.headers.set(HttpHeaders.userAgentHeader, 'Cabbbage-App');
+      if (_token != null && _token!.isNotEmpty) {
+        req.headers.set(HttpHeaders.authorizationHeader, 'Bearer ${_token!}');
+      }
+      final resp = await req.close().timeout(CloudConfig.requestTimeout);
+      if (resp.statusCode == HttpStatus.ok) {
+        final bytes = <int>[];
+        await for (final chunk
+            in resp.timeout(CloudConfig.requestTimeout)) {
+          bytes.addAll(chunk);
+        }
+        return Uint8List.fromList(bytes);
+      }
+      final text = await resp
+          .transform(utf8.decoder)
+          .join()
+          .timeout(CloudConfig.requestTimeout);
+      if (resp.statusCode == HttpStatus.notFound) return null;
+      throw _apiError(resp.statusCode, text);
+    } on CloudApiException {
+      rethrow;
+    } catch (e) {
+      throw _networkError(e);
+    } finally {
+      client.close(force: true);
+    }
   }
 }

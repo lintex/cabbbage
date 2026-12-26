@@ -1,5 +1,6 @@
 import 'package:cabbbage/models/race_extra.dart';
 import 'package:cabbbage/tools/tools.dart';
+import 'package:cabbbage/theme/glass.dart';
 import 'package:flutter/material.dart';
 
 /// 比赛助手统一视觉：强调色与仪表盘「马拉松」模块一致（暖橙）。
@@ -18,8 +19,7 @@ Color raceInk(BuildContext context) =>
 
 Color raceSub(BuildContext context) => Theme.of(context).colorScheme.tertiary;
 
-Color raceSurface(BuildContext context) =>
-    Theme.of(context).colorScheme.surface;
+Color raceSurface(BuildContext context) => glassFill(context);
 
 Color raceTint(BuildContext context, Color color) =>
     color.withOpacity(raceDark(context) ? 0.20 : 0.12);

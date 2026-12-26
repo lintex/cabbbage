@@ -4,6 +4,8 @@ import 'package:get/get.dart';
 import 'package:cabbbage/pages/marathonPage/marathon_controller.dart';
 import 'package:cabbbage/components/my_textfield.dart';
 import 'package:cabbbage/theme/theme.dart';
+import 'package:cabbbage/theme/glass.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 class MyFloatingActionButton extends StatelessWidget {
   const MyFloatingActionButton({super.key});
@@ -16,18 +18,21 @@ class MyFloatingActionButton extends StatelessWidget {
     //添加马拉松举行时间
     DateTime marathonDate = DateTime.now();
 
-    return FloatingActionButton(
-      shape: const CircleBorder(),
-      backgroundColor: blueBg,
-      onPressed: () {
+    return GlassButton.custom(
+      shape: const LiquidOval(),
+      width: 56,
+      height: 56,
+      style: GlassButtonStyle.prominent,
+      tintColor: blueBg,
+      onTap: () {
         //弹出底部表单
-        Get.bottomSheet(
+        showGlassSheet<void>(
+          context: context,
           isScrollControlled: true, //这个是为了调整bottomSheet的高度
-          Container(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+          builder: (ctx) => SizedBox(
             //width: double.infinity,
             height: 291, //设置自定义高度
-            margin: const EdgeInsets.fromLTRB(10, 10, 10, 5),
-            padding: const EdgeInsets.fromLTRB(10, 10, 10, 5),
             child: Column(
               //mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
@@ -106,7 +111,6 @@ class MyFloatingActionButton extends StatelessWidget {
               ],
             ),
           ),
-          backgroundColor: Colors.white,
         );
       },
       child: Icon(

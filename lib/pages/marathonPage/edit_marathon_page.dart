@@ -10,6 +10,7 @@ import 'package:cabbbage/components/my_textfield.dart';
 import 'package:cabbbage/models/marathon.dart';
 import 'package:cabbbage/models/database.dart';
 import 'package:cabbbage/tools/tools.dart';
+import 'package:cabbbage/theme/glass.dart';
 
 class EditMarathonPage extends StatelessWidget {
   EditMarathonPage({
@@ -51,10 +52,11 @@ class EditMarathonPage extends StatelessWidget {
 
     pickTime() {
       // 弹出时间选择窗口
-      Get.defaultDialog(
-          title: '选择时间',
-          titleStyle: const TextStyle(fontSize: 15),
-          content: Column(children: [
+      Get.dialog(
+        GlassAlertDialog(
+          title: const Text('选择时间'),
+          contentPadding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
             Obx(() => Text(Tools.getDate(marathonDate.value!))),
             SizedBox(
               height: 200,
@@ -77,26 +79,34 @@ class EditMarathonPage extends StatelessWidget {
               ),
             ),
           ]),
-          cancel: MyButton(
-            text: "取消",
-            onPressed: () {
-              // 取消时设置为初始时间
-              marathonDate.value = initDate;
-              Get.back();
-            },
-            color: Theme.of(context).colorScheme.primary,
-          ),
-          confirm: MyButton(
-            text: "确定",
-            onPressed: () {
-              Get.back();
-            },
-            color: Colors.lightGreen,
-          ));
+          actions: [
+            Expanded(
+              child: MyButton(
+                text: "取消",
+                onPressed: () {
+                  // 取消时设置为初始时间
+                  marathonDate.value = initDate;
+                  Get.back();
+                },
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: MyButton(
+                text: "确定",
+                onPressed: () {
+                  Get.back();
+                },
+                color: Colors.lightGreen.shade300,
+              ),
+            ),
+          ],
+        ),
+      );
     }
 
     return Scaffold(
-        appBar: AppBar(
+        appBar: GlassBar(
           title: const Text(
             "修改比赛信息",
             style: TextStyle(fontSize: 18),
@@ -138,7 +148,7 @@ class EditMarathonPage extends StatelessWidget {
                     title: '比赛起点',
                     trailing: Text(marathonStart.value),
                     onPressed: () {
-                      Get.bottomSheet(MyBottomSheet(
+                      Get.bottomSheet(backgroundColor: Colors.transparent, MyBottomSheet(
                         title: '比赛起点',
                         text: marathonStart.value,
                         controller: marathonStartController,
@@ -154,7 +164,7 @@ class EditMarathonPage extends StatelessWidget {
                     title: '比赛终点',
                     trailing: Text(marathonFinish.value),
                     onPressed: () {
-                      Get.bottomSheet(MyBottomSheet(
+                      Get.bottomSheet(backgroundColor: Colors.transparent, MyBottomSheet(
                         title: '比赛终点',
                         text: marathonFinishController.text,
                         controller: marathonFinishController,

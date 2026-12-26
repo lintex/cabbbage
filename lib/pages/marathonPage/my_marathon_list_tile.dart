@@ -1,6 +1,7 @@
 import 'package:cabbbage/components/my_badge.dart';
 import 'package:cabbbage/pages/marathonPage/marathon_func.dart';
 import 'package:cabbbage/tools/tools.dart';
+import 'package:cabbbage/theme/glass.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:get/get.dart';
@@ -51,10 +52,10 @@ class MyMarathonListTile extends StatelessWidget {
               borderRadius: BorderRadius.circular(12),
               //根据天数改变背景色
               color: stillMinutes < 0
-                  ? Theme.of(context).colorScheme.primary
+                  ? glassFill(context)
                   : marathon.isChosen != 2 // 根据是否中签改变背景色
-                      ? Theme.of(context).colorScheme.primaryContainer
-                      : Theme.of(context).colorScheme.primary), //未中签背景显示为灰色
+                      ? glassFill(context)
+                      : glassFill(context)), //未中签背景显示为灰色
           child: Column(
             children: [
               Row(

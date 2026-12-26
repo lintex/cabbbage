@@ -1,3 +1,4 @@
+import 'package:cabbbage/theme/glass.dart';
 import 'package:flutter/material.dart';
 
 /// 日记时间线单条记录：左侧时间 + 中间时间轴圆点/连线 + 右侧内容卡片。
@@ -89,12 +90,9 @@ class MyTimelineTile extends StatelessWidget {
           Expanded(
             child: Padding(
               padding: const EdgeInsets.only(left: 6, bottom: 12),
-              child: Container(
+              child: GlassPanel(
                 padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-                decoration: BoxDecoration(
-                  color: scheme.primary,
-                  borderRadius: BorderRadius.circular(14),
-                ),
+                borderRadius: 18,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

@@ -1,3 +1,4 @@
+import 'package:cabbbage/theme/glass.dart';
 import 'package:flutter/material.dart';
 
 /// 课程表统一视觉：沿用全局清爽绿强调色，当前节次使用暖橙提示。
@@ -19,7 +20,7 @@ Color ttOnAccent(BuildContext context) =>
 Color ttAmberFg(BuildContext context) =>
     ttDark(context) ? kTtAmber : kTtAmberDeep;
 
-Color ttCard(BuildContext context) => Theme.of(context).colorScheme.primary;
+Color ttCard(BuildContext context) => glassFill(context);
 
 Color ttInk(BuildContext context) =>
     Theme.of(context).colorScheme.inversePrimary;
@@ -34,8 +35,7 @@ Color ttGridLine(BuildContext context) => ttDark(context)
     ? Colors.white.withOpacity(0.10)
     : Colors.black.withOpacity(0.10);
 
-Color ttSheetBg(BuildContext context) =>
-    ttDark(context) ? const Color(0xFF2B2B2B) : Colors.white;
+Color ttSheetBg(BuildContext context) => glassFill(context);
 
 Color ttInset(BuildContext context) => ttDark(context)
     ? Colors.white.withOpacity(0.05)

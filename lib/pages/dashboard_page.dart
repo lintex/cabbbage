@@ -1,8 +1,9 @@
 import 'package:cabbbage/components/my_card_content.dart';
 import 'package:cabbbage/components/my_dashboard_tile.dart';
+import 'package:cabbbage/components/my_markdown_text.dart';
 import 'package:cabbbage/components/my_drawer.dart';
-import 'package:cabbbage/components/my_input_field.dart';
 import 'package:cabbbage/components/my_quote_footer.dart';
+import 'package:cabbbage/components/todo_editor_dialog.dart';
 import 'package:cabbbage/controllers/health_controller.dart';
 import 'package:cabbbage/controllers/weather_controller.dart';
 import 'package:cabbbage/models/database.dart';
@@ -14,6 +15,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:cabbbage/theme/glass.dart';
 
 // 仪表盘四个模块的主题色（与桌面小组件的强调色保持一致）
 const Color _accentRace = Color(0xFFE07A3F); // 马拉松：暖橙
@@ -53,38 +55,10 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   Future<void> _showAddTodoDialog() async {
-    final ctl = TextEditingController();
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('添加待办'),
-        content: MyInputField(
-          controller: ctl,
-          hint: '要完成什么事情？',
-          autofocus: true,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('取消'),
-          ),
-          TextButton(
-            onPressed: () {
-              final text = ctl.text.trim();
-              if (text.isEmpty) {
-                _snack('提示', '待办内容不能为空');
-                return;
-              }
-              db.addNote(text, cabId: 0);
-              Navigator.pop(ctx);
-              _snack('成功', '待办添加成功！');
-            },
-            child: const Text('添加'),
-          ),
-        ],
-      ),
-    );
-    ctl.dispose();
+    final text = await showTodoEditorDialog(context);
+    if (text == null) return;
+    db.addNote(text, cabId: 0);
+    _snack('成功', '待办添加成功！');
   }
 
   void _pasteQuickNote() {
@@ -217,7 +191,7 @@ class _DashboardPageState extends State<DashboardPage> {
     final health = Get.find<HealthController>();
     final weather = Get.find<WeatherController>();
     return Scaffold(
-      appBar: AppBar(
+      appBar: GlassBar(
         centerTitle: true,
         backgroundColor: scheme.surface,
         title: GestureDetector(
@@ -570,12 +544,14 @@ class _DashboardPageState extends State<DashboardPage> {
 
             // ⑤ 随机笔记：单个方块、不滚动，随机展示 3 条，点击进入笔记页
             Obx(() {
-              final notes = db.randomNotes;
+              // randomNotes 里存了 4 条候选（第 4 条留给桌面小组件按剩余空间备用），仪表盘固定展示前 3 条
+              final allNotes = db.randomNotes;
+              final notes = allNotes.take(3).toList();
               return GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: () async {
                   await Get.toNamed('/note');
-                  // 看完笔记返回后重新随机三条
+                  // 看完笔记返回后重新随机候选（4 条）
                   db.fetchRandomNotes();
                 },
                 child: MyDashboardTile(
@@ -593,10 +569,8 @@ class _DashboardPageState extends State<DashboardPage> {
                             Icons.edit_note_outlined)
                       else
                         ...List.generate(notes.length, (i) {
-                          final text = notes[i]
-                              .text
-                              .replaceAll(RegExp(r'\s+'), ' ')
-                              .trim();
+                          // 去掉 Markdown 标记（## / ** / 反引号等），压成单行预览
+                          final text = notePreviewText(notes[i].text);
                           return Container(
                             margin: const EdgeInsets.only(top: 9),
                             padding:

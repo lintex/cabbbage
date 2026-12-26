@@ -1,5 +1,6 @@
 import 'package:cabbbage/components/my_button.dart';
 import 'package:cabbbage/components/my_textfield.dart';
+import 'package:cabbbage/theme/glass.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -15,14 +16,10 @@ class MyBottomSheet extends StatelessWidget {
   final TextEditingController controller;
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return GlassPanel(
       padding: const EdgeInsets.all(25),
-      margin: const EdgeInsets.fromLTRB(20, 20, 20, 40),
-      // height: 220,
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.primary,
-        borderRadius: const BorderRadius.all(Radius.circular(35)),
-      ),
+      margin: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+      borderRadius: 32,
       child: Column(
         mainAxisSize: MainAxisSize.min, //Column根据子控件自动调高度
         children: [

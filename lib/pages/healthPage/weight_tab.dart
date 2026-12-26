@@ -5,6 +5,7 @@ import 'package:cabbbage/controllers/health_controller.dart';
 import 'package:cabbbage/models/health_models.dart';
 import 'package:cabbbage/pages/healthPage/health_style.dart';
 import 'package:cabbbage/tools/tools.dart';
+import 'package:cabbbage/theme/glass.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -113,12 +114,9 @@ class _WeightTabState extends State<WeightTab> {
               const SizedBox(height: 12),
               HealthDateBar(value: _date, onChanged: _selectDate),
               const SizedBox(height: 14),
-              Container(
+              GlassPanel(
                 padding: const EdgeInsets.fromLTRB(10, 14, 10, 10),
-                decoration: BoxDecoration(
-                  color: scheme.surface,
-                  borderRadius: BorderRadius.circular(14),
-                ),
+                borderRadius: 20,
                 child: Column(
                   children: [
                     Row(

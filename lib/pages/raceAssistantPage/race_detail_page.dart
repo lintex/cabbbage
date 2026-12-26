@@ -7,6 +7,7 @@ import 'package:cabbbage/models/race_extra.dart';
 import 'package:cabbbage/pages/raceAssistantPage/race_style.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:cabbbage/theme/glass.dart';
 
 /// 赛事详情页：点击比赛助手里的赛事卡片进入，展示本赛事的完整信息。
 /// 编辑与删除操作集中在详情页，避免列表卡片误触。
@@ -55,7 +56,7 @@ class _RaceDetailPageState extends State<RaceDetailPage> {
   Future<void> _confirmDelete(Marathon m) async {
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => GlassAlertDialog(
         title: const Text('删除比赛'),
         content: Text('确定删除「${m.name}」吗？删除后无法恢复。'),
         actions: [
@@ -89,7 +90,7 @@ class _RaceDetailPageState extends State<RaceDetailPage> {
       final m = _findRace();
       if (m == null) {
         return Scaffold(
-          appBar: AppBar(
+          appBar: GlassBar(
             title: const Text('赛事详情', style: TextStyle(fontSize: 18)),
             centerTitle: true,
             leading: IconButton(
@@ -108,7 +109,7 @@ class _RaceDetailPageState extends State<RaceDetailPage> {
       final status = extraCtrl.statusOf(m);
       final ex = extraCtrl.effectiveExtra(m);
       return Scaffold(
-        appBar: AppBar(
+        appBar: GlassBar(
           title: const Text('赛事详情', style: TextStyle(fontSize: 18)),
           centerTitle: true,
           leading: IconButton(

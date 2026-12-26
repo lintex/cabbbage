@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:cabbbage/theme/glass.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
@@ -75,20 +76,11 @@ class _RulerPageState extends State<RulerPage> {
             }
 
             return SafeArea(
-              child: Container(
-                margin: const EdgeInsets.all(12),
+              top: false,
+              child: GlassPanel(
+                margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
                 padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
-                decoration: BoxDecoration(
-                  color: colors.surface,
-                  borderRadius: BorderRadius.circular(20),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.18),
-                      blurRadius: 16,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
+                borderRadius: 24,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,

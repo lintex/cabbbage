@@ -8,9 +8,10 @@ import 'package:cabbbage/pages/checklistPage/checklist_style.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:cabbbage/theme/glass.dart';
 
 /// 参赛物品清单：支持勾选、增删改、分类 / 物品拖动排序与跨分类拖动、
-/// 全部展开收起、全部取消、恢复默认。
+/// 全部展开收起、全部取消勾选。
 class CheckListPage extends StatefulWidget {
   const CheckListPage({super.key});
 
@@ -560,7 +561,7 @@ class _CheckListPageState extends State<CheckListPage> {
   }
 
   // ============================================================
-  // 弹窗：添加 / 编辑 / 删除 / 清空勾选 / 恢复默认
+  // 弹窗：添加 / 编辑 / 删除 / 清空勾选
   // ============================================================
 
   ButtonStyle _dialogCancelStyle(BuildContext ctx) => TextButton.styleFrom(
@@ -586,7 +587,7 @@ class _CheckListPageState extends State<CheckListPage> {
         return StatefulBuilder(
           builder: (ctx, setLocalState) {
             final scheme = Theme.of(ctx).colorScheme;
-            return AlertDialog(
+            return GlassAlertDialog(
               backgroundColor: kitCard(ctx),
               surfaceTintColor: Colors.transparent,
               shape: RoundedRectangleBorder(
@@ -616,9 +617,9 @@ class _CheckListPageState extends State<CheckListPage> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     decoration: BoxDecoration(
-                      color: scheme.surface,
+                      color: glassFill(context),
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: scheme.outline, width: 1),
+                      border: Border.all(color: glassStroke(context), width: 1),
                     ),
                     child: DropdownButtonHideUnderline(
                       child: DropdownButton<int>(
@@ -687,7 +688,7 @@ class _CheckListPageState extends State<CheckListPage> {
     final nameCtl = TextEditingController(text: item.name);
     await showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => GlassAlertDialog(
         backgroundColor: kitCard(ctx),
         surfaceTintColor: Colors.transparent,
         shape:
@@ -730,7 +731,7 @@ class _CheckListPageState extends State<CheckListPage> {
   Future<void> _confirmDeleteItem(int p, int i, KitItem item) async {
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => GlassAlertDialog(
         backgroundColor: kitCard(ctx),
         surfaceTintColor: Colors.transparent,
         shape:
@@ -773,7 +774,7 @@ class _CheckListPageState extends State<CheckListPage> {
     }
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => GlassAlertDialog(
         backgroundColor: kitCard(ctx),
         surfaceTintColor: Colors.transparent,
         shape:
@@ -806,42 +807,6 @@ class _CheckListPageState extends State<CheckListPage> {
     if (ok == true) c.clearAllChecked();
   }
 
-  Future<void> _confirmReset() async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: kitCard(ctx),
-        surfaceTintColor: Colors.transparent,
-        shape:
-            RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-        titlePadding: const EdgeInsets.fromLTRB(22, 20, 22, 8),
-        contentPadding: const EdgeInsets.fromLTRB(22, 0, 22, 4),
-        actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-        title: Text(
-          '恢复默认清单',
-          style: TextStyle(
-              fontSize: 17, fontWeight: FontWeight.w700, color: kitInk(ctx)),
-        ),
-        content: Text(
-          '将清空当前所有修改，恢复为系统默认清单，确定吗？',
-          style:
-              TextStyle(fontSize: 14, height: 1.45, color: kitSub(ctx)),
-        ),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              style: _dialogCancelStyle(ctx),
-              child: const Text('取消')),
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              style: _dialogConfirmStyle(ctx, danger: true),
-              child: const Text('恢复')),
-        ],
-      ),
-    );
-    if (ok == true) c.resetDefault();
-  }
-
   // ============================================================
   // 页面构建
   // ============================================================
@@ -857,32 +822,34 @@ class _CheckListPageState extends State<CheckListPage> {
         return Stack(
           key: _stackKey,
           children: [
-            Column(
-              children: [
-                _buildSummaryCard(context),
-                _buildSectionToolbar(context, panels, allExpanded),
-                Expanded(
-                  child: SizedBox.expand(
-                    key: _viewportKey,
-                    child: ListView.builder(
-                      controller: _scrollController,
-                      padding: const EdgeInsets.only(top: 2, bottom: 36),
-                      itemCount: panels.length + 1,
-                      itemBuilder: (context, index) {
-                        // 最后一项：随机语录，随列表一起滚动
-                        if (index == panels.length) {
-                          return const MyQuoteFooter();
-                        }
-                        final panel = panels[index];
-                        return KeyedSubtree(
-                          key: ObjectKey(panel),
-                          child: _buildPanelCard(context, panel, index),
-                        );
-                      },
-                    ),
-                  ),
-                ),
-              ],
+            // 标题栏与列表一起滚动，顶部不再固定占位
+            SizedBox.expand(
+              key: _viewportKey,
+              child: ListView.builder(
+                controller: _scrollController,
+                padding: const EdgeInsets.only(bottom: 36),
+                itemCount: panels.length + 3,
+                itemBuilder: (context, index) {
+                  // 第一项：分类清单标题栏
+                  if (index == 0) {
+                    return _buildSectionToolbar(context, panels, allExpanded);
+                  }
+                  // 分类卡片
+                  if (index <= panels.length) {
+                    final panel = panels[index - 1];
+                    return KeyedSubtree(
+                      key: ObjectKey(panel),
+                      child: _buildPanelCard(context, panel, index - 1),
+                    );
+                  }
+                  // 倒数第二项：低调的「全部取消勾选」入口
+                  if (index == panels.length + 1) {
+                    return _buildClearAllButton(context);
+                  }
+                  // 最后一项：随机语录，随列表一起滚动
+                  return const MyQuoteFooter();
+                },
+              ),
             ),
             if (_dropIndicator != null)
               Positioned(
@@ -899,7 +866,7 @@ class _CheckListPageState extends State<CheckListPage> {
   }
 
   PreferredSizeWidget _buildAppBar(BuildContext context) {
-    return AppBar(
+    return GlassBar(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
@@ -974,217 +941,77 @@ class _CheckListPageState extends State<CheckListPage> {
     );
   }
 
-  Widget _buildSummaryCard(BuildContext context) {
-    final total = c.totalItems;
-    final done = c.totalChecked;
-    final pct = total == 0 ? 0.0 : (done / total).clamp(0.0, 1.0);
-    final allDone = total > 0 && done >= total;
-    final percentText = '${(pct * 100).round()}%';
-    final subtitle = total == 0
-        ? '清单还是空的，点右上角 + 添加物品'
-        : allDone
-            ? '全部准备就绪，安心出发 🎉'
-            : '还有 ${total - done} 项待准备，按自己的节奏来';
-    return Container(
-      margin: const EdgeInsets.fromLTRB(18, 8, 18, 4),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: kitLine(context), width: 1),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Color.alphaBlend(
-                kKitGreen.withOpacity(kitDark(context) ? 0.16 : 0.14),
-                kitCard(context)),
-            kitCard(context),
-          ],
-        ),
-      ),
-      child: Column(
+  Widget _buildSectionToolbar(
+      BuildContext context, List<KitPanel> panels, bool allExpanded) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 8, 14, 2),
+      child: Row(
         children: [
-          Row(
-            children: [
-              SizedBox(
-                width: 62,
-                height: 62,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    TweenAnimationBuilder<double>(
-                      tween: Tween(begin: 0, end: pct),
-                      duration: const Duration(milliseconds: 420),
-                      curve: Curves.easeOutCubic,
-                      builder: (context, value, _) {
-                        return SizedBox(
-                          width: 62,
-                          height: 62,
-                          child: CircularProgressIndicator(
-                            value: value,
-                            strokeWidth: 6,
-                            strokeCap: StrokeCap.round,
-                            backgroundColor: kitTrack(context),
-                            valueColor: AlwaysStoppedAnimation<Color>(
-                                allDone ? kKitGreen : kitAccent(context)),
-                          ),
-                        );
-                      },
-                    ),
-                    Text(
-                      percentText,
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
-                        color: kitInk(context),
-                        height: 1.05,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.baseline,
-                      textBaseline: TextBaseline.alphabetic,
-                      children: [
-                        Text(
-                          '已准备 ',
-                          style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w500,
-                              color: kitSub(context)),
-                        ),
-                        Text(
-                          '$done',
-                          style: TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.w800,
-                              height: 1.1,
-                              color:
-                                  allDone ? kitAccent(context) : kitInk(context)),
-                        ),
-                        Text(
-                          ' / $total',
-                          style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                              color: kitSub(context)),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 5),
-                    Text(
-                      subtitle,
-                      style: TextStyle(
-                          fontSize: 12.5,
-                          height: 1.35,
-                          color: kitSub(context)),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+          Text(
+            '分类清单',
+            style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w800,
+                color: kitInk(context)),
           ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(
-                child: _SummaryAction(
-                  icon: Icons.clear_all_rounded,
-                  label: '全部取消',
-                  enabled: done > 0,
-                  onTap: _confirmClearAll,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _SummaryAction(
-                  icon: Icons.restore_rounded,
-                  label: '恢复默认',
-                  onTap: _confirmReset,
-                ),
-              ),
-            ],
+          const SizedBox(width: 8),
+          Text(
+            '${panels.length} 类 · ${c.totalItems} 项',
+            style: TextStyle(fontSize: 12, color: kitSub(context)),
+          ),
+          const Spacer(),
+          TextButton.icon(
+            style: TextButton.styleFrom(
+              foregroundColor: kitAccent(context),
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              minimumSize: const Size(0, 32),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              visualDensity: VisualDensity.compact,
+            ),
+            onPressed: panels.isEmpty
+                ? null
+                : () => c.setAllPanelsExpanded(!allExpanded),
+            icon: Icon(
+                allExpanded
+                    ? Icons.unfold_less_rounded
+                    : Icons.unfold_more_rounded,
+                size: 17),
+            label: Text(
+              allExpanded ? '全部收起' : '全部展开',
+              style: const TextStyle(
+                  fontSize: 12.5, fontWeight: FontWeight.w600),
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildSectionToolbar(
-      BuildContext context, List<KitPanel> panels, bool allExpanded) {
-    final hint = _editing
-        ? '拖动手柄调整顺序，物品可拖到其他分类'
-        : '长按物品或分类拖动排序，物品可拖到其他分类';
+  /// 列表底部的低调入口：取消全部勾选（不再放显眼的概览卡里，也没有恢复默认）。
+  Widget _buildClearAllButton(BuildContext context) {
+    final done = c.totalChecked;
+    final enabled = done > 0;
+    final fg = enabled
+        ? kitSub(context)
+        : kitSub(context).withOpacity(0.4);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 12, 14, 2),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Text(
-                '分类清单',
-                style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w800,
-                    color: kitInk(context)),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                '${panels.length} 类 · ${c.totalItems} 项',
-                style: TextStyle(fontSize: 12, color: kitSub(context)),
-              ),
-              const Spacer(),
-              TextButton.icon(
-                style: TextButton.styleFrom(
-                  foregroundColor: kitAccent(context),
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  minimumSize: const Size(0, 32),
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  visualDensity: VisualDensity.compact,
-                ),
-                onPressed: panels.isEmpty
-                    ? null
-                    : () => c.setAllPanelsExpanded(!allExpanded),
-                icon: Icon(
-                    allExpanded
-                        ? Icons.unfold_less_rounded
-                        : Icons.unfold_more_rounded,
-                    size: 17),
-                label: Text(
-                  allExpanded ? '全部收起' : '全部展开',
-                  style: const TextStyle(
-                      fontSize: 12.5, fontWeight: FontWeight.w600),
-                ),
-              ),
-            ],
+      padding: const EdgeInsets.only(top: 6, bottom: 2),
+      child: Center(
+        child: TextButton.icon(
+          onPressed: enabled ? _confirmClearAll : null,
+          style: TextButton.styleFrom(
+            foregroundColor: kitSub(context),
+            disabledForegroundColor: fg,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            minimumSize: const Size(0, 32),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            visualDensity: VisualDensity.compact,
+            textStyle:
+                const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500),
           ),
-          Row(
-            children: [
-              Icon(
-                  _editing
-                      ? Icons.open_with_rounded
-                      : Icons.touch_app_rounded,
-                  size: 14,
-                  color: kitSub(context)),
-              const SizedBox(width: 5),
-              Expanded(
-                child: Text(
-                  hint,
-                  style: TextStyle(
-                      fontSize: 11.5, height: 1.3, color: kitSub(context)),
-                ),
-              ),
-            ],
-          ),
-        ],
+          icon: Icon(Icons.clear_all_rounded, size: 15, color: fg),
+          label: const Text('全部取消勾选'),
+        ),
       ),
     );
   }
@@ -1527,57 +1354,6 @@ class _CheckListPageState extends State<CheckListPage> {
               ),
             ],
           ],
-        ),
-      ),
-    );
-  }
-}
-
-/// 概览卡里的次级操作按钮（全部取消 / 恢复默认）。
-class _SummaryAction extends StatelessWidget {
-  const _SummaryAction({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-    this.enabled = true,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-  final bool enabled;
-
-  @override
-  Widget build(BuildContext context) {
-    final fg = enabled
-        ? kitInk(context)
-        : kitSub(context).withOpacity(0.45);
-    final bg = kitDark(context)
-        ? Colors.white.withOpacity(0.05)
-        : Colors.white.withOpacity(0.62);
-    return Material(
-      color: bg,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: kitLine(context)),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: enabled ? onTap : null,
-        child: SizedBox(
-          height: 36,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, size: 16, color: fg),
-              const SizedBox(width: 6),
-              Text(
-                label,
-                style: TextStyle(
-                    fontSize: 13, fontWeight: FontWeight.w600, color: fg),
-              ),
-            ],
-          ),
         ),
       ),
     );

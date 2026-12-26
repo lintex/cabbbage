@@ -4,10 +4,9 @@ class CloudConfig {
 
   /// Worker 地址（末尾不要带 /）。
   ///
-  /// 当前部署的 Worker：`cabbbage-sync`（自定义域名 `cabbbage-sync.ixxj.com`，D1 数据库 `cabbbage-db`）。
-  /// 国内网络无法直连 `*.workers.dev`，因此使用 ixxj.com 自定义域名。
+  /// 例如：`https://cabbbage-sync.your-name.workers.dev`
   /// 本地 `wrangler dev` 调试：Android 模拟器用 `http://10.0.2.2:8787`，真机用电脑局域网 IP。
-  static const String baseUrl = 'https://cabbbage-sync.ixxj.com';
+  static const String baseUrl = 'https://cabbbage-sync.your-name.workers.dev';
 
   /// 尚未替换成自己的 Worker 地址时给出明确提示
   static bool get isConfigured =>
@@ -20,6 +19,21 @@ class CloudConfig {
 
   /// 单次同步最多推送条数（需与 Worker 端 MAX_RECORDS_PER_PUSH 保持一致）
   static const int maxPushPerRound = 20;
+
+  /// 单张图片附件大小上限（需与 Worker 端 MAX_FILE_BYTES 保持一致）
+  static const int maxImageBytes = 10 * 1024 * 1024;
+
+  /// 根据文件名推断图片 MIME 类型（Worker 只接受 image/*）
+  static String imageContentType(String name) {
+    final lower = name.toLowerCase();
+    if (lower.endsWith('.png')) return 'image/png';
+    if (lower.endsWith('.gif')) return 'image/gif';
+    if (lower.endsWith('.webp')) return 'image/webp';
+    if (lower.endsWith('.bmp')) return 'image/bmp';
+    if (lower.endsWith('.heic')) return 'image/heic';
+    if (lower.endsWith('.heif')) return 'image/heif';
+    return 'image/jpeg';
+  }
 
   /// 自动同步周期（前台运行时）
   static const Duration autoSyncInterval = Duration(seconds: 45);
@@ -40,6 +54,7 @@ class CloudConfig {
   static const String colHealthWeights = 'health_weights';
   static const String colHealthExercises = 'health_exercises';
   static const String colHealthDiets = 'health_diets';
+  static const String colQuotes = 'quotes';
   static const String colKitPanels = 'kit_panels';
   static const String colTimetable = 'timetable';
   static const String colSettings = 'settings';
@@ -51,6 +66,7 @@ class CloudConfig {
     colHealthWeights,
     colHealthExercises,
     colHealthDiets,
+    colQuotes,
     colKitPanels,
     colTimetable,
     colSettings,

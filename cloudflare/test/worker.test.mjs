@@ -69,8 +69,68 @@ class FakeD1 {
   }
 }
 
+/** 内存版 R2 Bucket（模拟 put / get / head / delete） */
+class FakeBucket {
+  constructor() {
+    this.store = new Map();
+  }
+
+  async put(key, value, options = {}) {
+    const bytes = value instanceof Uint8Array ? value : new Uint8Array(value);
+    this.store.set(key, {
+      bytes: Buffer.from(bytes),
+      contentType: (options.httpMetadata && options.httpMetadata.contentType) || 'application/octet-stream',
+      uploaded: new Date(),
+    });
+    return { key, size: bytes.byteLength };
+  }
+
+  async list(options = {}) {
+    const prefix = options.prefix || '';
+    const limit = options.limit || 1000;
+    const keys = [...this.store.keys()].filter((k) => k.startsWith(prefix)).sort();
+    const start = options.cursor ? Number(options.cursor) || 0 : 0;
+    const slice = keys.slice(start, start + limit);
+    const truncated = start + slice.length < keys.length;
+    return {
+      objects: slice.map((key) => {
+        const item = this.store.get(key);
+        return { key, size: item.bytes.length, uploaded: item.uploaded };
+      }),
+      truncated,
+      cursor: truncated ? String(start + slice.length) : undefined,
+    };
+  }
+
+  async get(key) {
+    const item = this.store.get(key);
+    if (!item) return null;
+    return { body: item.bytes, size: item.bytes.byteLength, httpMetadata: { contentType: item.contentType } };
+  }
+
+  async head(key) {
+    const item = this.store.get(key);
+    if (!item) return null;
+    return { size: item.bytes.byteLength, httpMetadata: { contentType: item.contentType } };
+  }
+
+  async delete(key) {
+    this.store.delete(key);
+  }
+}
+
 function makeEnv() {
-  return { DB: new FakeD1(), AUTH_SECRET: SECRET };
+  return { DB: new FakeD1(), BUCKET: new FakeBucket(), AUTH_SECRET: SECRET };
+}
+
+async function rawApi(env, method, path, { token, body, contentType } = {}) {
+  const headers = {};
+  if (token) headers.Authorization = `Bearer ${token}`;
+  if (contentType) headers['Content-Type'] = contentType;
+  const request = new Request(`${BASE}${path}`, { method, headers, body });
+  const response = await worker.fetch(request, env);
+  const buffer = Buffer.from(await response.arrayBuffer());
+  return { status: response.status, headers: response.headers, buffer };
 }
 
 async function api(env, method, path, { token, body } = {}) {
@@ -431,4 +491,130 @@ test('拉取分页 hasMore 与 510 条记录完整同步', async () => {
   for (const [id, c] of received) {
     assert.equal(c.data.text, `note ${id.slice(1)}`);
   }
+});
+
+test('R2 图片附件：上传 / 下载 / HEAD / 删除 / 用户隔离 / 校验', async () => {
+  const env = makeEnv();
+  const alice = await register(env, 'alice-r2@example.com');
+  const bob = await register(env, 'bob-r2@example.com');
+  const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4]);
+
+  // 未登录
+  assert.equal((await rawApi(env, 'PUT', '/api/files/pic1.jpg', { body: jpeg, contentType: 'image/jpeg' })).status, 401);
+
+  // 上传
+  const up = await rawApi(env, 'PUT', '/api/files/pic1.jpg', { token: alice.token, body: jpeg, contentType: 'image/jpeg' });
+  assert.equal(up.status, 200);
+  const upJson = JSON.parse(up.buffer.toString());
+  assert.equal(upJson.ok, true);
+  assert.equal(upJson.name, 'pic1.jpg');
+  assert.equal(upJson.size, jpeg.length);
+  // 对象 key 带用户前缀
+  assert.ok(env.BUCKET.store.has(`u/${alice.user.id}/pic1.jpg`));
+
+  // 下载：字节与 Content-Type 一致
+  const down = await rawApi(env, 'GET', '/api/files/pic1.jpg', { token: alice.token });
+  assert.equal(down.status, 200);
+  assert.equal(down.headers.get('content-type'), 'image/jpeg');
+  assert.equal(down.headers.get('access-control-allow-origin'), '*');
+  assert.deepEqual(new Uint8Array(down.buffer), jpeg);
+
+  // HEAD：存在 / 不存在
+  const head = await rawApi(env, 'HEAD', '/api/files/pic1.jpg', { token: alice.token });
+  assert.equal(head.status, 200);
+  assert.equal(head.headers.get('content-length'), String(jpeg.length));
+  assert.equal((await rawApi(env, 'HEAD', '/api/files/nope.jpg', { token: alice.token })).status, 404);
+  assert.equal((await rawApi(env, 'GET', '/api/files/nope.jpg', { token: alice.token })).status, 404);
+
+  // 用户隔离：Bob 读不到 Alice 的文件；同名上传互不影响；Bob 删除不影响 Alice
+  assert.equal((await rawApi(env, 'GET', '/api/files/pic1.jpg', { token: bob.token })).status, 404);
+  assert.equal((await rawApi(env, 'HEAD', '/api/files/pic1.jpg', { token: bob.token })).status, 404);
+  const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47]);
+  const bobUp = await rawApi(env, 'PUT', '/api/files/pic1.jpg', { token: bob.token, body: png, contentType: 'image/png' });
+  assert.equal(bobUp.status, 200);
+  assert.ok(env.BUCKET.store.has(`u/${bob.user.id}/pic1.jpg`));
+  const aliceDown = await rawApi(env, 'GET', '/api/files/pic1.jpg', { token: alice.token });
+  assert.deepEqual(new Uint8Array(aliceDown.buffer), jpeg);
+  assert.equal((await rawApi(env, 'DELETE', '/api/files/pic1.jpg', { token: bob.token })).status, 200);
+  assert.equal((await rawApi(env, 'GET', '/api/files/pic1.jpg', { token: alice.token })).status, 200);
+
+  // 参数校验
+  assert.equal((await rawApi(env, 'PUT', '/api/files/a..b.jpg', { token: alice.token, body: jpeg, contentType: 'image/jpeg' })).status, 400);
+  assert.equal((await rawApi(env, 'PUT', '/api/files/..%2Fsecret.jpg', { token: alice.token, body: jpeg, contentType: 'image/jpeg' })).status, 400);
+  assert.equal((await rawApi(env, 'PUT', '/api/files/.hidden', { token: alice.token, body: jpeg, contentType: 'image/jpeg' })).status, 400);
+  assert.equal((await rawApi(env, 'PUT', '/api/files/a/b.jpg', { token: alice.token, body: jpeg, contentType: 'image/jpeg' })).status, 400);
+  assert.equal((await rawApi(env, 'PUT', `/api/files/${'a'.repeat(129)}.jpg`, { token: alice.token, body: jpeg, contentType: 'image/jpeg' })).status, 400);
+  assert.equal((await rawApi(env, 'PUT', '/api/files/a.txt', { token: alice.token, body: jpeg, contentType: 'text/plain' })).status, 415);
+  assert.equal((await rawApi(env, 'PUT', '/api/files/empty.jpg', { token: alice.token, body: new Uint8Array(0), contentType: 'image/jpeg' })).status, 400);
+
+  // 超过 10MB → 413
+  const tooBig = new Uint8Array(10 * 1024 * 1024 + 1);
+  assert.equal((await rawApi(env, 'PUT', '/api/files/big.jpg', { token: alice.token, body: tooBig, contentType: 'image/jpeg' })).status, 413);
+
+  // 删除
+  assert.equal((await rawApi(env, 'DELETE', '/api/files/pic1.jpg', { token: alice.token })).status, 200);
+  assert.equal((await rawApi(env, 'GET', '/api/files/pic1.jpg', { token: alice.token })).status, 404);
+
+  // 未绑定 R2 → 501 R2_NOT_CONFIGURED（客户端据此降级为只同步文字）
+  const noR2 = { DB: env.DB, AUTH_SECRET: SECRET };
+  const noBucket = await rawApi(noR2, 'PUT', '/api/files/pic1.jpg', { token: alice.token, body: jpeg, contentType: 'image/jpeg' });
+  assert.equal(noBucket.status, 501);
+  assert.equal(JSON.parse(noBucket.buffer.toString()).error.code, 'R2_NOT_CONFIGURED');
+});
+
+test('R2 附件列表：仅返回自己的文件 / 分页 / 未绑定 R2 降级', async () => {
+  const env = makeEnv();
+  const alice = await register(env, 'alice-list@example.com');
+  const bob = await register(env, 'bob-list@example.com');
+  const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 9, 9]);
+  const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 7]);
+
+  // 未登录
+  assert.equal((await api(env, 'GET', '/api/files')).status, 401);
+
+  // 空列表
+  const empty = await api(env, 'GET', '/api/files', { token: alice.token });
+  assert.equal(empty.status, 200);
+  assert.deepEqual(empty.json.files, []);
+  assert.equal(empty.json.hasMore, false);
+  assert.equal(empty.json.nextCursor, null);
+
+  // Alice 传 3 个、Bob 传 1 个
+  for (const name of ['a.jpg', 'b.png', 'c.jpg']) {
+    const r = await rawApi(env, 'PUT', `/api/files/${name}`, {
+      token: alice.token,
+      body: name.endsWith('.png') ? png : jpeg,
+      contentType: name.endsWith('.png') ? 'image/png' : 'image/jpeg',
+    });
+    assert.equal(r.status, 200);
+  }
+  assert.equal((await rawApi(env, 'PUT', '/api/files/bob.jpg', { token: bob.token, body: jpeg, contentType: 'image/jpeg' })).status, 200);
+
+  // 完整列表：只含自己的 3 个文件，带 size / uploaded
+  const all = await api(env, 'GET', '/api/files', { token: alice.token });
+  assert.equal(all.status, 200);
+  assert.deepEqual(all.json.files.map((f) => f.name), ['a.jpg', 'b.png', 'c.jpg']);
+  assert.equal(all.json.files.find((f) => f.name === 'b.png').size, png.length);
+  assert.ok(all.json.files.every((f) => f.uploaded > 0));
+  assert.equal(all.json.hasMore, false);
+
+  // 分页：limit=2 → 第一页 2 个 + nextCursor；第二页 1 个 + 结束
+  const page1 = await api(env, 'GET', '/api/files?limit=2', { token: alice.token });
+  assert.deepEqual(page1.json.files.map((f) => f.name), ['a.jpg', 'b.png']);
+  assert.equal(page1.json.hasMore, true);
+  assert.ok(page1.json.nextCursor);
+  const page2 = await api(env, 'GET', `/api/files?limit=2&cursor=${encodeURIComponent(page1.json.nextCursor)}`, { token: alice.token });
+  assert.deepEqual(page2.json.files.map((f) => f.name), ['c.jpg']);
+  assert.equal(page2.json.hasMore, false);
+  assert.equal(page2.json.nextCursor, null);
+
+  // Bob 只能看到自己的文件
+  const bobAll = await api(env, 'GET', '/api/files', { token: bob.token });
+  assert.deepEqual(bobAll.json.files.map((f) => f.name), ['bob.jpg']);
+
+  // 未绑定 R2 → 501
+  const noR2 = { DB: env.DB, AUTH_SECRET: SECRET };
+  const noBucket = await api(noR2, 'GET', '/api/files', { token: alice.token });
+  assert.equal(noBucket.status, 501);
+  assert.equal(noBucket.json.error.code, 'R2_NOT_CONFIGURED');
 });

@@ -1,7 +1,6 @@
 import 'package:cabbbage/components/my_app_bar.dart';
 import 'package:cabbbage/components/my_button.dart';
 import 'package:cabbbage/components/my_input_field.dart';
-import 'package:cabbbage/components/my_quote_footer.dart';
 import 'package:cabbbage/components/my_section_card.dart';
 import 'package:cabbbage/services/cloud/cloud_api.dart';
 import 'package:cabbbage/services/cloud/cloud_auth_service.dart';
@@ -12,6 +11,7 @@ import 'package:cabbbage/tools/tools.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
+import 'package:cabbbage/theme/glass.dart';
 
 /// 云端同步页：登录 / 注册 / 登出、同步状态展示、手动同步与自动同步开关。
 class CloudSyncPage extends StatefulWidget {
@@ -101,7 +101,7 @@ class _CloudSyncPageState extends State<CloudSyncPage> {
   Future<bool> _confirmSwitchAccount() async {
     final result = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => GlassAlertDialog(
         title: const Text('切换账号'),
         content: const Text('本机数据已绑定另一个账号。切换账号会清空本机数据，并以新账号的云端数据为准，是否继续？'),
         actions: [
@@ -122,7 +122,7 @@ class _CloudSyncPageState extends State<CloudSyncPage> {
   Future<void> _logout() async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => GlassAlertDialog(
         title: const Text('退出登录'),
         content: const Text('退出后本机数据会保留，重新登录同一账号可继续同步。'),
         actions: [
@@ -141,6 +141,47 @@ class _CloudSyncPageState extends State<CloudSyncPage> {
     await _auth.logout();
     _sync.onLoggedOut();
     if (mounted) setState(() => _hint = '已退出登录');
+  }
+
+  Future<void> _cleanupOrphans() async {
+    if (_sync.syncing.value) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => GlassAlertDialog(
+        title: const Text('清理云端孤儿图片'),
+        content: const Text(
+          '将先同步一次，再删除云端 R2 中未被任何图片笔记引用、且上传超过 24 小时的图片文件。\n\n本机图片不会受影响，正在使用的图片也不会被删除。是否继续？',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('取消'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('开始清理'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    final res = await _sync.cleanupOrphanImages();
+    if (!mounted) return;
+    if (res == null) {
+      final err = _sync.lastError.value;
+      if (err.isNotEmpty) {
+        Get.snackbar('清理未完成', err,
+            duration: const Duration(seconds: 3),
+            snackPosition: SnackPosition.BOTTOM);
+      }
+      return;
+    }
+    final msg = res.deleted > 0
+        ? '已删除 ${res.deleted} 个云端孤儿图片'
+        : '没有需要清理的云端孤儿图片';
+    Get.snackbar('清理完成', msg,
+        duration: const Duration(seconds: 2),
+        snackPosition: SnackPosition.BOTTOM);
   }
 
   Future<void> _syncNow() async {
@@ -185,8 +226,6 @@ class _CloudSyncPageState extends State<CloudSyncPage> {
             else
               ..._buildLoginForm(context, scheme),
             _buildNotes(scheme),
-            // 随机语录：列表最后一项，随页面滚动
-            const MyQuoteFooter(),
           ],
         );
       }),
@@ -322,6 +361,14 @@ class _CloudSyncPageState extends State<CloudSyncPage> {
                   style: TextStyle(fontSize: 13, color: scheme.error),
                 ),
               ),
+            if (_sync.notice.value.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                  '附件提示：${_sync.notice.value}',
+                  style: TextStyle(fontSize: 13, color: scheme.tertiary),
+                ),
+              ),
             const SizedBox(height: 12),
             Row(
               children: [
@@ -362,6 +409,15 @@ class _CloudSyncPageState extends State<CloudSyncPage> {
                 ),
               ],
             ),
+            const SizedBox(height: 2),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: syncing ? null : _cleanupOrphans,
+                icon: const Icon(Icons.cleaning_services_rounded, size: 18),
+                label: const Text('清理云端孤儿图片'),
+              ),
+            ),
           ],
         ),
       ),
@@ -396,9 +452,11 @@ class _CloudSyncPageState extends State<CloudSyncPage> {
           ),
           const SizedBox(height: 6),
           Text(
-            '· 同步内容：笔记 / 待办 / 日记 / 图片记录文本、马拉松赛事及扩展状态、体重 / 锻炼 / 饮食记录、参赛清单、课程表、昵称与字体等设置。\n'
+            '· 同步内容：笔记 / 待办 / 日记 / 图片记录、马拉松赛事及扩展状态、体重 / 锻炼 / 饮食记录、语录、参赛清单、课程表、昵称与字体等设置。\n'
             '· 无网络时照常读写本地，网络恢复或回到 App 时自动同步；同一记录冲突时以修改时间较新的一次为准。\n'
-            '· 图片记录只同步文字 / 路径，不同步图片文件本身；UUID、版本号等设备信息不同步。\n'
+            '· 图片记录连原图一起同步：图片文件上传到 Cloudflare R2（单张 ≤ 10MB），其它设备同步后自动下载到本机；服务端未开通 R2 时降级为只同步文字。\n'
+            '· 删除图片记录时会尝试一并删除云端的图片文件。UUID、版本号等设备信息不同步。\n'
+            '· 如云端仍有残留的孤儿图片，可用下方「清理云端孤儿图片」手动清理（只删除未被任何图片笔记引用且上传超过 24 小时的文件）。\n'
             '· 不同账号的数据在服务端按 user_id 完全隔离，所有接口都会校验登录身份。',
             style: TextStyle(fontSize: 13, height: 1.5, color: scheme.tertiary),
           ),

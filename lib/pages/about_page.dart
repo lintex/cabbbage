@@ -7,6 +7,7 @@ import 'package:cabbbage/tools/app_version.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:cabbbage/theme/glass.dart';
 
 String currentVersion = '';
 
@@ -85,34 +86,35 @@ class _AboutPageState extends State<AboutPage> {
   }
 
   void _showLatestDialog(String installed, LatestRelease latest) {
-    Get.defaultDialog(
-      title: '已是最新版本',
-      titleStyle: const TextStyle(fontSize: 16),
-      titlePadding: const EdgeInsets.only(top: 20),
-      contentPadding: const EdgeInsets.all(24),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text('已安装版本: $installed'),
-          const SizedBox(height: 6),
-          Text('最新版本: ${latest.version}'),
+    Get.dialog(
+      GlassAlertDialog(
+        title: const Text('已是最新版本'),
+        contentPadding: const EdgeInsets.fromLTRB(24, 12, 24, 4),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('已安装版本: $installed'),
+            const SizedBox(height: 6),
+            Text('最新版本: ${latest.version}'),
+          ],
+        ),
+        actions: [
+          MyButton(
+            text: '确定',
+            color: Colors.lightGreen.shade300,
+            onPressed: () => Get.back(),
+          ),
         ],
-      ),
-      confirm: MyButton(
-        text: '确定',
-        color: Colors.lightGreen.shade300,
-        onPressed: () => Get.back(),
       ),
     );
   }
 
   void _showUpdateDialog(String installed, LatestRelease latest) {
-    Get.defaultDialog(
-      title: '发现新版本',
-      titleStyle: const TextStyle(fontSize: 16),
-      titlePadding: const EdgeInsets.only(top: 20),
-      contentPadding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
-      content: ConstrainedBox(
+    Get.dialog(
+      GlassAlertDialog(
+        title: const Text('发现新版本'),
+        contentPadding: const EdgeInsets.fromLTRB(24, 12, 24, 4),
+        content: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 260),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -140,44 +142,51 @@ class _AboutPageState extends State<AboutPage> {
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                MyButton(
-                  text: '稍后再说',
-                  color: Colors.grey.shade300,
-                  onPressed: () => Get.back(),
+                Expanded(
+                  child: MyButton(
+                    text: '稍后再说',
+                    onPressed: () => Get.back(),
+                  ),
                 ),
                 const SizedBox(width: 12),
-                MyButton(
-                  text: '立即更新',
-                  color: Colors.lightGreen,
-                  onPressed: () {
-                    Get.back();
-                    Future.delayed(const Duration(milliseconds: 200), () {
-                      if (mounted) _showDownloadDialog(latest);
-                    });
-                  },
+                Expanded(
+                  child: MyButton(
+                    text: '立即更新',
+                    color: Colors.lightGreen,
+                    onPressed: () {
+                      Get.back();
+                      Future.delayed(const Duration(milliseconds: 200), () {
+                        if (mounted) _showDownloadDialog(latest);
+                      });
+                    },
+                  ),
                 ),
               ],
             ),
           ],
         ),
       ),
+        actions: const [],
+      ),
     );
   }
 
   void _showErrorDialog(String message) {
-    Get.defaultDialog(
-      title: '检查更新失败',
-      titleStyle: const TextStyle(fontSize: 16),
-      titlePadding: const EdgeInsets.only(top: 20),
-      contentPadding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
-      content: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 260),
-        child: Text(message, textAlign: TextAlign.center),
-      ),
-      confirm: MyButton(
-        text: '确定',
-        color: Colors.lightGreen.shade300,
-        onPressed: () => Get.back(),
+    Get.dialog(
+      GlassAlertDialog(
+        title: const Text('检查更新失败'),
+        contentPadding: const EdgeInsets.fromLTRB(24, 12, 24, 4),
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 260),
+          child: Text(message, textAlign: TextAlign.center),
+        ),
+        actions: [
+          MyButton(
+            text: '确定',
+            color: Colors.lightGreen.shade300,
+            onPressed: () => Get.back(),
+          ),
+        ],
       ),
     );
   }
@@ -191,15 +200,6 @@ class _AboutPageState extends State<AboutPage> {
 
   @override
   Widget build(BuildContext context) {
-    TextStyle greyText = TextStyle(
-      color: Theme.of(context).colorScheme.inversePrimary,
-      fontSize: 12,
-    );
-    TextStyle underlineText = TextStyle(
-        color: Theme.of(context).colorScheme.inversePrimary,
-        fontSize: 12,
-        decoration: TextDecoration.underline);
-
     return Scaffold(
         appBar: const MyAppBar(title: "关于"),
         body: Center(
@@ -252,56 +252,10 @@ class _AboutPageState extends State<AboutPage> {
                     ],
                   ),
                 ),
-                _bottomCopyright(greyText, underlineText)
               ],
             ),
           ),
         ));
-  }
-
-  Column _bottomCopyright(TextStyle greyText, TextStyle underlineText) {
-    return Column(
-      children: [
-        Text(
-          "小西软件 版权所有",
-          style: greyText,
-        ),
-        const SizedBox(
-          height: 5,
-        ),
-        Text(
-          "Copyright ©️ 2024 SmallWest Software. All rights reserved.",
-          style: greyText,
-        ),
-        const SizedBox(
-          height: 5,
-        ),
-        Text(
-          "ICP备案号：鄂B2-20240059-1745A",
-          style: greyText,
-        ),
-        const SizedBox(
-          height: 5,
-        ),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(
-              "用户协议",
-              style: underlineText,
-            ),
-            Text(
-              " · ",
-              style: greyText,
-            ),
-            Text(
-              "隐私政策",
-              style: underlineText,
-            ),
-          ],
-        ),
-      ],
-    );
   }
 }
 
@@ -609,7 +563,7 @@ class _UpdateDownloadDialogState extends State<_UpdateDownloadDialog>
       onPopInvokedWithResult: (didPop, result) {
         if (didPop) _canceled = true;
       },
-      child: AlertDialog(
+      child: GlassAlertDialog(
         title: Text(_title, style: const TextStyle(fontSize: 16)),
         titlePadding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
         contentPadding: const EdgeInsets.fromLTRB(24, 12, 24, 4),

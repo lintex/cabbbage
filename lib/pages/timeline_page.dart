@@ -1,4 +1,5 @@
 import 'package:cabbbage/components/my_calendar_bar.dart';
+import 'package:cabbbage/components/my_auto_load_more.dart';
 import 'package:cabbbage/components/my_card_content.dart';
 import 'package:cabbbage/components/my_circle_tool_button.dart';
 import 'package:cabbbage/components/my_input_textfield.dart';
@@ -8,6 +9,7 @@ import 'package:cabbbage/controllers/health_controller.dart';
 import 'package:cabbbage/models/database.dart';
 import 'package:cabbbage/models/health_models.dart';
 import 'package:cabbbage/tools/tools.dart';
+import 'package:cabbbage/theme/glass.dart';
 import 'package:flutter/material.dart';
 import 'package:cabbbage/components/my_app_bar.dart';
 import 'package:get/get.dart';
@@ -160,7 +162,7 @@ class _TimelinePageState extends State<TimelinePage> {
             ),
           ),
           Obx(() => Text(
-                '共 ${_db.dayNotes.length + _healthItems(_dateStr).length} 条',
+                '共 ${_db.dayNotesTotal.value + _healthItems(_dateStr).length} 条',
                 style: TextStyle(fontSize: 12, color: scheme.tertiary),
               )),
           if (!today) ...[
@@ -247,63 +249,80 @@ class _TimelinePageState extends State<TimelinePage> {
   Widget _dayContent(ColorScheme scheme) {
     return Obx(() {
       final notes = _db.dayNotes;
+      final hasMore = _db.hasMoreDayNotes;
       final healthItems = _healthItems(_dateStr);
-      final total = notes.length + healthItems.length;
+      // 还有更早的记录时，先不展示健康条目和底部语录，避免加载下一页后内容插入导致跳动
+      final total = hasMore ? notes.length + 1 : notes.length + healthItems.length;
       if (total == 0) return _emptyState(scheme);
-      return ListView.builder(
-        controller: _scrollController,
-        padding: const EdgeInsets.fromLTRB(0, 8, 16, 12),
-        // 末尾多一项：随机语录，随列表一起滚动
-        itemCount: total + 1,
-        itemBuilder: (context, index) {
-          if (index == total) {
-            return const MyQuoteFooter(
-              padding: EdgeInsets.fromLTRB(34, 18, 20, 8),
-            );
-          }
-          if (index < notes.length) {
-            final note = notes[index];
-            final created =
-                note.createdTime ?? DateTime.fromMillisecondsSinceEpoch(0);
+      return MyAutoLoadMore(
+        hasMore: hasMore,
+        onLoadMore: _db.loadMoreDayNotes,
+        child: ListView.builder(
+          controller: _scrollController,
+          padding: const EdgeInsets.fromLTRB(0, 8, 16, 12),
+          // 末尾多一项：随机语录，随列表一起滚动
+          itemCount: total + 1,
+          itemBuilder: (context, index) {
+            if (hasMore && index == notes.length) {
+              return Padding(
+                padding: const EdgeInsets.fromLTRB(34, 18, 20, 8),
+                child: Center(
+                  child: Text(
+                    '上滑加载更多…',
+                    style: TextStyle(fontSize: 12, color: scheme.tertiary),
+                  ),
+                ),
+              );
+            }
+            if (index == total) {
+              return const MyQuoteFooter(
+                padding: EdgeInsets.fromLTRB(34, 18, 20, 8),
+              );
+            }
+            if (index < notes.length) {
+              final note = notes[index];
+              final created =
+                  note.createdTime ?? DateTime.fromMillisecondsSinceEpoch(0);
+              return GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => Get.toNamed('/editNote', arguments: note),
+                child: MyTimelineTile(
+                  MyCardContent(note: note, textCollapsed: false),
+                  timeLabel: Tools.fmtTime(created),
+                  tag: note.cabId == 10 ? '草稿' : null,
+                  isFirst: index == 0,
+                  isLast: index == total - 1,
+                ),
+              );
+            }
+            final item = healthItems[index - notes.length];
             return GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => Get.toNamed('/editNote', arguments: note),
+              onTap: () => Get.toNamed('/health'),
               child: MyTimelineTile(
-                MyCardContent(note: note, textCollapsed: false),
-                timeLabel: Tools.fmtTime(created),
-                tag: note.cabId == 10 ? '草稿' : null,
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(item.text),
+                    if (item.note.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text(
+                          item.note,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            color: scheme.tertiary,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                tag: item.tag,
                 isFirst: index == 0,
                 isLast: index == total - 1,
               ),
             );
-          }
-          final item = healthItems[index - notes.length];
-          return GestureDetector(
-            onTap: () => Get.toNamed('/health'),
-            child: MyTimelineTile(
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(item.text),
-                  if (item.note.isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 4),
-                      child: Text(
-                        item.note,
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          color: scheme.tertiary,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-              tag: item.tag,
-              isFirst: index == 0,
-              isLast: index == total - 1,
-            ),
-          );
-        },
+          },
+        ),
       );
     });
   }
@@ -322,7 +341,8 @@ class _TimelinePageState extends State<TimelinePage> {
               height: 64,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: scheme.primary,
+                color: glassFill(context),
+                border: Border.all(color: glassStroke(context)),
               ),
               child: Icon(
                 Icons.auto_stories_outlined,

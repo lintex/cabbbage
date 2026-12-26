@@ -8,6 +8,8 @@ import 'models/database.dart';
 import 'components/my_quote_footer.dart';
 import 'theme/theme.dart';
 import 'package:get_storage/get_storage.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
+import 'theme/glass.dart';
 import 'controllers/font_scale_controller.dart';
 import 'controllers/health_controller.dart';
 import 'controllers/kit_controller.dart';
@@ -50,6 +52,10 @@ Future<void> main() async {
   };
   // 初始化Isar数据库
   WidgetsFlutterBinding.ensureInitialized();
+  // 液态玻璃：预热玻璃着色器（失败不阻塞启动，组件内部会懒加载兜底）
+  try {
+    await LiquidGlassWidgets.initialize();
+  } catch (_) {}
   await Database.initialize();
   // 初始化GetStorage，不然读取不到配置信息
   await GetStorage.init();
@@ -84,7 +90,13 @@ Future<void> main() async {
       ? ThemeMode.system
       : (isDarkMode ? ThemeMode.dark : ThemeMode.light);
 
-  runApp(BetterFeedback(
+  runApp(LiquidGlassWidgets.wrap(
+    // 让玻璃组件跟随 App 的 ThemeMode（浅色/深色）切换
+    brightnessResolver: Theme.maybeBrightnessOf,
+    theme: const GlassThemeData.ios27(),
+    // 安卓机型差异大：自动按帧耗时在 minimal / standard / premium 之间调度
+    adaptiveQuality: true,
+    child: BetterFeedback(
     child: GetMaterialApp(
       title: '开笔记',
       // showPerformanceOverlay: true,
@@ -100,9 +112,10 @@ Future<void> main() async {
             data: MediaQuery.of(context).copyWith(
               textScaler: TextScaler.linear(scale),
             ),
-            // 语录已改为各页面滚动内容的最后一项（MyQuoteFooter），
-            // 不再在屏幕底部固定显示一条横条
-            child: child ?? const SizedBox.shrink(),
+            // 液态玻璃：整个 App 的内容都叠在全局玻璃壁纸上（页面 Scaffold 已设为透明）
+            child: GlassBackdrop(
+              child: child ?? const SizedBox.shrink(),
+            ),
           ),
         );
       },
@@ -136,6 +149,7 @@ Future<void> main() async {
         Locale('zh', 'CH'), //支持列表，中文
         Locale('en', 'US'), //支持列表，英文
       ],
+    ),
     ),
   ));
 }

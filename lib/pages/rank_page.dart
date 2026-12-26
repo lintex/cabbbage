@@ -4,6 +4,7 @@ import 'package:cabbbage/components/my_quote_footer.dart';
 import 'package:cabbbage/components/my_section_card.dart';
 import 'package:cabbbage/models/rank_standard.dart';
 import 'package:cabbbage/tools/pace_math.dart';
+import 'package:cabbbage/theme/glass.dart';
 import 'package:flutter/material.dart';
 
 /// 田协大众选手等级标准查询
@@ -163,9 +164,9 @@ class _RankPageState extends State<RankPage> {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                       decoration: BoxDecoration(
-                        color: scheme.surface,
+                        color: glassFill(context),
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: scheme.outline),
+                        border: Border.all(color: glassStroke(context)),
                       ),
                       child: DropdownButtonHideUnderline(
                         child: DropdownButton<int>(

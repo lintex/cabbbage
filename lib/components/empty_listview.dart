@@ -21,7 +21,7 @@ class EmptyListView extends StatelessWidget {
                 Icon(
                   Icons.cloud_off_rounded,
                   size: 80,
-                  color: Theme.of(context).colorScheme.primary,
+                  color: Theme.of(context).colorScheme.tertiary,
                 ),
                 const SizedBox(
                   height: 10,

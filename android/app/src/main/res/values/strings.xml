@@ -5,7 +5,7 @@
     <string name="widget_todo_label">待办事项</string>
     <string name="widget_todo_desc">显示最近 3 条待办，右上角 ＋ 可直接新增</string>
     <string name="widget_note_label">随机笔记</string>
-    <string name="widget_note_desc">随机显示 3 条笔记，点击进入笔记列表</string>
+    <string name="widget_note_desc">随机显示 3 条笔记，有剩余空间时多显示 1 条</string>
     <string name="widget_next_race">最近一场</string>
     <string name="widget_more">查看全部 ›</string>
     <string name="widget_day_unit">天</string>

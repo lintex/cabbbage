@@ -7,6 +7,7 @@ import 'package:cabbbage/pages/notePage/note_editor.dart';
 import 'package:clipboard/clipboard.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:cabbbage/theme/glass.dart';
 
 /// 编辑笔记：所见即所得富文本编辑 + 300ms 防抖自动保存
 /// + 菜单（置顶/喜欢/分享/复制/保存/删除/转换类型）。
@@ -133,7 +134,7 @@ class _EditNotePageState extends State<EditNotePage> {
   Future<void> _confirmDelete() async {
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => GlassAlertDialog(
         title: const Text('删除笔记'),
         content: const Text('删除后无法恢复，确定删除吗？'),
         actions: [
@@ -215,7 +216,7 @@ class _EditNotePageState extends State<EditNotePage> {
       borderRadius: BorderRadius.circular(12),
     );
     return Scaffold(
-      appBar: AppBar(
+      appBar: GlassBar(
         title: const Text('修改笔记', style: TextStyle(fontSize: 18)),
         centerTitle: true,
         leading: IconButton(

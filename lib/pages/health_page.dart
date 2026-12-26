@@ -6,6 +6,7 @@ import 'package:cabbbage/pages/healthPage/weight_tab.dart';
 import 'package:cabbbage/tools/tools.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:cabbbage/theme/glass.dart';
 
 /// 健康记录：体重 / 锻炼 / 饮食 三合一页面。
 /// 顶部为今日概览，下方为胶囊分段切换 + 三个记录 Tab。
@@ -47,7 +48,7 @@ class _HealthPageState extends State<HealthPage>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
+      appBar: GlassBar(
         title: const Text('健康记录', style: TextStyle(fontSize: 18)),
         centerTitle: true,
         leading: IconButton(
@@ -304,8 +305,9 @@ class _HealthTabBar extends StatelessWidget {
       margin: const EdgeInsets.fromLTRB(18, 12, 18, 2),
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: scheme.primary,
+        color: glassFill(context),
         borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: glassStroke(context)),
       ),
       child: Row(
         children: List<Widget>.generate(_tabs.length, (i) {

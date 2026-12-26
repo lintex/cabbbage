@@ -3,6 +3,7 @@ import 'package:cabbbage/components/my_card_content.dart';
 import 'package:cabbbage/components/my_divider.dart';
 import 'package:cabbbage/models/database.dart';
 import 'package:cabbbage/models/note.dart';
+import 'package:cabbbage/theme/glass.dart';
 import 'package:cabbbage/theme/theme.dart';
 import 'package:clipboard/clipboard.dart';
 import 'package:flutter/material.dart';
@@ -22,25 +23,11 @@ class MyCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      //height: 60,
+    return GlassPanel(
       width: double.infinity,
-      //alignment: Alignment.center,
       margin: const EdgeInsets.fromLTRB(20, 10, 20, 10),
       padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.primary,
-        //border: Border.all(width: 1),
-        borderRadius: const BorderRadius.all(Radius.circular(11)),
-        // boxShadow: const [
-        //   BoxShadow(
-        //     color: Colors.black26,
-        // offset: Offset(2.0, 2.0),
-        //     blurRadius: 10.0,
-        //   )
-        // ],
-      ),
-      //transform: Matrix4.rotationZ(0.02)
+      borderRadius: 16,
       child: Stack(
         children: [
           // 只有标记为「喜欢」的笔记才显示右下角红心
@@ -64,14 +51,11 @@ class MyCard extends StatelessWidget {
             // 长按弹出 bottomSheet
             onLongPress: () {
               Vibration.vibrate(duration: 100); // 震动一下
-              Get.bottomSheet(Container(
+              showGlassSheet<void>(
+                context: context,
                 padding: const EdgeInsets.all(25),
-                height: 300,
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.primary,
-                  borderRadius: const BorderRadius.all(Radius.circular(15.0)),
-                ),
-                child: Column(
+                builder: (ctx) => Column(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     if (_canShare) ...[
                       SizedBox(
@@ -113,7 +97,7 @@ class MyCard extends StatelessWidget {
                             MyButton(text: "取消", onPressed: () => Get.back())),
                   ],
                 ),
-              ));
+              );
             },
             // * 内容
             child: Padding(

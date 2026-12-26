@@ -1,3 +1,4 @@
+import 'package:cabbbage/theme/glass.dart';
 import 'package:flutter/material.dart';
 
 class MyTextFieldWithLabel extends StatelessWidget {
@@ -28,7 +29,7 @@ class MyTextFieldWithLabel extends StatelessWidget {
         border: roundBorder,
         enabledBorder: roundBorder,
         filled: true, // * 只有filled为true时，下面的fillColor才有效
-        fillColor: Theme.of(context).colorScheme.primary,
+        fillColor: glassFill(context),
         focusedBorder: OutlineInputBorder(
           borderSide: BorderSide(color: Theme.of(context).focusColor, width: 2),
           borderRadius: const BorderRadius.all(Radius.circular(15)),

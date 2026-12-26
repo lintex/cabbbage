@@ -1,5 +1,6 @@
 import 'package:cabbbage/controllers/timetable_controller.dart';
 import 'package:cabbbage/pages/timetablePage/timetable_style.dart';
+import 'package:cabbbage/theme/glass.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -48,12 +49,10 @@ class _TimetableSettingsSheetState extends State<_TimetableSettingsSheet> {
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.of(context).padding.bottom;
     final today = DateTime.now().weekday - 1;
-    return Container(
-      decoration: BoxDecoration(
-        color: ttSheetBg(context),
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
-      ),
-      padding: EdgeInsets.fromLTRB(18, 8, 18, 12 + bottomInset),
+    return GlassPanel(
+      margin: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+      borderRadius: 28,
+      padding: EdgeInsets.fromLTRB(16, 8, 16, 12 + bottomInset),
       child: SafeArea(
         top: false,
         child: SingleChildScrollView(

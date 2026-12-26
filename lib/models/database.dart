@@ -247,28 +247,49 @@ class Database extends GetxController {
   // ----------------------------------------------
   //  Notes表相关操作
   // ----------------------------------------------
+  // 列表分页：首屏只取一页，滚动到底部再加载下一页，避免超过 50 条后不再显示
+  static const int kNotePageSize = 20;
+  static const int kTodoPageSize = 20;
+
   final List currentNotes = [].obs;
   final List lastNotes = [].obs;
-  // 仪表盘「随机笔记」方块展示的 3 条随机笔记
+  // 随机笔记候选：取 4 条（仪表盘固定展示前 3 条；桌面小组件有富余高度时追加第 4 条）
   final List randomNotes = [].obs;
   final List todos = [].obs;
   final List lastTodos = [].obs;
   final List allNotes = [].obs;
 
+  // 笔记列表已加载条数与是否还有更多（笔记列表触底时调 loadMoreNotes）
+  int _notesLimit = kNotePageSize;
+  bool hasMoreNotes = false;
+  bool _loadingMoreNotes = false;
+
+  // 待办列表已加载条数与是否还有更多（待办列表触底时调 loadMoreTodos）
+  int _todosLimit = kTodoPageSize;
+  bool hasMoreTodos = false;
+  bool _loadingMoreTodos = false;
+
   // 日记页：当前选中的日期、当天记录（按创建时间倒序，最新在上）、最近日期各自记录条数（用于日期条圆点）
   final Rx<DateTime> timelineDay = Tools.dateOnly(DateTime.now()).obs;
   final RxList<Note> dayNotes = <Note>[].obs;
+  final RxInt dayNotesTotal = 0.obs;
   final RxMap<String, int> dayCounts = <String, int>{}.obs;
+
+  // 日记当天记录分页：已加载条数与是否还有更早的记录
+  int _dayNotesLimit = kNotePageSize;
+  bool hasMoreDayNotes = false;
+  bool _loadingMoreDayNotes = false;
 
   // 切换日记页选中的日期并按时间倒序加载当天记录（最新的排最前）
   Future<void> setTimelineDay(DateTime day) async {
     final target = Tools.dateOnly(day);
     timelineDay.value = target;
+    _dayNotesLimit = kNotePageSize;
     await _fetchDayNotes(target);
     await _fetchDayCounts();
   }
 
-  // 读取某一天（00:00 ~ 次日 00:00）创建的全部记录，按创建时间倒序
+  // 读取某一天（00:00 ~ 次日 00:00）创建的记录，按创建时间倒序，分页取前 _dayNotesLimit 条
   Future<void> _fetchDayNotes(DateTime day) async {
     final start = Tools.dateOnly(day);
     final end = start.add(const Duration(days: 1));
@@ -276,12 +297,32 @@ class Database extends GetxController {
         .filter()
         .createdTimeBetween(start, end, includeLower: true, includeUpper: false)
         .sortByCreatedTimeDesc()
+        .limit(_dayNotesLimit + 1)
         .findAll();
+    final total = await isar.notes
+        .filter()
+        .createdTimeBetween(start, end, includeLower: true, includeUpper: false)
+        .count();
     // 快速切换日期时避免旧查询回填覆盖新日期
     if (Tools.isSameDay(timelineDay.value, start)) {
-      dayNotes.assignAll(notes);
+      hasMoreDayNotes = notes.length > _dayNotesLimit;
+      dayNotes.assignAll(notes.take(_dayNotesLimit));
+      dayNotesTotal.value = total;
     }
-    debugPrint("[成功][Note]${Tools.fmtYMD(start)} 日记记录 ${notes.length} 条");
+    debugPrint(
+        "[成功][Note]${Tools.fmtYMD(start)} 日记记录 ${notes.length} 条（共 $total 条）");
+  }
+
+  /// 日记页滚动到底部时调用：再加载一页当天更早的记录。
+  Future<void> loadMoreDayNotes() async {
+    if (!hasMoreDayNotes || _loadingMoreDayNotes) return;
+    _loadingMoreDayNotes = true;
+    _dayNotesLimit += kNotePageSize;
+    try {
+      await _fetchDayNotes(timelineDay.value);
+    } finally {
+      _loadingMoreDayNotes = false;
+    }
   }
 
   // 统计日期条覆盖范围内的每日记录条数（最近 14 天 + 当前选中日期）
@@ -334,20 +375,7 @@ class Database extends GetxController {
 
   // 读取Note数据
   Future<void> fetchNotes() async {
-    // 笔记（含置顶）按置顶优先、创建时间倒序；图片记录（cabId=8）附在后面
-    List<Note> normalNotes = await isar.notes
-        .filter()
-        .cabIdGreaterThan(249)
-        .sortByCabIdDesc()
-        .thenByCreatedTimeDesc()
-        .findAll();
-    List<Note> imageNotes = await isar.notes
-        .filter()
-        .cabIdEqualTo(8)
-        .sortByCreatedTimeDesc()
-        .findAll();
-    currentNotes.clear();
-    currentNotes.addAll([...normalNotes, ...imageNotes].take(50));
+    await _applyNotesPage();
     await fetchLastNote();
     await fetchRandomNotes();
     await fetchTodos();
@@ -365,6 +393,42 @@ class Database extends GetxController {
     WidgetBridge.sync(this);
   }
 
+  /// 按当前已加载条数 [_notesLimit] 刷新笔记列表：
+  /// 笔记（含置顶）按置顶优先、创建时间倒序，图片记录（cabId=8）附在后面；
+  /// 每边多查 1 条用来判断是否还有下一页。
+  Future<void> _applyNotesPage() async {
+    List<Note> normalNotes = await isar.notes
+        .filter()
+        .cabIdGreaterThan(249)
+        .sortByCabIdDesc()
+        .thenByCreatedTimeDesc()
+        .limit(_notesLimit + 1)
+        .findAll();
+    List<Note> imageNotes = await isar.notes
+        .filter()
+        .cabIdEqualTo(8)
+        .sortByCreatedTimeDesc()
+        .limit(_notesLimit + 1)
+        .findAll();
+    final merged = <Note>[...normalNotes, ...imageNotes];
+    hasMoreNotes = merged.length > _notesLimit;
+    currentNotes.clear();
+    currentNotes.addAll(merged.take(_notesLimit));
+  }
+
+  /// 笔记列表滚动到底部时调用：再加载一页并通知页面刷新。
+  Future<void> loadMoreNotes() async {
+    if (!hasMoreNotes || _loadingMoreNotes) return;
+    _loadingMoreNotes = true;
+    _notesLimit += kNotePageSize;
+    try {
+      await _applyNotesPage();
+    } finally {
+      _loadingMoreNotes = false;
+    }
+    update();
+  }
+
   // 读取最后一条Note数据
   Future<void> fetchLastNote() async {
     // 这个地方不能用Id排序很是困惑，只能用时间倒序取最后一条记录
@@ -379,7 +443,8 @@ class Database extends GetxController {
     debugPrint("[成功][Note]最后5条Note读取成功！");
   }
 
-  // 从全部笔记（cabId > 249，排除空内容）中随机取 3 条，供仪表盘随机笔记方块展示
+  // 从全部笔记（cabId > 249，排除空内容）中随机取 4 条：
+  // 前 3 条供仪表盘随机笔记方块展示，4 条全部推给桌面小组件（高度有富余时追加第 4 条）
   Future<void> fetchRandomNotes() async {
     final List<Note> notes = await isar.notes
         .filter()
@@ -388,24 +453,44 @@ class Database extends GetxController {
     notes.removeWhere((n) => n.text.trim().isEmpty);
     notes.shuffle(Random());
     randomNotes.clear();
-    randomNotes.addAll(notes.take(3));
-    debugPrint("[成功][Note]随机3条Note读取成功！");
+    randomNotes.addAll(notes.take(4));
+    debugPrint("[成功][Note]随机4条Note读取成功！");
     // 随机笔记可能被仪表盘单独重随（从笔记页返回），同步刷新桌面小组件
     WidgetBridge.sync(this);
   }
 
   // 读取Todo数据
   Future<void> fetchTodos() async {
+    await _applyTodosPage();
+    debugPrint("[成功][Todo]Todo信息读取成功！");
+  }
+
+  /// 按当前已加载条数 [_todosLimit] 刷新待办列表：未完成优先、最近编辑在前；
+  /// 多查 1 条用来判断是否还有下一页。
+  Future<void> _applyTodosPage() async {
     List<Note> fetchNotes = await isar.notes
         .filter()
         .cabIdLessThan(2)
         .sortByCabId()
         .thenByLastEditedTimeDesc()
-        .limit(50)
+        .limit(_todosLimit + 1)
         .findAll();
+    hasMoreTodos = fetchNotes.length > _todosLimit;
     todos.clear();
-    todos.addAll(fetchNotes);
-    debugPrint("[成功][Todo]Todo信息读取成功！");
+    todos.addAll(fetchNotes.take(_todosLimit));
+  }
+
+  /// 待办列表滚动到底部时调用：再加载一页并通知页面刷新。
+  Future<void> loadMoreTodos() async {
+    if (!hasMoreTodos || _loadingMoreTodos) return;
+    _loadingMoreTodos = true;
+    _todosLimit += kTodoPageSize;
+    try {
+      await _applyTodosPage();
+    } finally {
+      _loadingMoreTodos = false;
+    }
+    update();
   }
 
   // 读取最后三条Todo数据

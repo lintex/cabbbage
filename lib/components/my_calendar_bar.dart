@@ -1,4 +1,5 @@
 import 'package:cabbbage/tools/tools.dart';
+import 'package:cabbbage/theme/glass.dart';
 import 'package:flutter/material.dart';
 
 /// 日记顶部的日期选择条：
@@ -157,8 +158,9 @@ class _MyCalendarBarState extends State<MyCalendarBar> {
               width: 48,
               height: _tileHeight,
               decoration: BoxDecoration(
-                color: scheme.primary,
+                color: glassFill(context),
                 borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: glassStroke(context), width: 1),
               ),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -229,7 +231,7 @@ class MyCalendarBarTile extends StatelessWidget {
         width: width,
         height: height,
         decoration: BoxDecoration(
-          color: selected ? accentColor : cs.primary,
+          color: selected ? accentColor : glassFill(context),
           borderRadius: BorderRadius.circular(14),
           border: isToday && !selected
               ? Border.all(color: accentColor.withOpacity(0.55), width: 1.2)

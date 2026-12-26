@@ -3,6 +3,7 @@ import 'package:cabbbage/models/database.dart';
 import 'package:cabbbage/pages/notePage/note_editor.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:cabbbage/theme/glass.dart';
 
 /// 新建笔记：所见即所得富文本编辑，保存前校验非空。
 class NewNotePage extends StatefulWidget {
@@ -37,7 +38,7 @@ class _NewNotePageState extends State<NewNotePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
+      appBar: GlassBar(
         title: const Text('新笔记', style: TextStyle(fontSize: 18)),
         centerTitle: true,
         leading: IconButton(

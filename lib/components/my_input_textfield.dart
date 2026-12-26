@@ -1,4 +1,5 @@
 import 'package:clipboard/clipboard.dart';
+import 'package:cabbbage/theme/glass.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -54,7 +55,7 @@ class MyInputTextField extends StatelessWidget {
         border: noneBorder,
         enabledBorder: noneBorder,
         filled: true, // * 只有filled为true时，下面的fillColor才有效
-        fillColor: Theme.of(context).colorScheme.primary,
+        fillColor: glassFill(context),
         focusedBorder: noneBorder,
         suffixIcon: GestureDetector(
             child: const Icon(Icons.paste_rounded),

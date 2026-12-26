@@ -1,6 +1,7 @@
+import 'package:cabbbage/theme/glass.dart';
 import 'package:flutter/material.dart';
 
-/// 统一的内容卡片容器（圆角 + 主题 primary 背景 + 标准外边距）。
+/// 统一的内容卡片容器（液态玻璃面板 + 标准外边距）。
 class MySectionCard extends StatelessWidget {
   const MySectionCard({
     super.key,
@@ -15,14 +16,11 @@ class MySectionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return GlassPanel(
       width: double.infinity,
       margin: margin,
       padding: padding,
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.primary,
-        borderRadius: BorderRadius.circular(16),
-      ),
+      borderRadius: 16,
       child: child,
     );
   }

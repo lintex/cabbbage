@@ -1,5 +1,6 @@
 import 'package:cabbbage/tools/tools.dart';
 import 'package:flutter/material.dart';
+import 'package:cabbbage/theme/glass.dart';
 
 /// 健康记录页统一视觉：强调色与仪表盘「健康」模块保持一致。
 const Color kHealthAccent = Color(0xFF3CB371);
@@ -26,8 +27,7 @@ Color healthInk(BuildContext context) =>
 
 Color healthSub(BuildContext context) => Theme.of(context).colorScheme.tertiary;
 
-Color healthSurface(BuildContext context) =>
-    Theme.of(context).colorScheme.surface;
+Color healthSurface(BuildContext context) => glassFill(context);
 
 /// 强调色的浅色底（日间 10% / 暗黑 18%）。
 Color healthTint(BuildContext context, Color color) =>
@@ -178,7 +178,7 @@ class HealthDateBar extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
-        color: scheme.surface,
+        color: glassFill(context),
         borderRadius: BorderRadius.circular(13),
       ),
       child: Row(
@@ -413,7 +413,7 @@ class HealthMiniToggle extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(2),
       decoration: BoxDecoration(
-        color: scheme.surface,
+        color: glassFill(context),
         borderRadius: BorderRadius.circular(9),
       ),
       child: Row(
@@ -506,7 +506,7 @@ Future<bool> confirmHealthDelete(
     BuildContext context, String date, String kind) async {
   final ok = await showDialog<bool>(
     context: context,
-    builder: (ctx) => AlertDialog(
+    builder: (ctx) => GlassAlertDialog(
       title: const Text('删除记录'),
       content: Text('确定删除 ${Tools.fmtMD(date)} 的$kind记录吗？'),
       actions: [
@@ -561,7 +561,7 @@ class HealthMetricField extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 9, 10, 7),
       decoration: BoxDecoration(
-        color: scheme.surface,
+        color: glassFill(context),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Column(

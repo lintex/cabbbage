@@ -1,4 +1,5 @@
 import 'package:cabbbage/components/my_checkbox.dart';
+import 'package:cabbbage/theme/glass.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 
@@ -40,11 +41,9 @@ class MyTodoTile extends StatelessWidget {
             borderRadius: BorderRadius.circular(16),
           )
         ]),
-        child: Container(
+        child: GlassPanel(
           padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.primaryContainer,
-              borderRadius: BorderRadius.circular(16)),
+          borderRadius: 16,
           child: MyCheckbox(
               taskCompleted: taskCompleted, noteId: noteId, text: taskName),
         ),

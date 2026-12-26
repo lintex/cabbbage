@@ -1,5 +1,6 @@
 import 'package:cabbbage/controllers/timetable_controller.dart';
 import 'package:cabbbage/pages/timetablePage/timetable_style.dart';
+import 'package:cabbbage/theme/glass.dart';
 import 'package:flutter/material.dart';
 
 Future<void> showPeriodTimeSheet(
@@ -115,12 +116,10 @@ class _PeriodTimeSheetState extends State<_PeriodTimeSheet> {
         ? '本节为$half最后一节，不会影响后续课节'
         : '同一$half时段内，保存后第 ${following.map((i) => c.periods[i].label).join('、')} 节将按 ${TimetableController.breakMinutes} 分钟课间自动顺延';
 
-    return Container(
-      decoration: BoxDecoration(
-        color: ttSheetBg(context),
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
-      ),
-      padding: EdgeInsets.fromLTRB(18, 8, 18, 12 + bottomInset),
+    return GlassPanel(
+      margin: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+      borderRadius: 28,
+      padding: EdgeInsets.fromLTRB(16, 8, 16, 12 + bottomInset),
       child: SafeArea(
         top: false,
         child: SingleChildScrollView(

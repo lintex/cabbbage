@@ -8,6 +8,7 @@ import 'package:cabbbage/models/race_extra.dart';
 import 'package:cabbbage/tools/tools.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:cabbbage/theme/glass.dart';
 
 /// 马拉松赛事新建 / 编辑页（全字段）。
 class RaceEditPage extends StatefulWidget {
@@ -256,9 +257,9 @@ class _RaceEditPageState extends State<RaceEditPage> {
         width: double.infinity,
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
-          color: scheme.surface,
+          color: glassFill(context),
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: scheme.outline),
+          border: Border.all(color: glassStroke(context)),
         ),
         child: Row(
           children: [
@@ -289,7 +290,7 @@ class _RaceEditPageState extends State<RaceEditPage> {
     final scheme = Theme.of(context).colorScheme;
     final accent = Theme.of(context).focusColor;
     return Scaffold(
-      appBar: AppBar(
+      appBar: GlassBar(
         title: Text(_editing != null ? '编辑比赛' : '添加比赛',
             style: const TextStyle(fontSize: 18)),
         centerTitle: true,

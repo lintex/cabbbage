@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 class MyFloatActionButton extends StatelessWidget {
   const MyFloatActionButton({
@@ -10,15 +11,14 @@ class MyFloatActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return FloatingActionButton(
-      onPressed: onPressed,
-      backgroundColor:
-          Theme.of(context).floatingActionButtonTheme.backgroundColor,
-      // 关闭阴影
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(30),
-      ),
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return GlassButton.custom(
+      onTap: onPressed ?? () {},
+      shape: const LiquidOval(),
+      width: 56,
+      height: 56,
+      style: GlassButtonStyle.prominent,
+      tintColor: isDark ? const Color(0xFF3C5420) : Colors.lightGreen.shade300,
       child: Icon(
         Icons.add,
         color: Theme.of(context).colorScheme.inversePrimary,

@@ -10,6 +10,7 @@ import 'package:cabbbage/pages/timetablePage/timetable_settings_sheet.dart';
 import 'package:cabbbage/pages/timetablePage/timetable_style.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:cabbbage/theme/glass.dart';
 
 /// 可编辑课程表：支持每天课节数 / 显示星期设置、第 4-5 节间午休行、
 /// 今天整列淡绿高亮、当前节次整行淡橙高亮，以及按 10 分钟课间自动顺延。
@@ -78,7 +79,7 @@ class _TimetablePageState extends State<TimetablePage> {
 
     await showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => GlassAlertDialog(
         title: Text('编辑课程 · $dayLabel 第 $periodLabel 节'),
         content: SingleChildScrollView(
           child: Column(

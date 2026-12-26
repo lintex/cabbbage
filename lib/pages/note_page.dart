@@ -1,6 +1,7 @@
 import 'package:cabbbage/components/empty_listview.dart';
 
 import 'package:cabbbage/components/my_app_bar.dart';
+import 'package:cabbbage/components/my_auto_load_more.dart';
 import 'package:cabbbage/components/my_card.dart';
 import 'package:cabbbage/components/my_float_action_button.dart';
 import 'package:cabbbage/components/my_quote_footer.dart';
@@ -24,16 +25,21 @@ class NotePage extends StatelessWidget {
         builder: (db) => EmptyListView(
           items: db.currentNotes,
           onPressed: () => Get.toNamed('/newNote'),
-          child: ListView.builder(
-            itemCount: db.currentNotes.length + 1,
-            itemBuilder: (BuildContext context, int index) {
-              // 最后一项：随机语录，随列表一起滚动
-              if (index == db.currentNotes.length) {
-                return const MyQuoteFooter();
-              }
-              final currentNote = db.currentNotes[index];
-              return MyCard(note: currentNote);
-            },
+          // 滚动到列表底部自动加载下一页笔记
+          child: MyAutoLoadMore(
+            hasMore: db.hasMoreNotes,
+            onLoadMore: db.loadMoreNotes,
+            child: ListView.builder(
+              itemCount: db.currentNotes.length + 1,
+              itemBuilder: (BuildContext context, int index) {
+                // 最后一项：随机语录，随列表一起滚动
+                if (index == db.currentNotes.length) {
+                  return const MyQuoteFooter();
+                }
+                final currentNote = db.currentNotes[index];
+                return MyCard(note: currentNote);
+              },
+            ),
           ),
         ),
       ),

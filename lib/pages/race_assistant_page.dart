@@ -7,6 +7,7 @@ import 'package:cabbbage/pages/raceAssistantPage/race_style.dart';
 import 'package:cabbbage/tools/tools.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:cabbbage/theme/glass.dart';
 
 /// 马拉松比赛助手：
 /// 列表 / 日历双视图、下一场比赛概览、三组折叠（已确定 / 未确定 / 已过期）、
@@ -29,11 +30,36 @@ class _RaceAssistantPageState extends State<RaceAssistantPage> {
   bool _uncertainExpanded = true;
   bool _expiredExpanded = false;
 
+  // 列表视图分页：首屏先展示 _racePageSize 条赛事，滚到底部自动追加下一页
+  static const int _racePageSize = 20;
+  int _visibleRaceCount = _racePageSize;
+  int _displayedRaceCount = 0;
+  final ScrollController _listScrollController = ScrollController();
+
   @override
   void initState() {
     super.initState();
     db = Get.find<Database>();
     db.fetchMarathons();
+    _listScrollController.addListener(_onListScroll);
+  }
+
+  @override
+  void dispose() {
+    _listScrollController.removeListener(_onListScroll);
+    _listScrollController.dispose();
+    super.dispose();
+  }
+
+  // 列表视图滚动到底部附近时追加下一批赛事
+  void _onListScroll() {
+    if (_calendar || !_listScrollController.hasClients) return;
+    if (_visibleRaceCount >= _displayedRaceCount) return;
+    final pos = _listScrollController.position;
+    if (pos.maxScrollExtent <= 0) return;
+    if (pos.pixels >= pos.maxScrollExtent - 240) {
+      setState(() => _visibleRaceCount += _racePageSize);
+    }
   }
 
   Future<void> _openEdit([Marathon? m, String? date]) async {
@@ -68,7 +94,7 @@ class _RaceAssistantPageState extends State<RaceAssistantPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
+      appBar: GlassBar(
         title: const Text('马拉松比赛助手', style: TextStyle(fontSize: 18)),
         centerTitle: true,
         leading: IconButton(
@@ -105,7 +131,27 @@ class _RaceAssistantPageState extends State<RaceAssistantPage> {
                 }
               }
 
+              // 列表分页切片：按 已确定 → 未确定 → 已过期 依次分配展示条数，
+              // 折叠的分组不占条数；滚动到底部由 _onListScroll 追加下一批。
+              var remaining = _visibleRaceCount;
+              List<Marathon> takeShown(List<Marathon> list, bool expanded) {
+                if (!expanded || remaining <= 0) return const <Marathon>[];
+                final count = list.length < remaining ? list.length : remaining;
+                remaining -= count;
+                return list.sublist(0, count);
+              }
+
+              final shownNormal = takeShown(normal, _normalExpanded);
+              final shownUncertain = takeShown(uncertain, _uncertainExpanded);
+              final shownExpired = takeShown(expired, _expiredExpanded);
+              _displayedRaceCount =
+                  (_normalExpanded ? normal.length : 0) +
+                      (_uncertainExpanded ? uncertain.length : 0) +
+                      (_expiredExpanded ? expired.length : 0);
+              final hasMoreRaces = _visibleRaceCount < _displayedRaceCount;
+
               return ListView(
+                controller: _listScrollController,
                 padding: const EdgeInsets.only(bottom: 40),
                 children: [
                   _heroCard(context, _nextRace(normal, now)),
@@ -120,7 +166,7 @@ class _RaceAssistantPageState extends State<RaceAssistantPage> {
                     if (normal.isEmpty)
                       _emptyHint('暂无已确定的比赛')
                     else
-                      ...normal.map(_raceTile),
+                      ...shownNormal.map(_raceTile),
                   _sectionHeader(
                     '未确定比赛',
                     uncertain.length,
@@ -133,7 +179,7 @@ class _RaceAssistantPageState extends State<RaceAssistantPage> {
                     if (uncertain.isEmpty)
                       _emptyHint('暂无未确定的比赛')
                     else
-                      ...uncertain.map(_raceTile),
+                      ...shownUncertain.map(_raceTile),
                   _sectionHeader(
                     '已过期比赛',
                     expired.length,
@@ -145,7 +191,18 @@ class _RaceAssistantPageState extends State<RaceAssistantPage> {
                     if (expired.isEmpty)
                       _emptyHint('暂无已过期的比赛')
                     else
-                      ...expired.map(_raceTile),
+                      ...shownExpired.map(_raceTile),
+                  // 还有未展示的赛事时给出提示，滚动到底部会自动加载
+                  if (hasMoreRaces)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 18),
+                      child: Center(
+                        child: Text(
+                          '上滑加载更多…',
+                          style: TextStyle(fontSize: 12, color: raceSub(context)),
+                        ),
+                      ),
+                    ),
                   // 随机语录：列表最后一项，随页面滚动
                   const MyQuoteFooter(),
                 ],
@@ -168,8 +225,9 @@ class _RaceAssistantPageState extends State<RaceAssistantPage> {
           Container(
             padding: const EdgeInsets.all(3),
             decoration: BoxDecoration(
-              color: scheme.primary,
+              color: glassFill(context),
               borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: glassStroke(context)),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -486,7 +544,7 @@ class _RaceAssistantPageState extends State<RaceAssistantPage> {
       margin: const EdgeInsets.fromLTRB(18, 4, 18, 0),
       padding: const EdgeInsets.symmetric(vertical: 13),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.primary.withOpacity(0.55),
+        color: glassFill(context),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Center(
@@ -514,13 +572,10 @@ class _RaceAssistantPageState extends State<RaceAssistantPage> {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () => _openDetail(m),
-      child: Container(
+      child: GlassPanel(
         margin: const EdgeInsets.fromLTRB(18, 8, 18, 0),
         padding: const EdgeInsets.fromLTRB(14, 13, 10, 12),
-        decoration: BoxDecoration(
-          color: scheme.primary,
-          borderRadius: BorderRadius.circular(16),
-        ),
+        borderRadius: 16,
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -838,13 +893,10 @@ class _RaceAssistantPageState extends State<RaceAssistantPage> {
       ));
     }
 
-    final card = Container(
+    final card = GlassPanel(
       margin: const EdgeInsets.fromLTRB(18, 10, 18, 0),
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.primary,
-        borderRadius: BorderRadius.circular(16),
-      ),
+      borderRadius: 16,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

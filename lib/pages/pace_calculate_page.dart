@@ -6,6 +6,7 @@ import 'package:cabbbage/components/my_segmented_tabs.dart';
 import 'package:cabbbage/tools/pace_math.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:cabbbage/theme/glass.dart';
 
 /// 配速工具：Tab1 配速计算器（时间 ↔ 配速 ↔ 时速），Tab2 配速员分段表。
 class PaceCalculatePage extends StatefulWidget {
@@ -176,7 +177,7 @@ class _PaceCalculatorTabState extends State<_PaceCalculatorTab> {
     final ctl = TextEditingController(text: _fmtDistance(_distance));
     await showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => GlassAlertDialog(
         title: const Text('自定义距离'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -415,7 +416,7 @@ class _PaceCalculatorTabState extends State<_PaceCalculatorTab> {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 decoration: BoxDecoration(
-                  color: scheme.surface,
+                  color: glassFill(context),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
@@ -507,9 +508,9 @@ class _PacerTabState extends State<_PacerTab> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10),
       decoration: BoxDecoration(
-        color: scheme.surface,
+        color: glassFill(context),
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: scheme.outline),
+        border: Border.all(color: glassStroke(context)),
       ),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<int>(
@@ -640,7 +641,7 @@ class _PacerTabState extends State<_PacerTab> {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 decoration: BoxDecoration(
-                  color: scheme.surface,
+                  color: glassFill(context),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
