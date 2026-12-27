@@ -63,7 +63,34 @@ const MarathonSchema = CollectionSchema(
   deserialize: _marathonDeserialize,
   deserializeProp: _marathonDeserializeProp,
   idName: r'id',
-  indexes: {},
+  indexes: {
+    r'time': IndexSchema(
+      id: -2250472054110640942,
+      name: r'time',
+      unique: false,
+      replace: false,
+      properties: [
+        IndexPropertySchema(
+          name: r'time',
+          type: IndexType.value,
+          caseSensitive: false,
+        )
+      ],
+    ),
+    r'isChosen': IndexSchema(
+      id: 3122578565750436903,
+      name: r'isChosen',
+      unique: false,
+      replace: false,
+      properties: [
+        IndexPropertySchema(
+          name: r'isChosen',
+          type: IndexType.value,
+          caseSensitive: false,
+        )
+      ],
+    )
+  },
   links: {},
   embeddedSchemas: {},
   getId: _marathonGetId,
@@ -193,6 +220,22 @@ extension MarathonQueryWhereSort on QueryBuilder<Marathon, Marathon, QWhere> {
       return query.addWhereClause(const IdWhereClause.any());
     });
   }
+
+  QueryBuilder<Marathon, Marathon, QAfterWhere> anyTime() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        const IndexWhereClause.any(indexName: r'time'),
+      );
+    });
+  }
+
+  QueryBuilder<Marathon, Marathon, QAfterWhere> anyIsChosen() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        const IndexWhereClause.any(indexName: r'isChosen'),
+      );
+    });
+  }
 }
 
 extension MarathonQueryWhere on QueryBuilder<Marathon, Marathon, QWhereClause> {
@@ -256,6 +299,206 @@ extension MarathonQueryWhere on QueryBuilder<Marathon, Marathon, QWhereClause> {
         lower: lowerId,
         includeLower: includeLower,
         upper: upperId,
+        includeUpper: includeUpper,
+      ));
+    });
+  }
+
+  QueryBuilder<Marathon, Marathon, QAfterWhereClause> timeIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(IndexWhereClause.equalTo(
+        indexName: r'time',
+        value: [null],
+      ));
+    });
+  }
+
+  QueryBuilder<Marathon, Marathon, QAfterWhereClause> timeIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(IndexWhereClause.between(
+        indexName: r'time',
+        lower: [null],
+        includeLower: false,
+        upper: [],
+      ));
+    });
+  }
+
+  QueryBuilder<Marathon, Marathon, QAfterWhereClause> timeEqualTo(
+      DateTime? time) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(IndexWhereClause.equalTo(
+        indexName: r'time',
+        value: [time],
+      ));
+    });
+  }
+
+  QueryBuilder<Marathon, Marathon, QAfterWhereClause> timeNotEqualTo(
+      DateTime? time) {
+    return QueryBuilder.apply(this, (query) {
+      if (query.whereSort == Sort.asc) {
+        return query
+            .addWhereClause(IndexWhereClause.between(
+              indexName: r'time',
+              lower: [],
+              upper: [time],
+              includeUpper: false,
+            ))
+            .addWhereClause(IndexWhereClause.between(
+              indexName: r'time',
+              lower: [time],
+              includeLower: false,
+              upper: [],
+            ));
+      } else {
+        return query
+            .addWhereClause(IndexWhereClause.between(
+              indexName: r'time',
+              lower: [time],
+              includeLower: false,
+              upper: [],
+            ))
+            .addWhereClause(IndexWhereClause.between(
+              indexName: r'time',
+              lower: [],
+              upper: [time],
+              includeUpper: false,
+            ));
+      }
+    });
+  }
+
+  QueryBuilder<Marathon, Marathon, QAfterWhereClause> timeGreaterThan(
+    DateTime? time, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(IndexWhereClause.between(
+        indexName: r'time',
+        lower: [time],
+        includeLower: include,
+        upper: [],
+      ));
+    });
+  }
+
+  QueryBuilder<Marathon, Marathon, QAfterWhereClause> timeLessThan(
+    DateTime? time, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(IndexWhereClause.between(
+        indexName: r'time',
+        lower: [],
+        upper: [time],
+        includeUpper: include,
+      ));
+    });
+  }
+
+  QueryBuilder<Marathon, Marathon, QAfterWhereClause> timeBetween(
+    DateTime? lowerTime,
+    DateTime? upperTime, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(IndexWhereClause.between(
+        indexName: r'time',
+        lower: [lowerTime],
+        includeLower: includeLower,
+        upper: [upperTime],
+        includeUpper: includeUpper,
+      ));
+    });
+  }
+
+  QueryBuilder<Marathon, Marathon, QAfterWhereClause> isChosenEqualTo(
+      int isChosen) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(IndexWhereClause.equalTo(
+        indexName: r'isChosen',
+        value: [isChosen],
+      ));
+    });
+  }
+
+  QueryBuilder<Marathon, Marathon, QAfterWhereClause> isChosenNotEqualTo(
+      int isChosen) {
+    return QueryBuilder.apply(this, (query) {
+      if (query.whereSort == Sort.asc) {
+        return query
+            .addWhereClause(IndexWhereClause.between(
+              indexName: r'isChosen',
+              lower: [],
+              upper: [isChosen],
+              includeUpper: false,
+            ))
+            .addWhereClause(IndexWhereClause.between(
+              indexName: r'isChosen',
+              lower: [isChosen],
+              includeLower: false,
+              upper: [],
+            ));
+      } else {
+        return query
+            .addWhereClause(IndexWhereClause.between(
+              indexName: r'isChosen',
+              lower: [isChosen],
+              includeLower: false,
+              upper: [],
+            ))
+            .addWhereClause(IndexWhereClause.between(
+              indexName: r'isChosen',
+              lower: [],
+              upper: [isChosen],
+              includeUpper: false,
+            ));
+      }
+    });
+  }
+
+  QueryBuilder<Marathon, Marathon, QAfterWhereClause> isChosenGreaterThan(
+    int isChosen, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(IndexWhereClause.between(
+        indexName: r'isChosen',
+        lower: [isChosen],
+        includeLower: include,
+        upper: [],
+      ));
+    });
+  }
+
+  QueryBuilder<Marathon, Marathon, QAfterWhereClause> isChosenLessThan(
+    int isChosen, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(IndexWhereClause.between(
+        indexName: r'isChosen',
+        lower: [],
+        upper: [isChosen],
+        includeUpper: include,
+      ));
+    });
+  }
+
+  QueryBuilder<Marathon, Marathon, QAfterWhereClause> isChosenBetween(
+    int lowerIsChosen,
+    int upperIsChosen, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(IndexWhereClause.between(
+        indexName: r'isChosen',
+        lower: [lowerIsChosen],
+        includeLower: includeLower,
+        upper: [upperIsChosen],
         includeUpper: includeUpper,
       ));
     });

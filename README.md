@@ -209,8 +209,8 @@ main()
 
 `Database` 继承 `GetxController`，通过 `ControllerBind` 以 `Get.lazyPut` 注入；`static late Isar isar` 全局单例。所有可观察列表都是 `[...].obs`，页面通过 `Obx` 或 `GetBuilder<Database>` 订阅刷新。
 
-- **`Note`**：`id`（自增）、`text`、`createdTime`、`lastEditedTime`、`cabId`
-- **`Marathon`**：`id`（自增）、`name`、`time`、`start`、`finish`、`hotel`、`packet`、`bibNumber`、`isChosen`
+- **`Note`**：`id`（自增）、`text`、`createdTime`、`lastEditedTime`、`cabId`、`isLiked`、`images`（图片附件路径）；`cabId` / `createdTime` / `lastEditedTime` 已建 Isar 索引
+- **`Marathon`**：`id`（自增）、`name`、`time`、`start`、`finish`、`hotel`、`packet`、`bibNumber`、`isChosen`；`time` / `isChosen` 已建 Isar 索引（索引变更已用旧库数据实测：可自动迁移，数据不丢）
 
 #### `Note.cabId` 分类约定（重要）
 
@@ -499,7 +499,6 @@ A：正常删除会同步删除 R2 附件；若当时离线或删除失败可能
 - **天气**：顶部标题天气图标走 `WeatherController`（Open-Meteo + IP 定位，可在设置页手动指定城市）。
 - **原小程序未迁移**：微信登录、知晓云云同步/上传下载（依赖小程序账号与 BaaS），以及纯占位的 `plan` 训练课表页。
 - **云端同步的已知取舍**：图片附件走 R2（单张 ≤ 10MB，≤ 500MB/账号；云端未开通 R2 时降级为只同步文件名，删除笔记时若离线可能留下少量 R2 孤儿文件，可在同步页「清理云端孤儿图片」手动清理）；无邮箱验证 / 找回密码 / 刷新 token；登出默认清本地 token，`POST /api/auth/logout {"all":true}` 才会让该账号所有 token 立即失效；频率限制为单 isolate 内存计数（多实例部署时按实例分别计数）；客户端使用 `dart:io`，不支持 Flutter Web。
-- **数据库索引**：`Note` / `Marathon` 尚未加 Isar 索引（几千条以上时列表刷新会变慢，后续可加 `@Index` 并重新 `build_runner`）。
 - **安全与隐私**：Android 已关闭 `allowBackup` 并禁止云备份/设备迁移；更新包下载会校验大小与 GitHub 提供的 SHA-256（GitHub 未提供时只校验大小）；图片笔记删除时同步清理本机文件；分页/列表页的富文本渲染仍依赖 Flutter 的 `material.dart`（Flutter 3.50 已标记弃用，后续需整体迁移到 `package:material_ui`）。
 
 ---
