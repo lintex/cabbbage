@@ -92,6 +92,22 @@ class MyDrawer extends StatelessWidget {
                   ),
                   ListTile(
                     leading: const MyIcon(
+                      Icons.favorite_outline_rounded,
+                      color: Color(0xFFE45C86),
+                    ),
+                    title: const Text("性生活记录"),
+                    onTap: () => Get.toNamed('/sexlife'),
+                  ),
+                  ListTile(
+                    leading: const MyIcon(
+                      Icons.local_bar_outlined,
+                      color: Color(0xFFD4882A),
+                    ),
+                    title: const Text("喝酒记录"),
+                    onTap: () => Get.toNamed('/drink'),
+                  ),
+                  ListTile(
+                    leading: const MyIcon(
                       Icons.run_circle_outlined,
                       color: Colors.orange,
                     ),

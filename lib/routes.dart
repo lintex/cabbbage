@@ -19,6 +19,8 @@ import 'pages/race_assistant_page.dart';
 import 'pages/raceEditPage/race_edit_page.dart';
 import 'pages/raceAssistantPage/race_detail_page.dart';
 import 'pages/health_page.dart';
+import 'pages/sex_life_page.dart';
+import 'pages/drink_page.dart';
 import 'pages/rank_page.dart';
 import 'pages/checklist_page.dart';
 import 'pages/pace_calculate_page.dart';
@@ -87,6 +89,18 @@ class Routes {
       name: '/health',
       page: () => const HealthPage(),
       binding: ControllerBind(),
+    ),
+    GetPage(
+      name: '/sexlife',
+      page: () => const SexLifePage(),
+      binding: ControllerBind(),
+      transition: Transition.cupertino,
+    ),
+    GetPage(
+      name: '/drink',
+      page: () => const DrinkPage(),
+      binding: ControllerBind(),
+      transition: Transition.cupertino,
     ),
     GetPage(
       name: '/rank',

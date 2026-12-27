@@ -5,6 +5,7 @@ import 'package:cabbbage/components/my_section_card.dart';
 import 'package:cabbbage/controllers/health_controller.dart';
 import 'package:cabbbage/models/health_models.dart';
 import 'package:cabbbage/pages/healthPage/health_style.dart';
+import 'package:cabbbage/services/step_counter_service.dart';
 import 'package:cabbbage/tools/tools.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -90,6 +91,7 @@ class _ExerciseTabState extends State<ExerciseTab> {
       return;
     }
     final existed = c.exerciseOf(_date) != null;
+    final oldSteps = c.exerciseOf(_date)?.steps ?? 0;
     c.upsertExercise(ExerciseRecord(
       date: _date,
       pushups: pushups,
@@ -99,6 +101,7 @@ class _ExerciseTabState extends State<ExerciseTab> {
       run: run,
       ride: ride,
       note: note,
+      steps: oldSteps,
     ));
     setState(() {});
     Get.snackbar(
@@ -153,6 +156,10 @@ class _ExerciseTabState extends State<ExerciseTab> {
     if (rec.ride > 0) {
       chips.add(HealthLegendChip(
           label: '骑行 ${healthTrimNum(rec.ride)}km', color: kExerciseRide));
+    }
+    if (rec.steps > 0) {
+      chips.add(
+          HealthLegendChip(label: '步数 ${rec.steps}', color: kStepColor));
     }
     return chips;
   }
@@ -227,6 +234,42 @@ class _ExerciseTabState extends State<ExerciseTab> {
     }
     final runVals = list.map((e) => e.run).toList();
     final rideVals = list.map((e) => e.ride).toList();
+    if (_chartMode == 2) {
+      final stepVals = list.map((e) => e.steps.toDouble()).toList();
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              HealthLegendChip(
+                  label: '每日步数',
+                  color: kStepColor,
+                  value: '均 ${_avg(stepVals).toStringAsFixed(0)} 步'),
+            ],
+          ),
+          const SizedBox(height: 10),
+          HealthChartPanel(
+            child: MyLineChart(
+              height: 150,
+              labels: labels,
+              showAvg: true,
+              showDots: false,
+              showYAxis: false,
+              series: [
+                LineSeries(name: '步数', color: kStepColor, values: stepVals),
+              ],
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            '手机自动读取的每日步数，虚线为均值',
+            style: TextStyle(fontSize: 10, color: healthSub(context)),
+          ),
+        ],
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -274,6 +317,7 @@ class _ExerciseTabState extends State<ExerciseTab> {
     return ListView(
       padding: const EdgeInsets.only(bottom: 40),
       children: [
+        _DailyStepsCard(controller: c),
         MySectionCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -385,7 +429,7 @@ class _ExerciseTabState extends State<ExerciseTab> {
                     ),
                   ),
                   HealthMiniToggle(
-                    labels: const ['力量', '有氧'],
+                    labels: const ['力量', '有氧', '步数'],
                     index: _chartMode,
                     onChanged: (i) => setState(() => _chartMode = i),
                   ),
@@ -394,9 +438,22 @@ class _ExerciseTabState extends State<ExerciseTab> {
               const SizedBox(height: 10),
               Obx(() {
                 final cutoff = Tools.dateStr(-29);
-                final list = c.exercises
+                var list = c.exercises
                     .where((e) => e.date.compareTo(cutoff) >= 0)
                     .toList();
+                if (_chartMode == 0) {
+                  // 力量趋势只取有力量训练记录的日期，避免每日步数记录里的 0 拉低均值
+                  list = list
+                      .where((e) =>
+                          e.pushups + e.situps + e.squats + e.curl > 0)
+                      .toList();
+                } else if (_chartMode == 1) {
+                  // 有氧趋势只取有跑步/骑行记录的日期
+                  list = list.where((e) => e.run + e.ride > 0).toList();
+                } else {
+                  // 步数趋势只取有步数的日期
+                  list = list.where((e) => e.steps > 0).toList();
+                }
                 if (list.isEmpty) {
                   return const HealthEmpty(
                     icon: Icons.insights_rounded,
@@ -537,6 +594,121 @@ class _ExerciseTabState extends State<ExerciseTab> {
         // 随机语录：列表最后一项，随页面滚动
         const MyQuoteFooter(),
       ],
+    );
+  }
+}
+
+/// 每日步数卡片：从手机计步传感器读取今日步数并自动保存到当天锻炼记录。
+class _DailyStepsCard extends StatelessWidget {
+  const _DailyStepsCard({required this.controller});
+
+  final HealthController controller;
+
+  String _formatSteps(int n) {
+    final s = n.toString();
+    final b = StringBuffer();
+    for (var i = 0; i < s.length; i++) {
+      if (i > 0 && (s.length - i) % 3 == 0) b.write(',');
+      b.write(s[i]);
+    }
+    return b.toString();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return MySectionCard(
+      child: Obx(() {
+        final today = Tools.dateStr(0);
+        final steps = controller.exerciseOf(today)?.steps ?? 0;
+        final hint = controller.stepHint.value;
+        final denied = controller.stepPermissionDenied.value;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const HealthCardHeader(
+              icon: Icons.directions_walk_rounded,
+              title: '每日步数',
+              color: kStepColor,
+              trailing: HealthPill(
+                text: '手机步数',
+                color: kStepColor,
+                icon: Icons.phone_android_rounded,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  _formatSteps(steps),
+                  style: TextStyle(
+                    fontSize: 32,
+                    fontWeight: FontWeight.w800,
+                    height: 1.0,
+                    color: healthInk(context),
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(left: 4, bottom: 3),
+                  child: Text(
+                    '步',
+                    style: TextStyle(fontSize: 12, color: healthSub(context)),
+                  ),
+                ),
+                const Spacer(),
+                if (controller.stepSyncing.value)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    child: SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: kHealthAccent,
+                      ),
+                    ),
+                  )
+                else
+                  TextButton.icon(
+                    onPressed: () => controller.syncTodaySteps(
+                      requestPermission: true,
+                      forceRequest: true,
+                    ),
+                    icon: const Icon(Icons.refresh_rounded, size: 16),
+                    label: const Text('刷新步数'),
+                    style: TextButton.styleFrom(
+                      foregroundColor: kHealthAccent,
+                      visualDensity: VisualDensity.compact,
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              hint.isEmpty ? '从手机计步传感器读取，自动保存到当天锻炼数据' : hint,
+              style: TextStyle(fontSize: 10.5, color: healthSub(context)),
+            ),
+            if (denied)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  onPressed: StepCounterService.openAppSettings,
+                  style: TextButton.styleFrom(
+                    padding: EdgeInsets.zero,
+                    minimumSize: const Size(0, 28),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  child: const Text(
+                    '去系统设置开启「运动与健身」权限',
+                    style: TextStyle(fontSize: 11.5, color: kHealthAccent),
+                  ),
+                ),
+              ),
+          ],
+        );
+      }),
     );
   }
 }

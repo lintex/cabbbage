@@ -1,0 +1,134 @@
+import 'package:cabbbage/models/drink_models.dart';
+import 'package:cabbbage/services/cloud/cloud_sync_service.dart';
+import 'package:get/get.dart';
+import 'package:get_storage/get_storage.dart';
+
+/// 喝酒记录控制器：本地 JSON 列表 + 已保存人名。
+class DrinkController extends GetxController {
+  final GetStorage _box = GetStorage();
+
+  static const String _kRecords = 'drink_records';
+  static const String _kSavedPeople = 'drink_people';
+
+  final RxList<DrinkRecord> records = <DrinkRecord>[].obs;
+  final RxList<String> savedPeople = <String>[].obs;
+
+  @override
+  void onInit() {
+    super.onInit();
+    _loadRecords();
+    _loadSavedPeople();
+  }
+
+  /// 云端同步写回本地后刷新内存数据。
+  void reload() {
+    _loadRecords();
+    _loadSavedPeople();
+  }
+
+  void _loadRecords() {
+    final raw = _box.read(_kRecords);
+    final list = <DrinkRecord>[];
+    if (raw is List) {
+      for (final e in raw) {
+        if (e is Map) {
+          final r = DrinkRecord.fromJson(Map<String, dynamic>.from(e));
+          if (r.id.isNotEmpty && r.date.isNotEmpty) list.add(r);
+        }
+      }
+    }
+    list.sort(_compareRecords);
+    records.assignAll(list);
+  }
+
+  void _loadSavedPeople() {
+    final raw = _box.read(_kSavedPeople);
+    final list = <String>[];
+    if (raw is List) {
+      for (final e in raw) {
+        final s = e.toString().trim();
+        if (s.isNotEmpty && !list.contains(s)) list.add(s);
+      }
+    }
+    savedPeople.assignAll(list);
+  }
+
+  static int _compareRecords(DrinkRecord a, DrinkRecord b) {
+    final c = a.date.compareTo(b.date);
+    return c != 0 ? c : a.id.compareTo(b.id);
+  }
+
+  void _saveRecords() {
+    records.sort(_compareRecords);
+    _box.write(_kRecords, records.map((e) => e.toJson()).toList());
+    notifyCloudLocalChanged();
+  }
+
+  void _saveSavedPeople() {
+    _box.write(_kSavedPeople, savedPeople.toList());
+  }
+
+  /// 所有可选人名：已保存的人名 + 历史记录里出现过的人名。
+  List<String> get allPeople {
+    final names = <String>[];
+    void add(String raw) {
+      final s = raw.trim();
+      if (s.isNotEmpty && !names.contains(s)) names.add(s);
+    }
+
+    for (final n in savedPeople) {
+      add(n);
+    }
+    for (final r in records) {
+      for (final n in r.hosts) {
+        add(n);
+      }
+      for (final n in r.companions) {
+        add(n);
+      }
+    }
+    return names;
+  }
+
+  List<DrinkRecord> recordsOn(String date) {
+    final list = records.where((r) => r.date == date).toList();
+    list.sort((a, b) => b.id.compareTo(a.id));
+    return list;
+  }
+
+  List<DrinkRecord> get recordsNewestFirst {
+    final list = records.toList();
+    list.sort((a, b) {
+      final c = b.date.compareTo(a.date);
+      return c != 0 ? c : b.id.compareTo(a.id);
+    });
+    return list;
+  }
+
+  void upsertRecord(DrinkRecord record) {
+    final index = records.indexWhere((r) => r.id == record.id);
+    if (index >= 0) {
+      records[index] = record;
+    } else {
+      records.add(record);
+    }
+    // 主人家 / 跟谁喝里出现的人名自动保存，下次可直接搜索选择
+    var peopleChanged = false;
+    for (final name in <String>[...record.hosts, ...record.companions]) {
+      final trimmed = name.trim();
+      if (trimmed.isNotEmpty && !savedPeople.contains(trimmed)) {
+        savedPeople.add(trimmed);
+        peopleChanged = true;
+      }
+    }
+    _saveRecords();
+    if (peopleChanged) _saveSavedPeople();
+    records.refresh();
+    if (peopleChanged) savedPeople.refresh();
+  }
+
+  void deleteRecord(String id) {
+    records.removeWhere((r) => r.id == id);
+    _saveRecords();
+  }
+}

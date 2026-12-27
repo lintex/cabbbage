@@ -15,6 +15,8 @@ import 'controllers/font_scale_controller.dart';
 import 'controllers/health_controller.dart';
 import 'controllers/kit_controller.dart';
 import 'controllers/race_extra_controller.dart';
+import 'controllers/sex_life_controller.dart';
+import 'controllers/drink_controller.dart';
 import 'controllers/timetable_controller.dart';
 import 'controllers/weather_controller.dart';
 import 'routes.dart';
@@ -76,6 +78,8 @@ Future<void> main() async {
   Get.put(FontScaleController(), permanent: true);
   Get.put(WeatherController(), permanent: true);
   Get.put(HealthController(), permanent: true);
+  Get.put(SexLifeController(), permanent: true);
+  Get.put(DrinkController(), permanent: true);
   Get.put(KitController(), permanent: true);
   Get.put(TimetableController(), permanent: true);
   Get.put(RaceExtraController(), permanent: true);

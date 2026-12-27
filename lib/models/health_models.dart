@@ -26,6 +26,7 @@ class ExerciseRecord {
   final double run; // 跑步 km
   final double ride; // 骑行 km
   final String note;
+  final int steps; // 每日步数（从手机计步传感器读取）
 
   ExerciseRecord({
     required this.date,
@@ -36,6 +37,7 @@ class ExerciseRecord {
     this.run = 0,
     this.ride = 0,
     this.note = '',
+    this.steps = 0,
   });
 
   factory ExerciseRecord.fromJson(Map<String, dynamic> json) {
@@ -48,8 +50,21 @@ class ExerciseRecord {
       run: (json['run'] as num?)?.toDouble() ?? 0,
       ride: (json['ride'] as num?)?.toDouble() ?? 0,
       note: (json['note'] ?? '').toString(),
+      steps: (json['steps'] as num?)?.toInt() ?? 0,
     );
   }
+
+  ExerciseRecord copyWith({int? steps}) => ExerciseRecord(
+        date: date,
+        pushups: pushups,
+        situps: situps,
+        squats: squats,
+        curl: curl,
+        run: run,
+        ride: ride,
+        note: note,
+        steps: steps ?? this.steps,
+      );
 
   Map<String, dynamic> toJson() => {
         'date': date,
@@ -60,6 +75,7 @@ class ExerciseRecord {
         'run': run,
         'ride': ride,
         'note': note,
+        'steps': steps,
       };
 
   bool get isEmpty =>
@@ -68,7 +84,8 @@ class ExerciseRecord {
       squats == 0 &&
       curl == 0 &&
       run == 0 &&
-      ride == 0;
+      ride == 0 &&
+      steps == 0;
 }
 
 class DietRecord {

@@ -15,6 +15,7 @@ const Color kExerciseSquat = Color(0xFF4A90D9);
 const Color kExerciseCurl = Color(0xFF9B59B6);
 const Color kExerciseRun = Color(0xFFE74C3C);
 const Color kExerciseRide = Color(0xFF08C160);
+const Color kStepColor = Color(0xFF2F9BFF);
 const Color kDietBreakfast = Color(0xFF5B8FF9);
 const Color kDietLunch = Color(0xFFF6BD16);
 const Color kDietDinner = Color(0xFFE8684A);

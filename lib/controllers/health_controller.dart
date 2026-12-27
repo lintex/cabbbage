@@ -1,19 +1,28 @@
 import 'package:cabbbage/models/health_models.dart';
 import 'package:cabbbage/services/cloud/cloud_sync_service.dart';
+import 'package:cabbbage/services/step_counter_service.dart';
+import 'package:cabbbage/tools/tools.dart';
+import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 
 /// 每日体重 / 锻炼 / 饮食的本地存储（GetStorage 存 JSON 列表）。
-class HealthController extends GetxController {
+class HealthController extends GetxController with WidgetsBindingObserver {
   final GetStorage _box = GetStorage();
 
   static const String _kWeights = 'health_weights';
   static const String _kExercises = 'health_exercises';
   static const String _kDiets = 'health_diets';
+  static const String _kStepPermissionAsked = 'step_permission_asked';
 
   final RxList<WeightRecord> weights = <WeightRecord>[].obs;
   final RxList<ExerciseRecord> exercises = <ExerciseRecord>[].obs;
   final RxList<DietRecord> diets = <DietRecord>[].obs;
+
+  // 手机步数读取状态（用于「每日步数」卡片展示）
+  final RxBool stepSyncing = false.obs;
+  final RxBool stepPermissionDenied = false.obs;
+  final RxString stepHint = ''.obs;
 
   @override
   void onInit() {
@@ -21,6 +30,29 @@ class HealthController extends GetxController {
     _loadWeights();
     _loadExercises();
     _loadDiets();
+    try {
+      WidgetsBinding.instance.addObserver(this);
+    } catch (_) {}
+    // 启动后自动读取一次今天步数（已授权时静默保存，未授权时等进入健康页再申请权限）
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!isClosed) syncTodaySteps();
+    });
+  }
+
+  @override
+  void onClose() {
+    try {
+      WidgetsBinding.instance.removeObserver(this);
+    } catch (_) {}
+    super.onClose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // 回到前台时补一次步数读取，让当天步数持续更新
+    if (state == AppLifecycleState.resumed) {
+      syncTodaySteps();
+    }
   }
 
   /// 重新从 GetStorage 读取全部数据（云端同步写回本地后调用）
@@ -28,6 +60,73 @@ class HealthController extends GetxController {
     _loadWeights();
     _loadExercises();
     _loadDiets();
+  }
+
+  // ---------------- 每日步数 ----------------
+
+  /// 从手机计步传感器读取今天步数，并写入当天锻炼记录（steps）。
+  /// [requestPermission] 为 true 时允许在未授权时申请运动与健身权限；
+  /// 默认只会自动申请一次，之后由用户点击「刷新步数」主动申请。
+  Future<void> syncTodaySteps({
+    bool requestPermission = false,
+    bool forceRequest = false,
+  }) async {
+    if (!StepCounterService.supported) {
+      stepHint.value = '当前设备不支持读取手机步数';
+      return;
+    }
+    if (stepSyncing.value) return;
+    stepSyncing.value = true;
+    try {
+      if (!await StepCounterService.hasPermission()) {
+        final shouldAsk = forceRequest ||
+            (requestPermission &&
+                _box.read(_kStepPermissionAsked) != true);
+        if (!shouldAsk) {
+          stepHint.value = '点击「刷新步数」从手机读取步数';
+          return;
+        }
+        await _box.write(_kStepPermissionAsked, true);
+        final granted = await StepCounterService.requestPermission();
+        if (!granted) {
+          stepPermissionDenied.value = true;
+          stepHint.value = '未授予运动与健身权限，无法读取步数';
+          return;
+        }
+      }
+      stepPermissionDenied.value = false;
+      if (!await StepCounterService.hasSensor()) {
+        stepHint.value = '这台手机不支持计步传感器';
+        return;
+      }
+      final res = await StepCounterService.readTodaySteps();
+      if (res.steps == null) {
+        if (res.code == 'PERMISSION_REQUIRED') {
+          stepPermissionDenied.value = true;
+          stepHint.value = '需要运动与健身权限才能读取步数';
+        } else {
+          stepHint.value = res.message?.isNotEmpty == true
+              ? res.message!
+              : '读取步数失败';
+        }
+        return;
+      }
+      final today = Tools.dateStr(0);
+      final existing = exerciseOf(today);
+      final steps = res.steps!.clamp(0, 999999).toInt();
+      if (existing == null) {
+        if (steps > 0) {
+          upsertExercise(ExerciseRecord(date: today, steps: steps));
+        }
+      } else if (steps > existing.steps) {
+        upsertExercise(existing.copyWith(steps: steps));
+      }
+      stepHint.value = '已同步手机步数';
+    } catch (_) {
+      stepHint.value = '读取步数失败，请稍后重试';
+    } finally {
+      stepSyncing.value = false;
+    }
   }
 
   // ---------------- 体重 ----------------

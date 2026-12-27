@@ -1,4 +1,5 @@
 import 'package:cabbbage/controllers/health_controller.dart';
+import 'package:cabbbage/pages/healthPage/calendar_tab.dart';
 import 'package:cabbbage/pages/healthPage/diet_tab.dart';
 import 'package:cabbbage/pages/healthPage/exercise_tab.dart';
 import 'package:cabbbage/pages/healthPage/health_style.dart';
@@ -26,8 +27,11 @@ class _HealthPageState extends State<HealthPage>
   @override
   void initState() {
     super.initState();
-    _tabCtrl = TabController(length: 3, vsync: this);
+    _tabCtrl = TabController(length: 4, vsync: this);
     _tabCtrl.addListener(_onTabChanged);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _c.syncTodaySteps(requestPermission: true);
+    });
   }
 
   @override
@@ -64,6 +68,7 @@ class _HealthPageState extends State<HealthPage>
                 WeightTab(),
                 ExerciseTab(),
                 DietTab(),
+                HealthCalendarTab(),
               ],
             ),
           ),
@@ -121,11 +126,22 @@ class _HealthOverview extends StatelessWidget {
           if (cardio > 0) {
             eValue = healthTrimNum(cardio);
             eUnit = 'km';
-            eSub = strength > 0 ? '力量 $strength 次' : '今日已记录';
+            eSub = strength > 0
+                ? '力量 $strength 次'
+                : (ex.steps > 0 ? '步数 ${ex.steps}' : '今日已记录');
           } else if (strength > 0) {
             eValue = '$strength';
             eUnit = '次';
-            eSub = '今日已记录';
+            eSub = ex.steps > 0 ? '步数 ${ex.steps}' : '今日已记录';
+          } else if (ex.steps > 0) {
+            if (ex.steps >= 10000) {
+              eValue = healthTrimNum(ex.steps / 10000);
+              eUnit = '万步';
+            } else {
+              eValue = '${ex.steps}';
+              eUnit = '步';
+            }
+            eSub = '来自手机步数';
           }
         }
 
@@ -293,6 +309,7 @@ class _HealthTabBar extends StatelessWidget {
     (icon: Icons.monitor_weight_outlined, label: '体重'),
     (icon: Icons.fitness_center_rounded, label: '锻炼'),
     (icon: Icons.restaurant_rounded, label: '饮食'),
+    (icon: Icons.calendar_month_rounded, label: '日历'),
   ];
 
   @override

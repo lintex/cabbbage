@@ -1,8 +1,10 @@
 package com.ixxj.cabbbage
 
+import android.Manifest
 import android.app.Activity
 import android.content.ContentResolver
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -24,7 +26,9 @@ import java.util.concurrent.Executors
 class MainActivity : FlutterActivity() {
     private val channelName = "cabbbage/export"
     private val requestPickDirectory = 1001
+    private val requestStepPermission = 1002
     private var pendingPickResult: MethodChannel.Result? = null
+    private var pendingStepPermissionResult: MethodChannel.Result? = null
     private val ioExecutor = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
     // 桌面小组件：Flutter 侧推数据 / 取点击路由
@@ -178,6 +182,62 @@ class MainActivity : FlutterActivity() {
                 }
             }
 
+        // 每日步数：读取手机计步传感器（TYPE_STEP_COUNTER）
+        val stepHelper = StepCounterHelper(applicationContext)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "cabbbage/steps")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "hasSensor" -> result.success(stepHelper.hasSensor())
+                    "hasPermission" -> result.success(hasStepPermission())
+                    "requestPermission" -> {
+                        if (hasStepPermission()) {
+                            result.success(true)
+                        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                            if (pendingStepPermissionResult != null) {
+                                result.error("BUSY", "正在请求权限，请稍候", null)
+                            } else {
+                                pendingStepPermissionResult = result
+                                requestPermissions(
+                                    arrayOf(Manifest.permission.ACTIVITY_RECOGNITION),
+                                    requestStepPermission
+                                )
+                            }
+                        } else {
+                            result.success(true)
+                        }
+                    }
+                    "getTodaySteps" -> {
+                        if (!hasStepPermission()) {
+                            result.error("PERMISSION_REQUIRED", "需要运动与健身权限才能读取步数", null)
+                        } else {
+                            stepHelper.readTodaySteps { steps, error ->
+                                mainHandler.post {
+                                    if (error != null) {
+                                        result.error(error, "读取步数失败：$error", null)
+                                    } else {
+                                        result.success(steps)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    "openAppSettings" -> {
+                        try {
+                            val intent = Intent(
+                                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                Uri.parse("package:$packageName")
+                            )
+                            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            startActivity(intent)
+                            result.success(true)
+                        } catch (e: Exception) {
+                            result.error("NO_SETTINGS", e.message, null)
+                        }
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+
         // 桌面小组件：保存 Flutter 推送的仪表盘数据快照并刷新三个组件；提供启动路由给 Flutter 消费
         widgetChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, WidgetStore.CHANNEL)
         widgetChannel?.setMethodCallHandler { call, result ->
@@ -212,6 +272,26 @@ class MainActivity : FlutterActivity() {
             pendingWidgetRoute = route
             widgetChannel?.invokeMethod("onRoute", route)
         }
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == requestStepPermission) {
+            val granted = grantResults.isNotEmpty() &&
+                grantResults[0] == PackageManager.PERMISSION_GRANTED
+            pendingStepPermissionResult?.success(granted)
+            pendingStepPermissionResult = null
+        }
+    }
+
+    private fun hasStepPermission(): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return true
+        return checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION) ==
+            PackageManager.PERMISSION_GRANTED
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {

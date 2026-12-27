@@ -1,10 +1,12 @@
 import 'dart:io';
 
 import 'package:cabbbage/components/my_quote_footer.dart';
+import 'package:cabbbage/controllers/drink_controller.dart';
 import 'package:cabbbage/controllers/font_scale_controller.dart';
 import 'package:cabbbage/controllers/health_controller.dart';
 import 'package:cabbbage/controllers/kit_controller.dart';
 import 'package:cabbbage/controllers/race_extra_controller.dart';
+import 'package:cabbbage/controllers/sex_life_controller.dart';
 import 'package:cabbbage/controllers/settings_controller.dart';
 import 'package:cabbbage/controllers/timetable_controller.dart';
 import 'package:cabbbage/models/database.dart';
@@ -33,6 +35,7 @@ typedef LocalRecords = Map<String, Map<String, dynamic>>;
 ///   - marathons：同上（cloud_map_marathons）；
 ///   - race_extras：本地按赛事本地 id 存储，同步时换成对应赛事的云端 record_id；
 ///   - health_weights / health_exercises / health_diets：record_id = 日期（yyyy-MM-dd）；
+///   - sex_records / sex_periods：record_id = 记录 id；
 ///   - quotes：record_id = 语录 id；kit_panels：record_id = 分类 id；
 ///   - timetable：整份课表作为一条记录，record_id = "default"；
 ///   - settings：record_id = 设置 key（白名单内的基础配置）。
@@ -54,6 +57,10 @@ class CloudAdapters {
   static const String _kHealthWeights = 'health_weights';
   static const String _kHealthExercises = 'health_exercises';
   static const String _kHealthDiets = 'health_diets';
+  static const String _kSexRecords = 'sex_records';
+  static const String _kSexPeriods = 'sex_periods';
+  static const String _kDrinkRecords = 'drink_records';
+  static const String _kDrinkPeople = 'drink_people';
   static const String _kQuotes = 'quotes_list';
   static const String _kKitPanels = 'kit_panels';
   static const String _kTimetable = 'timetable_v1';
@@ -93,6 +100,12 @@ class CloudAdapters {
         _collectList(_kHealthExercises, (e) => (e['date'] ?? '').toString());
     result[CloudConfig.colHealthDiets] =
         _collectList(_kHealthDiets, (e) => (e['date'] ?? '').toString());
+    result[CloudConfig.colSexRecords] =
+        _collectList(_kSexRecords, (e) => (e['id'] ?? '').toString());
+    result[CloudConfig.colSexPeriods] =
+        _collectList(_kSexPeriods, (e) => (e['id'] ?? '').toString());
+    result[CloudConfig.colDrinkRecords] =
+        _collectList(_kDrinkRecords, (e) => (e['id'] ?? '').toString());
     result[CloudConfig.colKitPanels] =
         _collectList(_kKitPanels, (e) => (e['id'] ?? '').toString());
     result[CloudConfig.colTimetable] = _collectTimetable();
@@ -224,6 +237,8 @@ class CloudAdapters {
     var marathonsChanged = false;
     var extrasChanged = false;
     var healthChanged = false;
+    var sexLifeChanged = false;
+    var drinkChanged = false;
     var kitChanged = false;
     var timetableChanged = false;
     var fontChanged = false;
@@ -288,6 +303,21 @@ class CloudAdapters {
         healthChanged = true;
       }
     }
+    for (final entry in <String, String>{
+      CloudConfig.colSexRecords: _kSexRecords,
+      CloudConfig.colSexPeriods: _kSexPeriods,
+    }.entries) {
+      if (await _applyListItems(grouped[entry.key] ?? const <CloudChange>[],
+          storageKey: entry.value, idField: 'id')) {
+        sexLifeChanged = true;
+      }
+    }
+    if (await _applyListItems(
+        grouped[CloudConfig.colDrinkRecords] ?? const <CloudChange>[],
+        storageKey: _kDrinkRecords,
+        idField: 'id')) {
+      drinkChanged = true;
+    }
     if (await _applyListItems(
         grouped[CloudConfig.colKitPanels] ?? const <CloudChange>[],
         storageKey: _kKitPanels,
@@ -315,6 +345,12 @@ class CloudAdapters {
     }
     if (healthChanged && Get.isRegistered<HealthController>()) {
       Get.find<HealthController>().reload();
+    }
+    if (sexLifeChanged && Get.isRegistered<SexLifeController>()) {
+      Get.find<SexLifeController>().reload();
+    }
+    if (drinkChanged && Get.isRegistered<DrinkController>()) {
+      Get.find<DrinkController>().reload();
     }
     if (kitChanged && Get.isRegistered<KitController>()) {
       Get.find<KitController>().reload();
@@ -350,6 +386,12 @@ class CloudAdapters {
     if (Get.isRegistered<HealthController>()) {
       Get.find<HealthController>().reload();
     }
+    if (Get.isRegistered<SexLifeController>()) {
+      Get.find<SexLifeController>().reload();
+    }
+    if (Get.isRegistered<DrinkController>()) {
+      Get.find<DrinkController>().reload();
+    }
     refreshMyQuote();
     if (Get.isRegistered<KitController>()) {
       Get.find<KitController>().reload();
@@ -384,6 +426,10 @@ class CloudAdapters {
       _kHealthWeights,
       _kHealthExercises,
       _kHealthDiets,
+      _kSexRecords,
+      _kSexPeriods,
+      _kDrinkRecords,
+      _kDrinkPeople,
       _kQuotes,
       _kKitPanels,
       _kTimetable,

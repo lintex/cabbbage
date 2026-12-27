@@ -69,6 +69,16 @@ class GridPage extends StatelessWidget {
                 icon: Icons.monitor_heart_outlined,
               ),
               MyGridTile(
+                title: '性生活记录',
+                onPressed: () => Get.toNamed('/sexlife'),
+                icon: Icons.favorite_border_rounded,
+              ),
+              MyGridTile(
+                title: '喝酒记录',
+                onPressed: () => Get.toNamed('/drink'),
+                icon: Icons.local_bar_outlined,
+              ),
+              MyGridTile(
                 title: '参赛清单',
                 onPressed: () => Get.toNamed('/checklist'),
                 icon: Icons.checklist_rounded,

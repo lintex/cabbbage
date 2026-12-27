@@ -1,0 +1,1579 @@
+import 'package:cabbbage/components/my_quote_footer.dart';
+import 'package:cabbbage/components/my_section_card.dart';
+import 'package:cabbbage/controllers/sex_life_controller.dart';
+import 'package:cabbbage/models/sex_life_models.dart';
+import 'package:cabbbage/theme/glass.dart';
+import 'package:cabbbage/tools/tools.dart';
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+
+// 页面配色：玫瑰粉为主色，经期为玫红，排卵期为紫色，评分为金色。
+const Color kSexAccent = Color(0xFFE45C86);
+const Color kPeriodColor = Color(0xFFE05268);
+const Color kOvulationColor = Color(0xFF8A6FD1);
+const Color kStarColor = Color(0xFFF4B740);
+
+bool _isDark(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark;
+
+Color _ink(BuildContext context) => Theme.of(context).colorScheme.onSurface;
+
+Color _sub(BuildContext context) => Theme.of(context).colorScheme.tertiary;
+
+Color _tint(BuildContext context, Color color) =>
+    color.withValues(alpha: _isDark(context) ? 0.24 : 0.12);
+
+/// 性生活记录：月历展示性生活记录 / 经期 / 推算排卵期。
+class SexLifePage extends StatefulWidget {
+  const SexLifePage({super.key});
+
+  @override
+  State<SexLifePage> createState() => _SexLifePageState();
+}
+
+class _SexLifePageState extends State<SexLifePage> {
+  final SexLifeController c = Get.find<SexLifeController>();
+
+  static const List<String> _weekdays = ['一', '二', '三', '四', '五', '六', '日'];
+
+  late DateTime _month;
+  late String _selectedDate;
+
+  @override
+  void initState() {
+    super.initState();
+    final now = DateTime.now();
+    _month = DateTime(now.year, now.month, 1);
+    _selectedDate = Tools.dateStr(0);
+  }
+
+  void _shiftMonth(int delta) {
+    setState(() {
+      _month = DateTime(_month.year, _month.month + delta, 1);
+      final now = DateTime.now();
+      if (_month.year == now.year && _month.month == now.month) {
+        _selectedDate = Tools.dateStr(0);
+      } else {
+        _selectedDate = Tools.fmtYMD(_month);
+      }
+    });
+  }
+
+  void _backToCurrentMonth() {
+    final now = DateTime.now();
+    setState(() {
+      _month = DateTime(now.year, now.month, 1);
+      _selectedDate = Tools.dateStr(0);
+    });
+  }
+
+  bool _isCurrentMonth() {
+    final now = DateTime.now();
+    return now.year == _month.year && now.month == _month.month;
+  }
+
+  Future<void> _openRecordSheet({SexRecord? record, String? date}) async {
+    final day = Tools.parseYMD(date ?? record?.dateKey ?? _selectedDate);
+    final now = DateTime.now();
+    final isToday = Tools.fmtYMD(day) == Tools.dateStr(0);
+    final initialTime = record?.dateTime ??
+        DateTime(
+          day.year,
+          day.month,
+          day.day,
+          isToday ? now.hour : 22,
+          isToday ? now.minute : 0,
+        );
+    final result = await showGlassSheet<SexRecord>(
+      context: context,
+      builder: (ctx) => _RecordEditSheet(
+        initial: record,
+        initialTime: initialTime,
+      ),
+    );
+    if (result == null) return;
+    c.upsertRecord(result);
+    if (!mounted) return;
+    final d = result.dateTime;
+    setState(() {
+      _selectedDate = result.dateKey;
+      _month = DateTime(d.year, d.month, 1);
+    });
+  }
+
+  Future<void> _openPeriodSheet({PeriodRecord? period}) async {
+    final result = await showGlassSheet<PeriodRecord>(
+      context: context,
+      builder: (ctx) => _PeriodEditSheet(initial: period),
+    );
+    if (result == null) return;
+    c.upsertPeriod(result);
+    if (!mounted) return;
+    final d = Tools.parseYMD(result.startDate);
+    setState(() {
+      _month = DateTime(d.year, d.month, 1);
+      _selectedDate = result.startDate;
+    });
+  }
+
+  Future<void> _confirmDeleteRecord(SexRecord record) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => GlassAlertDialog(
+        title: const Text('删除记录'),
+        content: Text(
+            '确定删除 ${Tools.fmtMD(record.dateKey)} ${record.timeLabel} 的性生活记录吗？'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('取消'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('删除'),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) c.deleteRecord(record.id);
+  }
+
+  Future<void> _confirmDeletePeriod(PeriodRecord period) async {
+    final s = Tools.parseYMD(period.startDate);
+    final e = Tools.parseYMD(period.endDate);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => GlassAlertDialog(
+        title: const Text('删除月经记录'),
+        content: Text(
+            '确定删除 ${s.year}年${s.month}月${s.day}日 - ${e.year}年${e.month}月${e.day}日 的月经记录吗？'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('取消'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('删除'),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) c.deletePeriod(period.id);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: const GlassBar(
+        title: Text('性生活记录', style: TextStyle(fontSize: 18)),
+        centerTitle: true,
+        leading: GlassBackButton(),
+      ),
+      body: Obx(
+        () => ListView(
+          padding: const EdgeInsets.only(top: 4, bottom: 40),
+          children: [
+            _buildCalendarCard(context),
+            _buildSelectedDayCard(context),
+            _buildPeriodCard(context),
+            const MyQuoteFooter(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ------------------------------------------------------------ 日历卡片
+
+  Widget _buildCalendarCard(BuildContext context) {
+    final firstWeekday = DateTime(_month.year, _month.month, 1).weekday;
+    final leading = firstWeekday - 1; // 周一为第一列
+    final daysInMonth = DateTime(_month.year, _month.month + 1, 0).day;
+    final totalCells = ((leading + daysInMonth + 6) ~/ 7) * 7;
+
+    return MySectionCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const _SectionTitle(
+            icon: Icons.calendar_month_rounded,
+            title: '月度日历',
+            color: kSexAccent,
+          ),
+          const SizedBox(height: 4),
+          Row(
+            children: [
+              _MonthArrow(
+                icon: Icons.chevron_left_rounded,
+                tooltip: '上个月',
+                onTap: () => _shiftMonth(-1),
+              ),
+              Expanded(
+                child: Center(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: _isCurrentMonth() ? null : _backToCurrentMonth,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          '${_month.year}年${_month.month}月',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            color: _ink(context),
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                        if (!_isCurrentMonth())
+                          Text(
+                            '轻点回到本月',
+                            style: TextStyle(
+                              fontSize: 9.5,
+                              color: _sub(context),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              _MonthArrow(
+                icon: Icons.chevron_right_rounded,
+                tooltip: '下个月',
+                onTap: () => _shiftMonth(1),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Row(
+            children: [
+              for (final w in _weekdays)
+                Expanded(
+                  child: Center(
+                    child: Text(
+                      w,
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w600,
+                        color: _sub(context),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            padding: EdgeInsets.zero,
+            itemCount: totalCells,
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 7,
+              childAspectRatio: 0.66,
+              mainAxisSpacing: 4,
+              crossAxisSpacing: 4,
+            ),
+            itemBuilder: (context, index) {
+              final day = index - leading + 1;
+              if (day < 1 || day > daysInMonth) {
+                return const SizedBox.shrink();
+              }
+              final date = DateTime(_month.year, _month.month, day);
+              return _buildDayCell(context, day, date);
+            },
+          ),
+          const SizedBox(height: 12),
+          const Wrap(
+            spacing: 10,
+            runSpacing: 6,
+            children: [
+              _LegendDot(color: kPeriodColor, label: '经期'),
+              _LegendDot(color: kOvulationColor, label: '易孕期'),
+              _LegendDot(
+                color: Color(0xFF6D50C2),
+                label: '排卵日',
+                badgeText: '卵',
+              ),
+              _LegendDot(
+                color: kSexAccent,
+                label: '性生活',
+                heart: true,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDayCell(BuildContext context, int day, DateTime date) {
+    final key = Tools.fmtYMD(date);
+    final isToday = key == Tools.dateStr(0);
+    final selected = key == _selectedDate;
+    final isPeriod = c.isPeriodDay(key);
+    final isOvulation = c.isOvulationDay(key);
+    final isFertile = c.isFertileDay(key);
+    final sexRecords = c.recordsOn(key);
+    final hasSex = sexRecords.isNotEmpty;
+
+    Color background;
+    if (isPeriod) {
+      background = kPeriodColor.withValues(alpha: _isDark(context) ? 0.30 : 0.20);
+    } else if (isFertile) {
+      background =
+          kOvulationColor.withValues(alpha: _isDark(context) ? 0.24 : 0.13);
+    } else if (hasSex) {
+      background = kSexAccent.withValues(alpha: _isDark(context) ? 0.18 : 0.10);
+    } else {
+      background = glassFill(context);
+    }
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => setState(() => _selectedDate = key),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        decoration: BoxDecoration(
+          color: background,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: selected
+                ? kSexAccent
+                : (isToday
+                    ? kSexAccent.withValues(alpha: 0.60)
+                    : glassStroke(context).withValues(alpha: 0.55)),
+            width: selected ? 1.6 : (isToday ? 1.1 : 0.7),
+          ),
+        ),
+        child: MediaQuery(
+          data: MediaQuery.of(context).copyWith(textScaler: TextScaler.noScaling),
+          child: Stack(
+            children: [
+              Positioned(
+                left: 5,
+                top: 3,
+                child: Text(
+                  '$day',
+                  style: TextStyle(
+                    fontSize: 10,
+                    height: 1.0,
+                    fontWeight:
+                        (isToday || selected) ? FontWeight.w800 : FontWeight.w500,
+                    color: isPeriod
+                        ? kPeriodColor
+                        : (isOvulation
+                            ? kOvulationColor
+                            : (isToday ? kSexAccent : _sub(context))),
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ),
+              if (isPeriod || isOvulation)
+                Positioned(
+                  right: 3,
+                  top: 3,
+                  child: _CellBadge(
+                    text: isPeriod ? '经' : '卵',
+                    color: isPeriod ? kPeriodColor : kOvulationColor,
+                  ),
+                ),
+              if (hasSex)
+                Positioned(
+                  left: 4,
+                  right: 4,
+                  bottom: 4,
+                  child: _buildCellHearts(context, sexRecords.length),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCellHearts(BuildContext context, int count) {
+    const maxShow = 4;
+    final show = count > maxShow ? maxShow : count;
+    final extra = count - show;
+    return Wrap(
+      spacing: 1.5,
+      runSpacing: 1,
+      alignment: WrapAlignment.center,
+      children: [
+        for (var i = 0; i < show; i++)
+          const Icon(Icons.favorite_rounded, size: 9, color: kSexAccent),
+        if (extra > 0)
+          Text(
+            '+$extra',
+            style: const TextStyle(
+              fontSize: 7,
+              height: 1.0,
+              fontWeight: FontWeight.w700,
+              color: kSexAccent,
+            ),
+          ),
+      ],
+    );
+  }
+
+  // ------------------------------------------------------------ 选中日期详情
+
+  Widget _buildSelectedDayCard(BuildContext context) {
+    final date = Tools.parseYMD(_selectedDate);
+    final dayRecords = c.recordsOn(_selectedDate);
+    final isPeriod = c.isPeriodDay(_selectedDate);
+    final isOvulation = c.isOvulationDay(_selectedDate);
+    final isFertile = c.isFertileDay(_selectedDate);
+
+    return MySectionCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      Tools.fmtMDWeek(date),
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: _ink(context),
+                      ),
+                    ),
+                    if (isPeriod || isOvulation || isFertile) ...[
+                      const SizedBox(height: 5),
+                      Wrap(
+                        spacing: 5,
+                        runSpacing: 4,
+                        children: [
+                          if (isPeriod)
+                            const _StatusPill(text: '月经期', color: kPeriodColor),
+                          if (isOvulation)
+                            const _StatusPill(
+                                text: '预测排卵日', color: kOvulationColor)
+                          else if (isFertile)
+                            const _StatusPill(
+                                text: '易孕期', color: kOvulationColor),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              _SmallActionButton(
+                label: '记录一次',
+                icon: Icons.add_rounded,
+                color: kSexAccent,
+                onTap: () => _openRecordSheet(date: _selectedDate),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          if (dayRecords.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Center(
+                child: Text(
+                  '这一天还没有记录',
+                  style: TextStyle(fontSize: 12, color: _sub(context)),
+                ),
+              ),
+            )
+          else
+            Column(
+              children: [
+                for (var i = 0; i < dayRecords.length; i++) ...[
+                  if (i > 0)
+                    Divider(
+                      height: 1,
+                      color: _ink(context).withValues(alpha: 0.07),
+                    ),
+                  _buildRecordTile(context, dayRecords[i]),
+                ],
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRecordTile(BuildContext context, SexRecord record) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 9),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+            decoration: BoxDecoration(
+              color: _tint(context, kSexAccent),
+              borderRadius: BorderRadius.circular(9),
+            ),
+            child: Text(
+              record.timeLabel,
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: kSexAccent,
+                fontFeatures: [FontFeature.tabularFigures()],
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (record.methods.isEmpty)
+                  Text(
+                    '未选择方式',
+                    style: TextStyle(fontSize: 11.5, color: _sub(context)),
+                  )
+                else
+                  Wrap(
+                    spacing: 5,
+                    runSpacing: 4,
+                    children: [
+                      for (final m in record.methods)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 7, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: _tint(context, kSexAccent),
+                            borderRadius: BorderRadius.circular(7),
+                          ),
+                          child: Text(
+                            m,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: _ink(context),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                const SizedBox(height: 7),
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 4,
+                  children: [
+                    _StarLine(label: '硬度', value: record.hardness),
+                    _StarLine(label: '愉悦', value: record.pleasure),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 4),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _IconAction(
+                icon: Icons.edit_outlined,
+                tooltip: '编辑',
+                onTap: () => _openRecordSheet(record: record),
+              ),
+              _IconAction(
+                icon: Icons.delete_outline_rounded,
+                tooltip: '删除',
+                onTap: () => _confirmDeleteRecord(record),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ------------------------------------------------------------ 月经周期卡片
+
+  Widget _buildPeriodCard(BuildContext context) {
+    final periods = c.periodsNewestFirst;
+    final pred = c.prediction;
+
+    return MySectionCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Expanded(
+                child: _SectionTitle(
+                  icon: Icons.water_drop_rounded,
+                  title: '月经周期',
+                  color: kPeriodColor,
+                ),
+              ),
+              _SmallActionButton(
+                label: '添加',
+                icon: Icons.add_rounded,
+                color: kPeriodColor,
+                onTap: () => _openPeriodSheet(),
+              ),
+            ],
+          ),
+          if (pred != null) ...[
+            const SizedBox(height: 10),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
+              decoration: BoxDecoration(
+                color: _tint(context, kOvulationColor),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Padding(
+                    padding: EdgeInsets.only(top: 1),
+                    child: Icon(
+                      Icons.auto_awesome_rounded,
+                      size: 15,
+                      color: kOvulationColor,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      '按 ${pred.cycleDays} 天周期估算：'
+                      '排卵日 ${pred.ovulationDate.month}月${pred.ovulationDate.day}日，'
+                      '易孕期 ${pred.fertileStart.month}月${pred.fertileStart.day}日-'
+                      '${pred.fertileEnd.month}月${pred.fertileEnd.day}日',
+                      style: TextStyle(
+                        fontSize: 11,
+                        height: 1.4,
+                        fontWeight: FontWeight.w600,
+                        color: _ink(context),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          const SizedBox(height: 8),
+          if (periods.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Center(
+                child: Text(
+                  '添加月经开始与结束日期后，日历会显示经期并推算排卵期',
+                  style: TextStyle(fontSize: 11.5, color: _sub(context)),
+                ),
+              ),
+            )
+          else
+            Column(
+              children: [
+                for (var i = 0; i < periods.length; i++) ...[
+                  if (i > 0)
+                    Divider(
+                      height: 1,
+                      color: _ink(context).withValues(alpha: 0.07),
+                    ),
+                  _buildPeriodTile(context, periods[i]),
+                ],
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPeriodTile(BuildContext context, PeriodRecord period) {
+    final start = Tools.parseYMD(period.startDate);
+    final end = Tools.parseYMD(period.endDate);
+    final days = end.isBefore(start)
+        ? 1
+        : end.difference(start).inDays + 1;
+    final showStartYear = start.year != DateTime.now().year ||
+        start.year != end.year;
+    final showEndYear = end.year != DateTime.now().year ||
+        start.year != end.year;
+    final left = showStartYear
+        ? '${start.year}年${start.month}月${start.day}日'
+        : '${start.month}月${start.day}日';
+    final right = showEndYear
+        ? '${end.year}年${end.month}月${end.day}日'
+        : '${end.month}月${end.day}日';
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: _tint(context, kPeriodColor),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: const Icon(
+              Icons.water_drop_rounded,
+              size: 17,
+              color: kPeriodColor,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '$left - $right',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: _ink(context),
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '共 $days 天',
+                  style: TextStyle(fontSize: 10.5, color: _sub(context)),
+                ),
+              ],
+            ),
+          ),
+          _IconAction(
+            icon: Icons.edit_outlined,
+            tooltip: '编辑',
+            onTap: () => _openPeriodSheet(period: period),
+          ),
+          _IconAction(
+            icon: Icons.delete_outline_rounded,
+            tooltip: '删除',
+            onTap: () => _confirmDeletePeriod(period),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ------------------------------------------------------------ 记录编辑弹窗
+
+class _RecordEditSheet extends StatefulWidget {
+  const _RecordEditSheet({this.initial, required this.initialTime});
+
+  final SexRecord? initial;
+  final DateTime initialTime;
+
+  @override
+  State<_RecordEditSheet> createState() => _RecordEditSheetState();
+}
+
+class _RecordEditSheetState extends State<_RecordEditSheet> {
+  late DateTime _time;
+  late Set<String> _selectedMethods;
+  late int _hardness;
+  late int _pleasure;
+
+  @override
+  void initState() {
+    super.initState();
+    final t = widget.initial?.dateTime ?? widget.initialTime;
+    _time = DateTime(t.year, t.month, t.day, t.hour, t.minute);
+    _selectedMethods = {...?widget.initial?.methods};
+    _hardness = widget.initial?.hardness ?? 3;
+    _pleasure = widget.initial?.pleasure ?? 3;
+  }
+
+  List<String> get _allOptions {
+    final extra = _selectedMethods
+        .where((m) => !kSexMethodOptions.contains(m))
+        .toList();
+    return [...kSexMethodOptions, ...extra];
+  }
+
+  Future<void> _pickDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _time,
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2100),
+    );
+    if (picked != null && mounted) {
+      setState(() {
+        _time = DateTime(
+            picked.year, picked.month, picked.day, _time.hour, _time.minute);
+      });
+    }
+  }
+
+  Future<void> _pickTime() async {
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: _time.hour, minute: _time.minute),
+    );
+    if (picked != null && mounted) {
+      setState(() {
+        _time = DateTime(
+            _time.year, _time.month, _time.day, picked.hour, picked.minute);
+      });
+    }
+  }
+
+  void _save() {
+    final timeStr = '${Tools.fmtYMD(_time)}T${Tools.fmtTime(_time)}';
+    final methods = _allOptions
+        .where((m) => _selectedMethods.contains(m))
+        .toList();
+    Navigator.pop(
+      context,
+      SexRecord(
+        id: widget.initial?.id ?? Tools.newId(),
+        time: timeStr,
+        methods: methods,
+        hardness: _hardness,
+        pleasure: _pleasure,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * 0.84,
+      ),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    widget.initial == null ? '记录一次' : '编辑记录',
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
+                      color: _ink(context),
+                    ),
+                  ),
+                ),
+                IconButton(
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () => Navigator.pop(context),
+                  icon: Icon(Icons.close_rounded, color: _sub(context)),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                Expanded(
+                  child: _SheetField(
+                    label: '日期',
+                    value:
+                        '${_time.year}年${_time.month}月${_time.day}日',
+                    icon: Icons.calendar_today_rounded,
+                    onTap: _pickDate,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _SheetField(
+                    label: '时间',
+                    value: Tools.fmtTime(_time),
+                    icon: Icons.schedule_rounded,
+                    onTap: _pickTime,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Text(
+              '方式（可多选）',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: _sub(context),
+              ),
+            ),
+            const SizedBox(height: 7),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final m in _allOptions)
+                  _OptionChip(
+                    label: m,
+                    selected: _selectedMethods.contains(m),
+                    color: kSexAccent,
+                    onTap: () {
+                      setState(() {
+                        if (_selectedMethods.contains(m)) {
+                          _selectedMethods.remove(m);
+                        } else {
+                          _selectedMethods.add(m);
+                        }
+                      });
+                    },
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            _StarRatingRow(
+              label: '硬度',
+              value: _hardness,
+              onChanged: (v) => setState(() => _hardness = v),
+            ),
+            const SizedBox(height: 2),
+            _StarRatingRow(
+              label: '愉悦度',
+              value: _pleasure,
+              onChanged: (v) => setState(() => _pleasure = v),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: TextButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: Text(
+                      '取消',
+                      style: TextStyle(color: _sub(context)),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  flex: 2,
+                  child: _AccentButton(
+                    label: '保存记录',
+                    color: kSexAccent,
+                    onTap: _save,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ------------------------------------------------------------ 月经编辑弹窗
+
+class _PeriodEditSheet extends StatefulWidget {
+  const _PeriodEditSheet({this.initial});
+
+  final PeriodRecord? initial;
+
+  @override
+  State<_PeriodEditSheet> createState() => _PeriodEditSheetState();
+}
+
+class _PeriodEditSheetState extends State<_PeriodEditSheet> {
+  late DateTime _start;
+  late DateTime _end;
+
+  @override
+  void initState() {
+    super.initState();
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    if (widget.initial != null) {
+      _start = Tools.parseYMD(widget.initial!.startDate);
+      _end = Tools.parseYMD(widget.initial!.endDate);
+      if (_end.isBefore(_start)) _end = _start;
+    } else {
+      _start = today;
+      _end = today.add(const Duration(days: 4));
+    }
+  }
+
+  Future<void> _pickStart() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _start,
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2100),
+    );
+    if (picked != null && mounted) {
+      setState(() {
+        _start = DateTime(picked.year, picked.month, picked.day);
+        if (_end.isBefore(_start)) {
+          _end = _start.add(const Duration(days: 4));
+        }
+      });
+    }
+  }
+
+  Future<void> _pickEnd() async {
+    final initial = _end.isBefore(_start) ? _start : _end;
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: _start,
+      lastDate: DateTime(2100),
+    );
+    if (picked != null && mounted) {
+      setState(() {
+        _end = DateTime(picked.year, picked.month, picked.day);
+      });
+    }
+  }
+
+  void _save() {
+    final end = _end.isBefore(_start) ? _start : _end;
+    Navigator.pop(
+      context,
+      PeriodRecord(
+        id: widget.initial?.id ?? Tools.newId(),
+        startDate: Tools.fmtYMD(_start),
+        endDate: Tools.fmtYMD(end),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final days = _end.isBefore(_start)
+        ? 1
+        : _end.difference(_start).inDays + 1;
+    return SingleChildScrollView(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  widget.initial == null ? '添加月经记录' : '编辑月经记录',
+                  style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                    color: _ink(context),
+                  ),
+                ),
+              ),
+              IconButton(
+                visualDensity: VisualDensity.compact,
+                onPressed: () => Navigator.pop(context),
+                icon: Icon(Icons.close_rounded, color: _sub(context)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              Expanded(
+                child: _SheetField(
+                  label: '开始日期',
+                  value: '${_start.year}年${_start.month}月${_start.day}日',
+                  icon: Icons.water_drop_rounded,
+                  onTap: _pickStart,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _SheetField(
+                  label: '结束日期',
+                  value: '${_end.year}年${_end.month}月${_end.day}日',
+                  icon: Icons.event_available_rounded,
+                  onTap: _pickEnd,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            '本次经期共 $days 天',
+            style: TextStyle(fontSize: 11, color: _sub(context)),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: Text(
+                    '取消',
+                    style: TextStyle(color: _sub(context)),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                flex: 2,
+                child: _AccentButton(
+                  label: '保存',
+                  color: kPeriodColor,
+                  onTap: _save,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ------------------------------------------------------------ 通用小组件
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle({
+    required this.icon,
+    required this.title,
+    required this.color,
+  });
+
+  final IconData icon;
+  final String title;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Container(
+          width: 30,
+          height: 30,
+          decoration: BoxDecoration(
+            color: _tint(context, color),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Icon(icon, size: 17, color: color),
+        ),
+        const SizedBox(width: 9),
+        Text(
+          title,
+          style: TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+            color: _ink(context),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _MonthArrow extends StatelessWidget {
+  const _MonthArrow({
+    required this.icon,
+    required this.tooltip,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Container(
+          width: 34,
+          height: 34,
+          decoration: BoxDecoration(
+            color: glassFill(context),
+            shape: BoxShape.circle,
+            border: Border.all(color: glassStroke(context)),
+          ),
+          child: Icon(icon, size: 20, color: _ink(context)),
+        ),
+      ),
+    );
+  }
+}
+
+class _CellBadge extends StatelessWidget {
+  const _CellBadge({required this.text, required this.color});
+
+  final String text;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 2.5, vertical: 1),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.18),
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: 7.5,
+          height: 1.0,
+          fontWeight: FontWeight.w700,
+          color: color,
+        ),
+      ),
+    );
+  }
+}
+
+class _LegendDot extends StatelessWidget {
+  const _LegendDot({
+    required this.color,
+    required this.label,
+    this.badgeText,
+    this.heart = false,
+  });
+
+  final Color color;
+  final String label;
+  final String? badgeText;
+  final bool heart;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (heart)
+          Icon(Icons.favorite_rounded, size: 10, color: color)
+        else if (badgeText != null)
+          _CellBadge(text: badgeText!, color: color)
+        else
+          Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          ),
+        const SizedBox(width: 4),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 10.5,
+            fontWeight: FontWeight.w600,
+            color: _sub(context),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _StatusPill extends StatelessWidget {
+  const _StatusPill({required this.text, required this.color});
+
+  final String text;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+      decoration: BoxDecoration(
+        color: _tint(context, color),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: 10,
+          fontWeight: FontWeight.w600,
+          color: color,
+          height: 1.2,
+        ),
+      ),
+    );
+  }
+}
+
+class _SmallActionButton extends StatelessWidget {
+  const _SmallActionButton({
+    required this.label,
+    required this.icon,
+    required this.color,
+    required this.onTap,
+  });
+
+  final String label;
+  final IconData icon;
+  final Color color;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+        decoration: BoxDecoration(
+          color: _tint(context, color),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 14, color: color),
+            const SizedBox(width: 2),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                color: color,
+                height: 1.1,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _IconAction extends StatelessWidget {
+  const _IconAction({
+    required this.icon,
+    required this.tooltip,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: IconButton(
+        visualDensity: VisualDensity.compact,
+        padding: EdgeInsets.zero,
+        constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+        onPressed: onTap,
+        icon: Icon(
+          icon,
+          size: 18,
+          color: _sub(context).withValues(alpha: 0.85),
+        ),
+      ),
+    );
+  }
+}
+
+class _StarLine extends StatelessWidget {
+  const _StarLine({required this.label, required this.value});
+
+  final String label;
+  final int value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          label,
+          style: TextStyle(fontSize: 10.5, color: _sub(context)),
+        ),
+        const SizedBox(width: 3),
+        for (var i = 1; i <= 5; i++)
+          Icon(
+            i <= value ? Icons.star_rounded : Icons.star_outline_rounded,
+            size: 12,
+            color: i <= value
+                ? kStarColor
+                : _sub(context).withValues(alpha: 0.35),
+          ),
+      ],
+    );
+  }
+}
+
+class _StarRatingRow extends StatelessWidget {
+  const _StarRatingRow({
+    required this.label,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final String label;
+  final int value;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        SizedBox(
+          width: 52,
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+              color: _ink(context),
+            ),
+          ),
+        ),
+        for (var i = 1; i <= 5; i++)
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => onChanged(i),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 5),
+              child: Icon(
+                i <= value ? Icons.star_rounded : Icons.star_outline_rounded,
+                size: 30,
+                color: i <= value
+                    ? kStarColor
+                    : _sub(context).withValues(alpha: 0.35),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _SheetField extends StatelessWidget {
+  const _SheetField({
+    required this.label,
+    required this.value,
+    required this.icon,
+    required this.onTap,
+  });
+
+  final String label;
+  final String value;
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+        decoration: BoxDecoration(
+          color: glassFill(context),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: glassStroke(context)),
+        ),
+        child: Row(
+          children: [
+            Icon(icon, size: 16, color: kSexAccent),
+            const SizedBox(width: 7),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: TextStyle(fontSize: 9.5, color: _sub(context)),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    value,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: _ink(context),
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _OptionChip extends StatelessWidget {
+  const _OptionChip({
+    required this.label,
+    required this.selected,
+    required this.color,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final Color color;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: selected ? color : glassFill(context),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+            color: selected
+                ? color
+                : glassStroke(context).withValues(alpha: 0.8),
+          ),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            color: selected ? Colors.white : _ink(context),
+            height: 1.2,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AccentButton extends StatelessWidget {
+  const _AccentButton({
+    required this.label,
+    required this.color,
+    required this.onTap,
+  });
+
+  final String label;
+  final Color color;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 44,
+      child: ElevatedButton(
+        onPressed: onTap,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: color,
+          foregroundColor: Colors.white,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(13),
+          ),
+        ),
+        child: Text(
+          label,
+          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+        ),
+      ),
+    );
+  }
+}

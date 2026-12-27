@@ -317,11 +317,11 @@ class MarkdownExporter {
       b.writeln('（无）');
       b.writeln();
     } else {
-      b.writeln('| 日期 | 俯卧撑 | 仰卧起坐 | 深蹲 | 弯举 | 跑步(km) | 骑行(km) | 备注 |');
-      b.writeln('| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |');
+      b.writeln('| 日期 | 俯卧撑 | 仰卧起坐 | 深蹲 | 弯举 | 跑步(km) | 骑行(km) | 步数 | 备注 |');
+      b.writeln('| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |');
       for (final e in health.exercises) {
         b.writeln(
-            '| ${_cell(e.date)} | ${e.pushups} | ${e.situps} | ${e.squats} | ${e.curl} | ${_num(e.run)} | ${_num(e.ride)} | ${_cell(e.note)} |');
+            '| ${_cell(e.date)} | ${e.pushups} | ${e.situps} | ${e.squats} | ${e.curl} | ${_num(e.run)} | ${_num(e.ride)} | ${e.steps} | ${_cell(e.note)} |');
       }
       b.writeln();
     }
