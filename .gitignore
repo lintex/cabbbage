@@ -44,3 +44,17 @@ app.*.map.json
 
 # WorkBuddy local notes
 .workbuddy/
+
+# 本地构建产物与临时文件（APK 只上传到 GitHub Releases，不进仓库）
+/Cabbbage*.apk
+/oppo-verify-apk/
+*.apk
+*.aab
+
+# 同步工具产生的重复文件
+* 2.*
+* 3.*
+
+# Android 签名配置（本机使用 key.properties，禁止提交）
+/android/key.properties
+/android/app/cabbbage-keystore.jks

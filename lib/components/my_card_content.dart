@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:cabbbage/components/my_checkbox.dart';
 import 'package:cabbbage/components/my_markdown_text.dart';
 import 'package:cabbbage/components/my_read_more_text.dart';
+import 'package:cabbbage/components/note_image.dart';
 import 'package:cabbbage/models/note.dart';
 import 'package:flutter/material.dart';
 
@@ -13,29 +14,71 @@ class MyCardContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    switch (note.cabId) {
-      case 8:
-        // 这个地方图片应该缩小
-        return SizedBox(
-          width: 150,
-          height: 150,
-          child: Image.file(
-            File(note.text),
-            fit: BoxFit.cover,
+    // 旧版独立图片笔记（cabId = 8）：圆角展示，点击查看大图并保存到相册
+    if (note.cabId == 8) {
+      final scheme = Theme.of(context).colorScheme;
+      return GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => showNoteImageViewer(context, <String>[note.text]),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: SizedBox(
+            width: 150,
+            height: 150,
+            child: Image.file(
+              File(note.text),
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) => Container(
+                color: scheme.surfaceContainerHighest.withValues(alpha: 0.6),
+                alignment: Alignment.center,
+                child: Icon(
+                  Icons.broken_image_outlined,
+                  color: scheme.tertiary,
+                  size: 36,
+                ),
+              ),
+            ),
           ),
-        );
+        ),
+      );
+    }
+
+    final hasText = note.text.trim().isNotEmpty;
+    final hasImages = note.images.isNotEmpty;
+
+    Widget textPart;
+    switch (note.cabId) {
       // 0 为未完成待办
       case 0 || 1:
         bool taskCompleted = note.cabId == 1 ? true : false;
-        return MyCheckbox(
+        textPart = MyCheckbox(
             taskCompleted: taskCompleted, noteId: note.id, text: note.text);
       case >= 250:
-        return textCollapsed
-            ? MyReadMoreText(note.text)
-            : MyMarkdownText(note.text);
+        textPart = hasText
+            ? (textCollapsed
+                ? MyReadMoreText(note.text)
+                : MyMarkdownText(note.text))
+            : const SizedBox.shrink();
       default:
         // 草稿等其它类型：同样按所见即所得样式渲染
-        return MyMarkdownText(note.text);
+        textPart = hasText ? MyMarkdownText(note.text) : const SizedBox.shrink();
     }
+
+    if (!hasImages) return textPart;
+
+    final showTextPart = hasText || note.cabId == 0 || note.cabId == 1;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (showTextPart) textPart,
+        if (showTextPart) const SizedBox(height: 8),
+        NoteAttachmentGrid(
+          paths: note.images,
+          thumbSize: 88,
+          onTap: (i) =>
+              showNoteImageViewer(context, note.images, initialIndex: i),
+        ),
+      ],
+    );
   }
 }

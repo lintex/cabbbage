@@ -1,4 +1,5 @@
 import 'package:cabbbage/models/kit_data.dart';
+import 'package:cabbbage/services/cloud/cloud_sync_service.dart';
 import 'package:cabbbage/tools/tools.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
@@ -59,6 +60,7 @@ class KitController extends GetxController {
 
   void _persist() {
     _box.write(_key, panels.map((e) => e.toJson()).toList());
+    notifyCloudLocalChanged();
   }
 
   void _commit(List<KitPanel> next) {

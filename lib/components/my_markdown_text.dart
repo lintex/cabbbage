@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 
 /// 笔记正文只读场景（笔记列表卡片 / 日记时间线等）的 Markdown 渲染：
 /// 与编辑页 `NoteEditingController.buildTextSpan`（note_editor.dart）同一套轻量语法——
-///   标题   `## 标题`  → 标记隐藏，字号 +5、加粗
+///   标题   `## 标题`  → 标记隐藏，字号略大、加粗
 ///   加粗   `**文字**` → 标记隐藏、加粗
 ///   引用   `> 文字`   → 保留「>」并着色，正文着色 + 斜体
 ///   行内代码 `` `代码` `` → 反引号隐藏，等宽 + 底色
@@ -29,12 +29,12 @@ TextSpan buildNoteMarkdownSpan({
   final baseline = base.fontSize ?? 16;
   final codeColor = dark ? _kMdCodeDark : _kMdCodeLight;
   final quoteColor = dark ? _kMdQuoteDark : _kMdQuoteLight;
-  final codeBg = codeColor.withOpacity(dark ? 0.18 : 0.10);
+  final codeBg = codeColor.withValues(alpha: dark ? 0.18 : 0.10);
 
   final headingStyle = base.copyWith(
-    fontSize: baseline + 5,
-    height: 1.42,
-    fontWeight: FontWeight.w800,
+    fontSize: baseline + 2,
+    height: 1.5,
+    fontWeight: FontWeight.w700,
   );
   final quoteStyle = base.copyWith(
     color: quoteColor,

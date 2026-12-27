@@ -332,6 +332,8 @@ class _UpdateDownloadDialogState extends State<_UpdateDownloadDialog>
       await UpdateService.downloadApk(
         widget.info.downloadUrl,
         target,
+        expectedBytes: widget.info.assetSize,
+        expectedSha256: widget.info.sha256,
         onProgress: (received, total) {
           if (!mounted) return;
           setState(() {

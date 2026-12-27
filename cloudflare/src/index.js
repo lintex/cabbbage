@@ -45,11 +45,29 @@ const MAX_FUTURE_SKEW_MS = 5 * 60 * 1000; // 允许客户端时间快于服务�
 const COLLECTION_RE = /^[a-z][a-z0-9_]{0,39}$/;
 const RECORD_ID_RE = /^[A-Za-z0-9_.:-]{1,128}$/;
 const MAX_FILE_BYTES = 10 * 1024 * 1024; // 单个图片附件上限 10MB（需与 Flutter 端 CloudConfig.maxImageBytes 一致）
+const MAX_USER_STORAGE_BYTES = 500 * 1024 * 1024; // 每个账号 R2 附件总容量上限 500MB
 const MAX_LIST_FILES = 1000; // GET /api/files 单次最多返回的附件数（R2 list 上限）
 const FILE_NAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const MIN_PASSWORD_LEN = 6;
+const MIN_PASSWORD_LEN = 8;
 const MAX_PASSWORD_LEN = 72;
+// 仅允许常见位图格式（不允许 image/svg+xml 等可执行脚本的格式）
+const ALLOWED_IMAGE_TYPES = new Set([
+  'image/jpeg',
+  'image/png',
+  'image/gif',
+  'image/webp',
+  'image/bmp',
+  'image/heic',
+  'image/heif',
+]);
+// 登录 / 注册 / 注销的频率限制（单 isolate 内存计数，按 IP(+邮箱) 滑窗）
+const LOGIN_WINDOW_MS = 10 * 60 * 1000;
+const LOGIN_MAX_FAILURES = 10;
+const REGISTER_WINDOW_MS = 60 * 60 * 1000;
+const REGISTER_MAX_PER_IP = 20;
+const ACCOUNT_DELETE_WINDOW_MS = 10 * 60 * 1000;
+const ACCOUNT_DELETE_MAX_FAILURES = 5;
 
 const RECORD_COLUMNS = 'SELECT collection, record_id, data, updated_at, deleted, seq FROM records';
 
@@ -142,8 +160,8 @@ function validateFileName(value) {
 
 function validateImageContentType(value) {
   const ct = typeof value === 'string' ? value.split(';')[0].trim().toLowerCase() : '';
-  if (!ct.startsWith('image/') || ct.length > 100) {
-    throw new HttpError(415, 'UNSUPPORTED_MEDIA_TYPE', '仅支持上传图片（Content-Type 需为 image/*）');
+  if (!ALLOWED_IMAGE_TYPES.has(ct)) {
+    throw new HttpError(415, 'UNSUPPORTED_MEDIA_TYPE', '仅支持 jpeg / png / gif / webp / bmp / heic / heif 图片');
   }
   return ct;
 }
@@ -339,6 +357,55 @@ async function authenticate(request, env) {
 }
 
 // ============================================================
+// 频率限制（单 isolate 内存滑窗，部署多实例时按实例分别计数，作为基础防爆破）
+// ============================================================
+
+const throttleBuckets = new Map();
+
+function clientIp(request) {
+  return (
+    request.headers.get('cf-connecting-ip') ||
+    request.headers.get('x-forwarded-for') ||
+    'unknown'
+  );
+}
+
+function pruneThrottle(now) {
+  if (throttleBuckets.size < 5000) return;
+  for (const [key, bucket] of throttleBuckets) {
+    if (bucket.resetAt <= now) throttleBuckets.delete(key);
+  }
+}
+
+/** 检查是否已超过限制；超限抛 429 */
+function assertNotThrottled(key, max, windowMs) {
+  const now = Date.now();
+  pruneThrottle(now);
+  const bucket = throttleBuckets.get(key);
+  if (!bucket || bucket.resetAt <= now) return;
+  if (bucket.count >= max) {
+    const retryAfter = Math.max(1, Math.ceil((bucket.resetAt - now) / 1000));
+    throw new HttpError(429, 'TOO_MANY_REQUESTS', `操作过于频繁，请 ${retryAfter} 秒后再试`);
+  }
+  void windowMs;
+}
+
+/** 记录一次失败 / 请求 */
+function hitThrottle(key, windowMs) {
+  const now = Date.now();
+  const bucket = throttleBuckets.get(key);
+  if (!bucket || bucket.resetAt <= now) {
+    throttleBuckets.set(key, { count: 1, resetAt: now + windowMs });
+  } else {
+    bucket.count += 1;
+  }
+}
+
+function clearThrottle(key) {
+  throttleBuckets.delete(key);
+}
+
+// ============================================================
 // 参数校验
 // ============================================================
 
@@ -457,9 +524,12 @@ async function selectRecord(db, userId, collection, id) {
 async function handleRegister(request, env) {
   const secret = getSecret(env);
   const db = getDb(env);
+  const regKey = `register:${clientIp(request)}`;
+  assertNotThrottled(regKey, REGISTER_MAX_PER_IP, REGISTER_WINDOW_MS);
   const body = await readJson(request);
   const email = normalizeEmail(body.email);
   const password = validatePassword(body.password);
+  hitThrottle(regKey, REGISTER_WINDOW_MS);
 
   const existing = await db.prepare('SELECT id FROM users WHERE email = ?').bind(email).first();
   if (existing) {
@@ -510,18 +580,25 @@ async function handleLogin(request, env) {
     throw new HttpError(400, 'INVALID_PARAMS', '请输入邮箱和密码');
   }
 
+  // 防在线爆破：同一 IP + 邮箱 10 分钟内最多失败 10 次
+  const loginKey = `login:${clientIp(request)}:${email}`;
+  assertNotThrottled(loginKey, LOGIN_MAX_FAILURES, LOGIN_WINDOW_MS);
+
   const row = await db
     .prepare('SELECT id, email, password_hash, password_salt, iterations, token_version, created_at FROM users WHERE email = ?')
     .bind(email)
     .first();
   // 邮箱不存在与密码错误返回同样的提示，避免账号枚举
   if (!row) {
+    hitThrottle(loginKey, LOGIN_WINDOW_MS);
     throw new HttpError(401, 'INVALID_CREDENTIALS', '邮箱或密码错误');
   }
   const computed = await hashPassword(password, row.password_salt, Number(row.iterations) || PBKDF2_ITERATIONS);
   if (!timingSafeEqual(computed, row.password_hash)) {
+    hitThrottle(loginKey, LOGIN_WINDOW_MS);
     throw new HttpError(401, 'INVALID_CREDENTIALS', '邮箱或密码错误');
   }
+  clearThrottle(loginKey);
 
   const user = { id: row.id, email: row.email, token_version: Number(row.token_version) };
   const token = await signToken(user, secret);
@@ -547,6 +624,58 @@ async function handleLogout(request, env, user) {
     await db.prepare('UPDATE users SET token_version = token_version + 1 WHERE id = ?').bind(user.id).run();
   }
   return json({ ok: true, all: body.all === true });
+}
+
+/**
+ * 注销账号：校验密码后删除该用户的全部同步记录、序号计数器、账号本身与 R2 附件。
+ * 不可恢复。客户端注销成功后应清空本地数据并清除登录态。
+ */
+async function handleDeleteAccount(request, env, user) {
+  const db = getDb(env);
+  const body = await readJson(request);
+  const password = typeof body.password === 'string' ? body.password : '';
+  if (!password) {
+    throw new HttpError(400, 'INVALID_PARAMS', '请输入密码确认注销');
+  }
+  const key = `delete-account:${user.id}`;
+  assertNotThrottled(key, ACCOUNT_DELETE_MAX_FAILURES, ACCOUNT_DELETE_WINDOW_MS);
+
+  const row = await db
+    .prepare('SELECT password_hash, password_salt, iterations FROM users WHERE id = ?')
+    .bind(user.id)
+    .first();
+  if (!row) throw new HttpError(401, 'UNAUTHORIZED', '账号不存在或登录已失效');
+  const computed = await hashPassword(password, row.password_salt, Number(row.iterations) || PBKDF2_ITERATIONS);
+  if (!timingSafeEqual(computed, row.password_hash)) {
+    hitThrottle(key, ACCOUNT_DELETE_WINDOW_MS);
+    throw new HttpError(403, 'INVALID_PASSWORD', '密码错误');
+  }
+
+  // 先清理 R2 附件（未绑定 R2 时跳过）
+  if (env && env.BUCKET) {
+    const prefix = `u/${user.id}/`;
+    try {
+      for (let page = 0; page < 50; page++) {
+        const listed = await env.BUCKET.list({ prefix, limit: 1000 });
+        const objects = (listed && listed.objects) || [];
+        for (const obj of objects) {
+          if (obj && typeof obj.key === 'string' && obj.key.startsWith(prefix)) {
+            await env.BUCKET.delete(obj.key);
+          }
+        }
+        if (!listed || !listed.truncated) break;
+      }
+    } catch (err) {
+      console.error('[cabbbage-sync] 注销时清理附件失败:', err && err.message ? err.message : err);
+    }
+  }
+
+  await db.batch([
+    db.prepare('DELETE FROM records WHERE user_id = ?').bind(user.id),
+    db.prepare('DELETE FROM user_seq WHERE user_id = ?').bind(user.id),
+    db.prepare('DELETE FROM users WHERE id = ?').bind(user.id),
+  ]);
+  return json({ ok: true });
 }
 
 // ============================================================
@@ -714,6 +843,21 @@ async function handleListFiles(env, user, url) {
   return json({ files, hasMore: nextCursor !== null, nextCursor });
 }
 
+async function userStorageUsage(bucket, prefix) {
+  let total = 0;
+  let cursor;
+  for (let page = 0; page < 20; page++) {
+    const listed = await bucket.list({ prefix, limit: 1000, cursor });
+    for (const obj of (listed && listed.objects) || []) {
+      total += Number(obj && obj.size ? obj.size : 0);
+    }
+    if (!listed || !listed.truncated) break;
+    cursor = listed.cursor;
+    if (!cursor) break;
+  }
+  return total;
+}
+
 async function handlePutFile(request, env, user, name) {
   const fileName = validateFileName(name);
   const bucket = getBucket(env);
@@ -729,7 +873,24 @@ async function handlePutFile(request, env, user, name) {
   if (bytes.byteLength > MAX_FILE_BYTES) {
     throw new HttpError(413, 'FILE_TOO_LARGE', `单个文件不能超过 ${Math.floor(MAX_FILE_BYTES / 1024 / 1024)}MB`);
   }
-  await bucket.put(fileKey(user.id, fileName), bytes, {
+  const key = fileKey(user.id, fileName);
+  // 每账号总容量配额（覆盖同名文件时扣除旧文件大小）
+  try {
+    const existing = await bucket.head(key);
+    const used = await userStorageUsage(bucket, `u/${user.id}/`);
+    const oldSize = existing && existing.size ? Number(existing.size) : 0;
+    if (used - oldSize + bytes.byteLength > MAX_USER_STORAGE_BYTES) {
+      throw new HttpError(
+        413,
+        'QUOTA_EXCEEDED',
+        `云端图片空间已满（上限 ${Math.floor(MAX_USER_STORAGE_BYTES / 1024 / 1024)}MB），请先清理云端孤儿图片`,
+      );
+    }
+  } catch (err) {
+    if (err instanceof HttpError) throw err;
+    // 统计容量失败时不阻塞上传（R2 偶发错误）
+  }
+  await bucket.put(key, bytes, {
     httpMetadata: { contentType },
   });
   return json({ ok: true, name: fileName, size: bytes.byteLength, contentType });
@@ -806,6 +967,7 @@ export default {
             'POST /api/auth/register',
             'POST /api/auth/login',
             'POST /api/auth/logout',
+            'POST /api/account/delete',
             'GET /api/me',
             'POST /api/sync',
             'GET /api/records',
@@ -842,6 +1004,10 @@ export default {
       if (path === '/api/auth/logout') {
         if (method !== 'POST') throw methodNotAllowed();
         return await handleLogout(request, env, user);
+      }
+      if (path === '/api/account/delete') {
+        if (method !== 'POST') throw methodNotAllowed();
+        return await handleDeleteAccount(request, env, user);
       }
       if (path === '/api/me') {
         if (method !== 'GET') throw methodNotAllowed();

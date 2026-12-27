@@ -1,3 +1,4 @@
+import 'package:cabbbage/services/cloud/cloud_sync_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
@@ -59,6 +60,7 @@ class FontScaleController extends GetxController {
     level.value = key;
     _box.write(_key, key);
     scaleNotifier.value = scale;
+    notifyCloudLocalChanged();
   }
 
   @override

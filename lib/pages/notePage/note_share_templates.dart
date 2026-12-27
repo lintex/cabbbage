@@ -350,7 +350,7 @@ class _SkyTemplate extends StatelessWidget {
           right: 24,
           bottom: 15,
           child: _ShareSign(
-            color: const Color(0xFF7B6F78).withOpacity(0.62),
+            color: const Color(0xFF7B6F78).withValues(alpha: 0.62),
             fontSize: 10.5,
             letterSpacing: 2.2,
             fontWeight: FontWeight.w600,
@@ -498,7 +498,7 @@ class _SkyScenePainter extends CustomPainter {
           const Offset(0, 1),
           const Offset(0, 15),
           Paint()
-            ..color = const Color(0xFFBC8985).withOpacity(0.7)
+            ..color = const Color(0xFFBC8985).withValues(alpha: 0.7)
             ..strokeWidth = 0.7,
         );
         pin(-3.6);
@@ -761,7 +761,7 @@ class _ForestTemplate extends StatelessWidget {
               fontSize: 180,
               height: 1,
               fontWeight: FontWeight.w700,
-              color: Colors.white.withOpacity(0.06),
+              color: Colors.white.withValues(alpha: 0.06),
               decoration: TextDecoration.none,
             ),
           ),
@@ -845,11 +845,11 @@ class _ForestTemplate extends StatelessWidget {
                   Container(
                     width: 20,
                     height: 1.1,
-                    color: const Color(0xFFC7B283).withOpacity(0.6),
+                    color: const Color(0xFFC7B283).withValues(alpha: 0.6),
                   ),
                   const Spacer(),
                   _ShareSign(
-                    color: const Color(0xFFCBB88D).withOpacity(0.75),
+                    color: const Color(0xFFCBB88D).withValues(alpha: 0.75),
                     fontSize: 10,
                     letterSpacing: 3,
                   ),
@@ -877,16 +877,16 @@ class _ForestPainter extends CustomPainter {
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.2
-        ..color = const Color(0xFFD8C28F).withOpacity(0.85),
+        ..color = const Color(0xFFD8C28F).withValues(alpha: 0.85),
     );
     canvas.drawCircle(
       moonCenter,
       25,
-      Paint()..color = const Color(0xFFD8C28F).withOpacity(0.08),
+      Paint()..color = const Color(0xFFD8C28F).withValues(alpha: 0.08),
     );
 
     // 星点
-    final starPaint = Paint()..color = const Color(0xFFE2CE9F).withOpacity(0.7);
+    final starPaint = Paint()..color = const Color(0xFFE2CE9F).withValues(alpha: 0.7);
     const stars = [
       Offset(258, 66, ),
       Offset(326, 132),
@@ -908,7 +908,7 @@ class _ForestPainter extends CustomPainter {
       ..close();
     canvas.drawPath(
       hill1,
-      Paint()..color = const Color(0xFF0A231E).withOpacity(0.55),
+      Paint()..color = const Color(0xFF0A231E).withValues(alpha: 0.55),
     );
     final hill2 = Path()
       ..moveTo(0, 456)
@@ -919,7 +919,7 @@ class _ForestPainter extends CustomPainter {
       ..close();
     canvas.drawPath(
       hill2,
-      Paint()..color = const Color(0xFF071B17).withOpacity(0.62),
+      Paint()..color = const Color(0xFF071B17).withValues(alpha: 0.62),
     );
   }
 
@@ -1032,7 +1032,7 @@ class _SunsetTemplate extends StatelessWidget {
               Align(
                 alignment: Alignment.centerRight,
                 child: _ShareSign(
-                  color: const Color(0xFFFFF1E0).withOpacity(0.85),
+                  color: const Color(0xFFFFF1E0).withValues(alpha: 0.85),
                   fontSize: 10.5,
                   letterSpacing: 2.4,
                   fontWeight: FontWeight.w600,
@@ -1060,17 +1060,17 @@ class _SunsetPainter extends CustomPainter {
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.0
-        ..color = Colors.white.withOpacity(0.35),
+        ..color = Colors.white.withValues(alpha: 0.35),
     );
     canvas.drawCircle(
       sunCenter,
       82,
-      Paint()..color = const Color(0xFFFFEBCB).withOpacity(0.45),
+      Paint()..color = const Color(0xFFFFEBCB).withValues(alpha: 0.45),
     );
     canvas.drawCircle(
       sunCenter,
       66,
-      Paint()..color = const Color(0xFFFFF1D8).withOpacity(0.88),
+      Paint()..color = const Color(0xFFFFF1D8).withValues(alpha: 0.88),
     );
 
     // 飞鸟
@@ -1082,7 +1082,7 @@ class _SunsetPainter extends CustomPainter {
       canvas.drawPath(
         p,
         Paint()
-          ..color = const Color(0xFF8C5A62).withOpacity(0.5)
+          ..color = const Color(0xFF8C5A62).withValues(alpha: 0.5)
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1.2
           ..strokeCap = StrokeCap.round,
@@ -1103,7 +1103,7 @@ class _SunsetPainter extends CustomPainter {
       ..close();
     canvas.drawPath(
       hillBack,
-      Paint()..color = const Color(0xFFE68880).withOpacity(0.72),
+      Paint()..color = const Color(0xFFE68880).withValues(alpha: 0.72),
     );
     final hillMid = Path()
       ..moveTo(0, 432)
@@ -1114,7 +1114,7 @@ class _SunsetPainter extends CustomPainter {
       ..close();
     canvas.drawPath(
       hillMid,
-      Paint()..color = const Color(0xFFC96C7D).withOpacity(0.86),
+      Paint()..color = const Color(0xFFC96C7D).withValues(alpha: 0.86),
     );
     final hillFront = Path()
       ..moveTo(0, 462)
@@ -1125,7 +1125,7 @@ class _SunsetPainter extends CustomPainter {
       ..close();
     canvas.drawPath(
       hillFront,
-      Paint()..color = const Color(0xFF9E5379).withOpacity(0.95),
+      Paint()..color = const Color(0xFF9E5379).withValues(alpha: 0.95),
     );
   }
 
@@ -1170,7 +1170,7 @@ class _StarryTemplate extends StatelessWidget {
                   fontSize: 10.5,
                   letterSpacing: 2.2,
                   fontWeight: FontWeight.w500,
-                  color: const Color(0xFFB7C2E6).withOpacity(0.8),
+                  color: const Color(0xFFB7C2E6).withValues(alpha: 0.8),
                   decoration: TextDecoration.none,
                 ),
               ),
@@ -1213,7 +1213,7 @@ class _StarryTemplate extends StatelessWidget {
               ),
               Center(
                 child: _ShareSign(
-                  color: const Color(0xFFAEB9DD).withOpacity(0.62),
+                  color: const Color(0xFFAEB9DD).withValues(alpha: 0.62),
                   fontSize: 10,
                   letterSpacing: 3.2,
                 ),
@@ -1242,14 +1242,14 @@ class _StarryPainter extends CustomPainter {
       canvas.drawCircle(
         Offset(dx, dy),
         radius,
-        Paint()..color = Colors.white.withOpacity(opacity),
+        Paint()..color = Colors.white.withValues(alpha: opacity),
       );
     }
 
     // 十字星芒
     void sparkle(Offset c, double len, double opacity) {
       final paint = Paint()
-        ..color = const Color(0xFFF6EBD0).withOpacity(opacity)
+        ..color = const Color(0xFFF6EBD0).withValues(alpha: opacity)
         ..strokeWidth = 1
         ..strokeCap = StrokeCap.round;
       canvas.drawLine(Offset(c.dx - len, c.dy), Offset(c.dx + len, c.dy), paint);
@@ -1266,7 +1266,7 @@ class _StarryPainter extends CustomPainter {
     canvas.drawCircle(
       moonCenter,
       40,
-      Paint()..color = Colors.white.withOpacity(0.045),
+      Paint()..color = Colors.white.withValues(alpha: 0.045),
     );
     final moonPath = Path.combine(
       PathOperation.difference,
@@ -1280,7 +1280,7 @@ class _StarryPainter extends CustomPainter {
       ..shader = ui.Gradient.linear(
         const Offset(42, 146),
         const Offset(98, 118),
-        [Colors.white.withOpacity(0.0), Colors.white.withOpacity(0.55)],
+        [Colors.white.withValues(alpha: 0.0), Colors.white.withValues(alpha: 0.55)],
       )
       ..strokeWidth = 1.3
       ..strokeCap = StrokeCap.round;
@@ -1288,7 +1288,7 @@ class _StarryPainter extends CustomPainter {
     canvas.drawCircle(
       const Offset(42, 146),
       1.4,
-      Paint()..color = Colors.white.withOpacity(0.8),
+      Paint()..color = Colors.white.withValues(alpha: 0.8),
     );
 
     // 底部远山
@@ -1301,7 +1301,7 @@ class _StarryPainter extends CustomPainter {
       ..close();
     canvas.drawPath(
       hill,
-      Paint()..color = const Color(0xFF070C1C).withOpacity(0.6),
+      Paint()..color = const Color(0xFF070C1C).withValues(alpha: 0.6),
     );
   }
 
@@ -1334,7 +1334,7 @@ class _GridTemplate extends StatelessWidget {
               width: 80,
               height: 18,
               decoration: BoxDecoration(
-                color: const Color(0xFFB7D3C0).withOpacity(0.85),
+                color: const Color(0xFFB7D3C0).withValues(alpha: 0.85),
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -1464,7 +1464,7 @@ class _GridPaperPainter extends CustomPainter {
       const Offset(23, 0),
       Offset(23, h),
       Paint()
-        ..color = const Color(0xFFE8B7B0).withOpacity(0.5)
+        ..color = const Color(0xFFE8B7B0).withValues(alpha: 0.5)
         ..strokeWidth = 1,
     );
 
@@ -1499,15 +1499,15 @@ class _GridPaperPainter extends CustomPainter {
       canvas.restore();
     }
 
-    leaf(const Offset(326, 438), -2.5, 22, 8, const Color(0xFF9CBBA1).withOpacity(0.9));
-    leaf(const Offset(321, 426), -0.72, 20, 7.5, const Color(0xFF8FAE96).withOpacity(0.9));
-    leaf(const Offset(309, 406), -2.42, 21, 7.5, const Color(0xFFA6C2A9).withOpacity(0.92));
-    leaf(const Offset(303, 396), -0.86, 18, 6.8, const Color(0xFF8FAE96).withOpacity(0.9));
-    leaf(const Offset(294, 380), -2.3, 17, 6.4, const Color(0xFF9CBBA1).withOpacity(0.9));
-    leaf(const Offset(288, 368), -1.35, 15, 5.6, const Color(0xFF7FA087).withOpacity(0.9));
+    leaf(const Offset(326, 438), -2.5, 22, 8, const Color(0xFF9CBBA1).withValues(alpha: 0.9));
+    leaf(const Offset(321, 426), -0.72, 20, 7.5, const Color(0xFF8FAE96).withValues(alpha: 0.9));
+    leaf(const Offset(309, 406), -2.42, 21, 7.5, const Color(0xFFA6C2A9).withValues(alpha: 0.92));
+    leaf(const Offset(303, 396), -0.86, 18, 6.8, const Color(0xFF8FAE96).withValues(alpha: 0.9));
+    leaf(const Offset(294, 380), -2.3, 17, 6.4, const Color(0xFF9CBBA1).withValues(alpha: 0.9));
+    leaf(const Offset(288, 368), -1.35, 15, 5.6, const Color(0xFF7FA087).withValues(alpha: 0.9));
 
     // 桂花小点
-    final dot = Paint()..color = const Color(0xFFD7A18D).withOpacity(0.85);
+    final dot = Paint()..color = const Color(0xFFD7A18D).withValues(alpha: 0.85);
     canvas.drawCircle(const Offset(344, 462), 2.4, dot);
     canvas.drawCircle(const Offset(337, 468), 1.6, dot);
     canvas.drawCircle(const Offset(348, 452), 1.6, dot);
@@ -1559,7 +1559,7 @@ class _ShareSign extends StatelessWidget {
             height: 1,
             letterSpacing: 0.7,
             fontWeight: FontWeight.w500,
-            color: color.withOpacity(color.opacity * 0.82),
+            color: color.withValues(alpha: color.opacity * 0.82),
             decoration: TextDecoration.none,
           ),
         ),

@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -7,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:cabbbage/models/marathon.dart';
 import 'package:cabbbage/models/note.dart';
 import 'package:cabbbage/models/seed_data.dart';
+import 'package:cabbbage/services/cloud/cloud_sync_service.dart';
 import 'package:cabbbage/services/widget_bridge.dart';
 import 'package:cabbbage/tools/tools.dart';
 import 'package:get_storage/get_storage.dart';
@@ -147,6 +150,7 @@ class Database extends GetxController {
       ..isChosen = isChosen;
 
     final id = await isar.writeTxn(() => isar.marathons.put(newMarathon));
+    notifyCloudLocalChanged();
     debugPrint("[成功][Marathon]添加比赛数据成功！");
     update();
     await fetchMarathons();
@@ -230,6 +234,7 @@ class Database extends GetxController {
         ..bibNumber = bibNumber
         ..isChosen = isChosen;
       await isar.writeTxn(() => isar.marathons.put(existingMarathon));
+      notifyCloudLocalChanged();
       debugPrint("[成功][Marathon]马拉松比赛数据修改成功！");
       update();
       fetchMarathons();
@@ -239,6 +244,7 @@ class Database extends GetxController {
   // 删除数据
   Future<void> deleteMarathon(int id) async {
     await isar.writeTxn(() => isar.marathons.delete(id));
+    notifyCloudLocalChanged();
     debugPrint("[成功][Marathon]删除马拉松成功！");
     update();
     fetchMarathons();
@@ -257,7 +263,12 @@ class Database extends GetxController {
   final List randomNotes = [].obs;
   final List todos = [].obs;
   final List lastTodos = [].obs;
-  final List allNotes = [].obs;
+
+  // fetchNotes 合并执行：同一时刻只跑一轮，期间重复调用只会在本轮结束后补跑一次
+  bool _fetchingNotes = false;
+  bool _notesRefetchQueued = false;
+  bool _pendingRefreshCounts = false;
+  Completer<void>? _fetchNotesCompleter;
 
   // 笔记列表已加载条数与是否还有更多（笔记列表触底时调 loadMoreNotes）
   int _notesLimit = kNotePageSize;
@@ -347,55 +358,74 @@ class Database extends GetxController {
     dayCounts.addAll(counts);
   }
 
-  // 读取Note所有数据，包括笔记待办图片
-  Future<void> fetchAllNotes() async {
-    List<Note> fetchNotes =
-        await isar.notes.where().sortByCreatedTime().limit(50).findAll();
-    allNotes.clear();
-    allNotes.addAll(fetchNotes);
-    debugPrint("[成功][Note]所有类型Note数据读取成功！");
-  }
-
   // 添加Note数据（createdTime 可指定，用于日记页补记历史日期）
   Future<void> addNote(String textFromUser,
-      {int cabId = 250, DateTime? createdTime}) async {
+      {int cabId = 250,
+      DateTime? createdTime,
+      List<String> images = const []}) async {
     final now = DateTime.now();
     final newNote = Note()
       ..text = textFromUser
       ..cabId = cabId
+      ..images = List<String>.from(images)
       ..createdTime = createdTime ?? now
       ..lastEditedTime = now;
 
     await isar.writeTxn(() => isar.notes.put(newNote));
+    notifyCloudLocalChanged();
     debugPrint("[成功][Note]添加Note成功！");
     // 先刷新内存列表再通知页面，否则页面会用旧列表重建
-    await fetchNotes();
+    await fetchNotes(refreshDayCounts: true);
     update();
   }
 
-  // 读取Note数据
-  Future<void> fetchNotes() async {
-    await _applyNotesPage();
-    await fetchLastNote();
-    await fetchRandomNotes();
-    await fetchTodos();
-    await fetchAllNotes();
-    await fetchLastTodos();
-    // 同步刷新日记页当前日期数据与日期条圆点
-    await _fetchDayNotes(timelineDay.value);
-    await _fetchDayCounts();
-    debugPrint("[成功][Note]Note数据读取成功！");
-    // 通知 GetBuilder<Database> 页面（待办 / 笔记 / 日记等）：
-    // 异步读取完成后重建界面。否则从桌面小组件冷启动直接进入 /todo、/note 时，
-    // 首帧渲染时数据还没读完，会一直停留在「没有数据」的空状态。
-    update();
-    // 同步桌面小组件「待办事项」「随机笔记」的数据
-    WidgetBridge.sync(this);
+  // 读取Note数据。
+  // [refreshDayCounts] 为 true 时才重新统计日记日期条的每日条数（新增/删除笔记后需要）。
+  Future<void> fetchNotes({bool refreshDayCounts = false}) {
+    if (_fetchingNotes) {
+      _notesRefetchQueued = true;
+      if (refreshDayCounts) _pendingRefreshCounts = true;
+      return _fetchNotesCompleter?.future ?? Future<void>.value();
+    }
+    _fetchingNotes = true;
+    _pendingRefreshCounts = refreshDayCounts;
+    final completer = Completer<void>();
+    _fetchNotesCompleter = completer;
+    unawaited(() async {
+      try {
+        do {
+          _notesRefetchQueued = false;
+          final counts = _pendingRefreshCounts;
+          _pendingRefreshCounts = false;
+          await _applyNotesPage();
+          await fetchLastNote();
+          await fetchRandomNotes();
+          await fetchTodos();
+          await fetchLastTodos();
+          // 同步刷新日记页当前日期数据（日期条圆点按需刷新）
+          await _fetchDayNotes(timelineDay.value);
+          if (counts) await _fetchDayCounts();
+          debugPrint("[成功][Note]Note数据读取成功！");
+          // 通知 GetBuilder<Database> 页面（待办 / 笔记 / 日记等）：
+          // 异步读取完成后重建界面。
+          update();
+          // 同步桌面小组件「待办事项」「随机笔记」的数据
+          WidgetBridge.sync(this);
+        } while (_notesRefetchQueued);
+      } catch (e) {
+        debugPrint("[失败][Note]刷新数据异常：$e");
+      } finally {
+        _fetchingNotes = false;
+        _fetchNotesCompleter = null;
+        if (!completer.isCompleted) completer.complete();
+      }
+    }());
+    return completer.future;
   }
 
   /// 按当前已加载条数 [_notesLimit] 刷新笔记列表：
-  /// 笔记（含置顶）按置顶优先、创建时间倒序，图片记录（cabId=8）附在后面；
-  /// 每边多查 1 条用来判断是否还有下一页。
+  /// 笔记与图片笔记（cabId=8）统一按「置顶优先、创建时间倒序」混排；
+  /// 两边各多查 1 条用来判断是否还有下一页。
   Future<void> _applyNotesPage() async {
     List<Note> normalNotes = await isar.notes
         .filter()
@@ -411,6 +441,16 @@ class Database extends GetxController {
         .limit(_notesLimit + 1)
         .findAll();
     final merged = <Note>[...normalNotes, ...imageNotes];
+    merged.sort((a, b) {
+      // 置顶笔记永远排在最前
+      final aTop = a.cabId == 255 ? 0 : 1;
+      final bTop = b.cabId == 255 ? 0 : 1;
+      if (aTop != bTop) return aTop.compareTo(bTop);
+      final ta = a.createdTime?.millisecondsSinceEpoch ?? 0;
+      final tb = b.createdTime?.millisecondsSinceEpoch ?? 0;
+      if (ta != tb) return tb.compareTo(ta);
+      return b.id.compareTo(a.id);
+    });
     hasMoreNotes = merged.length > _notesLimit;
     currentNotes.clear();
     currentNotes.addAll(merged.take(_notesLimit));
@@ -507,14 +547,19 @@ class Database extends GetxController {
     debugPrint("[成功][Todo]最后三条Todo读取成功！");
   }
 
-  // 修改数据
-  Future<void> updateNote(int id, String newText) async {
+  // 修改数据（images 为 null 时不改动原有图片附件）
+  Future<void> updateNote(int id, String newText,
+      {List<String>? images}) async {
     final existingNote = await isar.notes.get(id);
     if (existingNote != null) {
       existingNote
         ..text = newText
         ..lastEditedTime = DateTime.now();
+      if (images != null) {
+        existingNote.images = List<String>.from(images);
+      }
       await isar.writeTxn(() => isar.notes.put(existingNote));
+      notifyCloudLocalChanged();
       debugPrint("[成功][Note]数据修改成功！");
       await fetchNotes();
       update();
@@ -539,6 +584,7 @@ class Database extends GetxController {
     if (existingNote == null) return false;
     existingNote.isLiked = !existingNote.isLiked;
     await isar.writeTxn(() => isar.notes.put(existingNote));
+    notifyCloudLocalChanged();
     debugPrint("[成功][Note]喜欢状态切换为 ${existingNote.isLiked}！");
     await fetchNotes();
     update();
@@ -553,6 +599,7 @@ class Database extends GetxController {
         ..cabId = newCabId
         ..lastEditedTime = DateTime.now();
       await isar.writeTxn(() => isar.notes.put(existingNote));
+      notifyCloudLocalChanged();
       debugPrint("[成功][Note]CabId切换为$newCabId！");
       await fetchNotes();
       update();
@@ -561,9 +608,26 @@ class Database extends GetxController {
 
   // 删除数据
   Future<void> deleteNote(int id) async {
+    final existing = await isar.notes.get(id);
     await isar.writeTxn(() => isar.notes.delete(id));
+    // 顺手删除这条记录附带的本地图片文件，避免磁盘空间只增不减
+    if (existing != null) {
+      final files = <String>[...existing.images];
+      if (existing.cabId == 8 && existing.text.isNotEmpty) {
+        files.add(existing.text);
+      }
+      for (final p in files) {
+        try {
+          final f = File(p);
+          if (await f.exists()) await f.delete();
+        } catch (_) {
+          // 删除失败不影响笔记删除
+        }
+      }
+    }
+    notifyCloudLocalChanged();
     debugPrint("[成功][Note]note删除成功！");
-    await fetchNotes();
+    await fetchNotes(refreshDayCounts: true);
     update();
   }
 }

@@ -6,6 +6,7 @@ import 'package:cabbbage/components/my_trailing.dart';
 import 'package:cabbbage/controllers/font_scale_controller.dart';
 import 'package:cabbbage/controllers/settings_controller.dart';
 import 'package:cabbbage/controllers/weather_controller.dart';
+import 'package:cabbbage/services/cloud/cloud_sync_service.dart';
 import 'package:cabbbage/services/widget_bridge.dart';
 import 'package:cabbbage/tools/markdown_exporter.dart';
 import 'package:flutter/material.dart';
@@ -65,6 +66,7 @@ class _SettingPageState extends State<SettingPage> {
               final value = ctl.text.trim();
               if (value.isEmpty) return;
               box.write('userName', value);
+              notifyCloudLocalChanged();
               if (Get.isRegistered<SettingsController>()) {
                 Get.find<SettingsController>().setUserName(value);
               }
@@ -252,12 +254,14 @@ class _SettingPageState extends State<SettingPage> {
               onChanged: (v) {
                 setState(() => _autoDarkMode = v);
                 box.write('autoDarkMode', v);
+                notifyCloudLocalChanged();
                 _applyThemeMode();
               },
             ),
             onPressed: () {
               setState(() => _autoDarkMode = !_autoDarkMode);
               box.write('autoDarkMode', _autoDarkMode);
+              notifyCloudLocalChanged();
               _applyThemeMode();
             },
           ),
@@ -270,12 +274,14 @@ class _SettingPageState extends State<SettingPage> {
                 onChanged: (v) {
                   setState(() => _isDarkMode = v);
                   box.write('isDarkMode', v);
+                  notifyCloudLocalChanged();
                   _applyThemeMode();
                 },
               ),
               onPressed: () {
                 setState(() => _isDarkMode = !_isDarkMode);
                 box.write('isDarkMode', _isDarkMode);
+                notifyCloudLocalChanged();
                 _applyThemeMode();
               },
             ),

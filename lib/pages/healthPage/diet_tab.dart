@@ -179,9 +179,9 @@ class _DietTabState extends State<DietTab> {
             data: SliderTheme.of(context).copyWith(
               trackHeight: 5,
               activeTrackColor: satColor,
-              inactiveTrackColor: satColor.withOpacity(0.16),
+              inactiveTrackColor: satColor.withValues(alpha: 0.16),
               thumbColor: satColor,
-              overlayColor: satColor.withOpacity(0.14),
+              overlayColor: satColor.withValues(alpha: 0.14),
               thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 8),
               overlayShape: const RoundSliderOverlayShape(overlayRadius: 16),
               tickMarkShape: SliderTickMarkShape.noTickMark,

@@ -22,6 +22,15 @@ if (flutterVersionName == null) {
     flutterVersionName = '1.0'
 }
 
+// 签名信息从 android/key.properties 读取（该文件已被 android/.gitignore 忽略，不提交到仓库）
+def keystoreProperties = new Properties()
+def keystorePropertiesFile = rootProject.file('key.properties')
+if (keystorePropertiesFile.exists()) {
+    keystorePropertiesFile.withReader('UTF-8') { reader ->
+        keystoreProperties.load(reader)
+    }
+}
+
 android {
     namespace "com.ixxj.cabbbage"
     compileSdkVersion flutter.compileSdkVersion
@@ -57,11 +66,14 @@ android {
     }
     signingConfigs {
         release {
-            storeType 'PKCS12'
-            keyAlias 'cabbbageKey'
-            keyPassword 'syxx202#'
-            storeFile file('cabbbage-keystore.jks')
-            storePassword 'syxx202#'
+            if (!keystorePropertiesFile.exists()) {
+                throw new GradleException("缺少 android/key.properties：请按 README「发布到 GitHub Releases」说明创建签名配置文件（包含 storeType / storeFile / keyAlias / keyPassword / storePassword）")
+            }
+            storeType keystoreProperties.getProperty('storeType', 'PKCS12')
+            keyAlias keystoreProperties['keyAlias']
+            keyPassword keystoreProperties['keyPassword']
+            storeFile file(keystoreProperties['storeFile'] ?: 'cabbbage-keystore.jks')
+            storePassword keystoreProperties['storePassword']
         }
     }
     buildTypes {

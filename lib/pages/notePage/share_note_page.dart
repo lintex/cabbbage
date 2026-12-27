@@ -144,7 +144,7 @@ class _ShareNotePageState extends State<ShareNotePage> {
                           borderRadius: BorderRadius.circular(16 * scale),
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.black.withOpacity(isDark ? 0.45 : 0.16),
+                              color: Colors.black.withValues(alpha: isDark ? 0.45 : 0.16),
                               blurRadius: 22,
                               offset: const Offset(0, 10),
                             ),
@@ -279,7 +279,7 @@ class _ShareNotePageState extends State<ShareNotePage> {
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(isDark ? 0.35 : 0.10),
+                      color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.10),
                       blurRadius: 6,
                       offset: const Offset(0, 2),
                     ),

@@ -26,7 +26,7 @@ class MyTimelineTile extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final accent =
         isDark ? Colors.lightGreen.shade300 : Colors.lightGreen.shade700;
-    final lineColor = scheme.onSurface.withOpacity(0.10);
+    final lineColor = scheme.onSurface.withValues(alpha: 0.10);
 
     return IntrinsicHeight(
       child: Row(
@@ -64,7 +64,7 @@ class MyTimelineTile extends StatelessWidget {
                   height: 12,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: accent.withOpacity(0.16),
+                    color: accent.withValues(alpha: 0.16),
                   ),
                   child: Center(
                     child: Container(
@@ -101,7 +101,7 @@ class MyTimelineTile extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 6, vertical: 2),
                         decoration: BoxDecoration(
-                          color: accent.withOpacity(0.12),
+                          color: accent.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text(

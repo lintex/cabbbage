@@ -1,4 +1,5 @@
 import 'package:cabbbage/models/health_models.dart';
+import 'package:cabbbage/services/cloud/cloud_sync_service.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 
@@ -47,6 +48,7 @@ class HealthController extends GetxController {
 
   void _saveWeights() {
     _box.write(_kWeights, weights.map((e) => e.toJson()).toList());
+    notifyCloudLocalChanged();
   }
 
   /// 记录/更新某天体重（同一天覆盖）。
@@ -98,6 +100,7 @@ class HealthController extends GetxController {
 
   void _saveExercises() {
     _box.write(_kExercises, exercises.map((e) => e.toJson()).toList());
+    notifyCloudLocalChanged();
   }
 
   void upsertExercise(ExerciseRecord record) {
@@ -147,6 +150,7 @@ class HealthController extends GetxController {
 
   void _saveDiets() {
     _box.write(_kDiets, diets.map((e) => e.toJson()).toList());
+    notifyCloudLocalChanged();
   }
 
   void upsertDiet(DietRecord record) {

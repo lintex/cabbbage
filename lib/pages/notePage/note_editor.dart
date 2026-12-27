@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:clipboard/clipboard.dart';
+import 'package:cabbbage/components/note_image.dart';
 import 'package:cabbbage/theme/glass.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -23,7 +24,7 @@ Color noteSub(BuildContext context) => Theme.of(context).colorScheme.tertiary;
 
 /// 强调色浅底（日间 11% / 暗黑 20%）。
 Color noteTint(BuildContext context, Color color) =>
-    color.withOpacity(noteDark(context) ? 0.20 : 0.11);
+    color.withValues(alpha: noteDark(context) ? 0.20 : 0.11);
 
 // ---------------------------------------------------------------------------
 // 轻量 Markdown 解析（与分享模板的 normalizeShareText 保持同一套语法）：
@@ -164,7 +165,7 @@ class NoteEditingController extends TextEditingController {
     final dark = noteDark(context);
     final codeColor = dark ? _codeDark : _codeLight;
     final quoteColor = dark ? _quoteDark : _quoteLight;
-    final codeBg = codeColor.withOpacity(dark ? 0.18 : 0.10);
+    final codeBg = codeColor.withValues(alpha: dark ? 0.18 : 0.10);
 
     final marker = base.copyWith(
       fontSize: 0.1,
@@ -177,9 +178,9 @@ class NoteEditingController extends TextEditingController {
       letterSpacing: 0,
     );
     final headingStyle = base.copyWith(
-      fontSize: (base.fontSize ?? 16) + 5,
-      height: 1.42,
-      fontWeight: FontWeight.w800,
+      fontSize: (base.fontSize ?? 16) + 2,
+      height: 1.5,
+      fontWeight: FontWeight.w700,
     );
     final quoteStyle = base.copyWith(
       color: quoteColor,
@@ -776,6 +777,9 @@ class NoteEditorCard extends StatefulWidget {
     this.minLines = 11,
     this.statusPills = const [],
     this.saveState,
+    this.images = const [],
+    this.onRemoveImage,
+    this.onTapImage,
   });
 
   final NoteEditingController controller;
@@ -786,6 +790,11 @@ class NoteEditorCard extends StatefulWidget {
 
   /// 编辑页显示自动保存状态（如「已保存」）；新建页为空。
   final String? saveState;
+
+  /// 当前笔记的图片附件（本机路径）
+  final List<String> images;
+  final ValueChanged<int>? onRemoveImage;
+  final ValueChanged<int>? onTapImage;
 
   @override
   State<NoteEditorCard> createState() => _NoteEditorCardState();
@@ -828,7 +837,6 @@ class _NoteEditorCardState extends State<NoteEditorCard> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final dark = noteDark(context);
     const accent = kNoteAccent;
 
@@ -889,15 +897,15 @@ class _NoteEditorCardState extends State<NoteEditorCard> {
               borderRadius: BorderRadius.circular(14),
               border: Border.all(
                 color: _focused
-                    ? accent.withOpacity(dark ? 0.70 : 0.55)
-                    : accent.withOpacity(dark ? 0.12 : 0.10),
+                    ? accent.withValues(alpha: dark ? 0.70 : 0.55)
+                    : accent.withValues(alpha: dark ? 0.12 : 0.10),
                 width: _focused ? 1.5 : 1,
               ),
             ),
             child: TextSelectionTheme(
               data: TextSelectionThemeData(
                 cursorColor: accent,
-                selectionColor: accent.withOpacity(dark ? 0.42 : 0.26),
+                selectionColor: accent.withValues(alpha: dark ? 0.42 : 0.26),
                 selectionHandleColor: accent,
               ),
               child: TextField(
@@ -929,6 +937,19 @@ class _NoteEditorCardState extends State<NoteEditorCard> {
               ),
             ),
           ),
+          if (widget.images.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            NoteAttachmentGrid(
+              paths: widget.images,
+              thumbSize: 92,
+              onTap: widget.onTapImage == null
+                  ? null
+                  : (i) => widget.onTapImage!(i),
+              onRemove: widget.onRemoveImage == null
+                  ? null
+                  : (i) => widget.onRemoveImage!(i),
+            ),
+          ],
           const SizedBox(height: 9),
           Row(
             children: [
@@ -966,9 +987,16 @@ class _NoteEditorCardState extends State<NoteEditorCard> {
 
 /// 底部固定格式工具栏：新建页与编辑页共用，全部统一为 Material Rounded 图标。
 class NoteFormatBar extends StatelessWidget {
-  const NoteFormatBar({super.key, required this.controller});
+  const NoteFormatBar({
+    super.key,
+    required this.controller,
+    this.onPickImage,
+  });
 
   final NoteEditingController controller;
+
+  /// 添加图片附件（为空时不显示「图片」按钮）
+  final VoidCallback? onPickImage;
 
   @override
   Widget build(BuildContext context) {
@@ -1011,6 +1039,14 @@ class NoteFormatBar extends StatelessWidget {
                   active: controller.isCodeActive,
                   onTap: controller.toggleCode,
                 ),
+                if (onPickImage != null)
+                  _button(
+                    context,
+                    icon: Icons.image_rounded,
+                    label: '图片',
+                    active: false,
+                    onTap: onPickImage!,
+                  ),
                 _button(
                   context,
                   icon: Icons.content_paste_rounded,

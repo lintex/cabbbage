@@ -14,8 +14,8 @@ class MyCard extends StatelessWidget {
   const MyCard({super.key, required this.note});
   final Note note;
 
-  // 图片笔记的 text 是本地文件路径，没有可分享的文字内容
-  bool get _canShare => note.cabId != 8;
+  // 图片笔记（旧版）/ 仅图片无文字的笔记没有可分享的文字内容
+  bool get _canShare => note.cabId != 8 && note.text.trim().isNotEmpty;
 
   void _openShare() {
     Get.toNamed('/shareNote', arguments: note);
@@ -39,7 +39,7 @@ class MyCard extends StatelessWidget {
                 angle: -3.14 / 4,
                 child: Icon(
                   Icons.favorite,
-                  color: Colors.red.shade200.withOpacity(0.4),
+                  color: Colors.red.shade200.withValues(alpha: 0.4),
                   size: 20,
                 ),
               ),
@@ -88,7 +88,7 @@ class MyCard extends StatelessWidget {
                             onPressed: () {
                               Get.find<Database>().deleteNote(note.id);
                               Get.back();
-                              Get.snackbar("success", "${note.text}删除成功！");
+                              Get.snackbar("success", "笔记删除成功！");
                             })),
                     const MyDivider(),
                     SizedBox(

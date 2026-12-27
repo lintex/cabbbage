@@ -155,6 +155,11 @@ class CloudApi {
     await request('POST', '/api/auth/logout', body: const <String, dynamic>{});
   }
 
+  /// 注销账号（不可恢复）：DELETE 云端全部记录、附件与账号本身，需验证密码
+  Future<void> deleteAccount(String password) async {
+    await request('POST', '/api/account/delete', body: {'password': password});
+  }
+
   /// 当前登录用户：GET /api/me
   Future<CloudUser> me() async {
     final json = await request('GET', '/api/me');

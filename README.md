@@ -120,7 +120,6 @@ cabbbage/
 │   │   ├── timetable_models.dart    # 课表模型
 │   │   ├── race_extra.dart          # RaceExtra + 11 种状态 / 类型常量与映射函数
 │   │   ├── rank_standard.dart       # 田协大众等级标准数据与评定（纯 Dart）
-│   │   └── weather_model.dart       # 天气 JSON 模型（暂未接入页面）
 │   ├── pages/
 │   │   ├── dashboard_page.dart      # 首页（赛事 / 健康概览 / 待办 / 笔记 / 快捷输入 / 语录页脚）
 │   │   ├── welcome_page.dart        # 首次运行欢迎页 & 示例数据初始化
@@ -170,7 +169,7 @@ cabbbage/
 │   ├── package.json / .dev.vars.example / .gitignore
 │   └── test/worker.test.mjs         # 零依赖端到端测试（Node 22 内置 node:sqlite 模拟 D1）
 ├── docs/cloud-sync.md               # 云端同步部署步骤、接口说明、安全注意事项
-├── test/widget_test.dart            # 配速计算 & 田协等级单元测试
+├── test/                            # 单元/组件测试（配速、田协等级、Markdown、分页、更新摘要、同步分批等）
 ├── android/ ios/ web/ ...           # 各平台工程
 ├── pubspec.yaml
 └── analysis_options.yaml
@@ -299,9 +298,9 @@ Isar 的 `Marathon` 模型字段保持不变（避免手改生成代码），赛
 
 ### 6. 云端同步（可选，Cloudflare Workers + D1 + R2）
 
-不登录时 App 完全是本地应用；部署好 `cloudflare/` 下的 Worker（D1 存数据 + R2 存图片附件）并把地址填到 `lib/services/cloud/cloud_config.dart` 的 `baseUrl` 后，即可在「设置 → 云端同步」注册 / 登录并跨设备同步。完整部署步骤、接口表、安全注意事项见 **[docs/cloud-sync.md](docs/cloud-sync.md)**。
+不登录时 App 完全是本地应用；Worker 已部署在 `https://cabbbage-sync.ixxj.com`（`cloud_config.dart` 的 `baseUrl` 已填好），在「设置 → 云端同步」注册 / 登录即可跨设备同步。重新部署步骤、接口表、安全注意事项见 **[docs/cloud-sync.md](docs/cloud-sync.md)**。
 
-- **服务端**（`cloudflare/`）：`schema.sql` 三张表（`users` / `user_seq` / `records`），`src/index.js` 提供 `/api/auth/register`、`/api/auth/login`、`/api/auth/logout`、`/api/me`、`/api/sync`、`/api/records` CRUD 与 `/api/files`（列表）及 `/api/files/:name`（PUT / GET / HEAD / DELETE）图片附件；密码 PBKDF2-SHA256（100,000 次迭代 + 随机盐），token 为 HS256 JWT（30 天）；**所有 SQL 都以 `user_id = ?` 过滤，`user_id` 只来自 token 校验结果**，R2 对象 key 固定 `u/<userId>/<name>`；冲突按 `updatedAt` Last-Write-Wins，删除写墓碑。
+- **服务端**（`cloudflare/`）：`schema.sql` 三张表（`users` / `user_seq` / `records`），`src/index.js` 提供 `/api/auth/register`、`/api/auth/login`、`/api/auth/logout`、`/api/account/delete`（校验密码后注销账号并清空云端记录与 R2 附件）、`/api/me`、`/api/sync`、`/api/records` CRUD 与 `/api/files`（列表）及 `/api/files/:name`（PUT / GET / HEAD / DELETE）图片附件；密码 PBKDF2-SHA256（100,000 次迭代 + 随机盐，注册至少 8 位），token 为 HS256 JWT（30 天）；登录 / 注册 / 注销带频率限制（单 isolate 内存滑窗）；图片附件仅允许 jpeg/png/gif/webp/bmp/heic/heif 且每账号总容量 ≤ 500MB；**所有 SQL 都以 `user_id = ?` 过滤，`user_id` 只来自 token 校验结果**，R2 对象 key 固定 `u/<userId>/<name>`；冲突按 `updatedAt` Last-Write-Wins，删除写墓碑。
 - **客户端**（`lib/services/cloud/`）：`CloudAuthService` 负责登录态（GetStorage 持久化，重启免登录）；`CloudSyncService` 负责同步：本地当前数据 vs「影子状态」做差分 → 分批推送（每批 ≤ 20 条）+ 按 `cursor` 增量拉取 → `CloudAdapters` 写回 Isar / GetStorage 并调用各 Controller 的 `reload()` 刷新界面。
 - **图片附件（R2）**：图片记录（`Note.cabId = 8`）云端记录里 `text` 存 R2 文件名（不是本机绝对路径，保证跨设备一致）；同步时先把本地尚未上传的图片（≤ 10MB，`image/*`）`PUT /api/files/:name` 到 R2 再推记录；拉到图片记录而本机没有文件时自动 `GET /api/files/:name` 下载到 `note_images/` 并更新 `Note.text` 为本机路径；删除图片笔记被服务端接受后顺手 `DELETE /api/files/:name`。服务端未绑定 R2（501）时自动降级为只同步文字并在同步页提示。
 - **清理云端孤儿图片**：同步页手动按钮（确认后执行）：先同步一次拉全图片笔记，再用 `GET /api/files` 列出自己 R2 前缀下的文件，删除未被任何图片笔记引用且上传超过 24 小时的文件（上传时间未知的不删，本机图片不动）。
@@ -340,7 +339,7 @@ dart run build_runner build --delete-conflicting-outputs
 flutter test
 ```
 
-当前 `test/widget_test.dart` 覆盖配速换算、配速员分段表、田协等级边界、主题按钮对比度等纯逻辑。
+`test/` 下 43 项测试覆盖配速换算、配速员分段表、田协等级边界、Markdown 渲染、列表分页、更新说明排版与安装包摘要解析、云同步推送分批等；Worker 端测试见 `cloudflare/test/worker.test.mjs`（`cd cloudflare && node --test test/*.test.mjs`）。
 
 ### 液态玻璃视觉（Liquid Glass）
 
@@ -386,7 +385,7 @@ flutter build ios --release
 2. 产物在 `build/app/outputs/flutter-apk/app-release.apk`，重命名为 `Cabbbage.<version>.apk`；
 3. 推送 tag `v<version>` 并在 GitHub 创建 Release，上传上述 APK。
 
-- Release 签名密钥（PKCS12）保存在仓库外 `Desktop/cabbbage_keystore/cabbbage-keystore.jks`（切勿提交），构建前复制到 `android/app/cabbbage-keystore.jks`（已被 `android/.gitignore` 忽略）；`android/app/build.gradle` 已显式指定 `storeType 'PKCS12'`，密码在构建配置中。
+- Release 签名密钥（PKCS12）保存在仓库外 `Desktop/cabbbage_keystore/cabbbage-keystore.jks`（切勿提交），构建前复制到 `android/app/cabbbage-keystore.jks`（已被 `android/.gitignore` 忽略）；签名配置从 `android/key.properties` 读取（同样被忽略，不提交），格式见该文件内注释，缺失时 release 构建会直接报错提示。
 
 ### 清理缓存
 
@@ -496,14 +495,12 @@ A：正常删除会同步删除 R2 附件；若当时离线或删除失败可能
 
 ## 已知遗留与待办
 
-- **旧版马拉松页面**：`lib/pages/marathon_page.dart`、`marathon_page2.dart`、`marathonPage/` 与 `marathon_controller.dart` 是早期实现；当前 `/marathon` 路由已切换到新版 `race_assistant_page.dart` + `raceEditPage/race_edit_page.dart`，改功能别改错文件。
-- **旧路由保留**：`/newMarathon`、`/editMarathon`、`/marathonDetail` 仍指向旧页面，仅作兼容，可后续移除。
-- **设置页备份**：`lib/pages/settings_page_bak.dart` 为历史备份，可删除。
-- **天气模块**：`lib/models/weather_model.dart` 与 `assets/weatherAnimation/` 下的 Lottie 动画目前没有页面调用，为后续功能预留。
-- **包名**：Android `applicationId` 为 `com.example.xiao_note`，iOS Bundle ID 为 `com.example.xiaoNote`，正式发布前建议替换为正式域名包名。
-- **未使用的依赖**：`provider` 当前未被引用，可在后续整理。
-- **原小程序未迁移**：微信登录、知晓云云同步/上传下载（依赖小程序账号与 BaaS），以及纯占位的 `plan` 训练课表页；云同步已改为可选的 Cloudflare Workers + D1 + R2 方案（`cloudflare/`、`docs/cloud-sync.md`）。
-- **云端同步的已知取舍**：图片附件走 R2（单张 ≤ 10MB，仅 `image/*`；云端未开通 R2 时降级为只同步文件名，删除笔记时若离线可能留下少量 R2 孤儿文件，可在同步页「清理云端孤儿图片」手动清理）；无邮箱验证 / 找回密码 / 刷新 token；登出默认清本地 token，`POST /api/auth/logout {"all":true}` 才会让该账号所有 token 立即失效；客户端使用 `dart:io`，不支持 Flutter Web。
+- **已清理**：旧版马拉松页面与旧路由（`/newMarathon`、`/editMarathon`、`/marathonDetail`）、`settings_page_bak.dart`、`marathonPage/`、`weather_model.dart`、`assets/weatherAnimation/`、`provider` 依赖均已删除。
+- **天气**：顶部标题天气图标走 `WeatherController`（Open-Meteo + IP 定位，可在设置页手动指定城市）。
+- **原小程序未迁移**：微信登录、知晓云云同步/上传下载（依赖小程序账号与 BaaS），以及纯占位的 `plan` 训练课表页。
+- **云端同步的已知取舍**：图片附件走 R2（单张 ≤ 10MB，≤ 500MB/账号；云端未开通 R2 时降级为只同步文件名，删除笔记时若离线可能留下少量 R2 孤儿文件，可在同步页「清理云端孤儿图片」手动清理）；无邮箱验证 / 找回密码 / 刷新 token；登出默认清本地 token，`POST /api/auth/logout {"all":true}` 才会让该账号所有 token 立即失效；频率限制为单 isolate 内存计数（多实例部署时按实例分别计数）；客户端使用 `dart:io`，不支持 Flutter Web。
+- **数据库索引**：`Note` / `Marathon` 尚未加 Isar 索引（几千条以上时列表刷新会变慢，后续可加 `@Index` 并重新 `build_runner`）。
+- **安全与隐私**：Android 已关闭 `allowBackup` 并禁止云备份/设备迁移；更新包下载会校验大小与 GitHub 提供的 SHA-256（GitHub 未提供时只校验大小）；图片笔记删除时同步清理本机文件；分页/列表页的富文本渲染仍依赖 Flutter 的 `material.dart`（Flutter 3.50 已标记弃用，后续需整体迁移到 `package:material_ui`）。
 
 ---
 

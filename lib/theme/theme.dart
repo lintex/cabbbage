@@ -62,7 +62,7 @@ ThemeData lightMode = ThemeData(
       shadow: const Color.fromARGB(255, 222, 222, 222),
       error: Colors.deepOrange.shade100,
       onError: Colors.deepOrange.shade400,
-      surfaceTint: Colors.yellow.shade200.withOpacity(0.6), // note 画线文字背景
+      surfaceTint: Colors.yellow.shade200.withValues(alpha: 0.6), // note 画线文字背景
     ),
     // * 文字选择手柄颜色
     textSelectionTheme: TextSelectionThemeData(

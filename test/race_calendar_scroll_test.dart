@@ -23,7 +23,7 @@ class _FakeDatabase extends Database {
   Future<void> fetchMarathons() async {}
 
   @override
-  Future<void> fetchNotes() async {}
+  Future<void> fetchNotes({bool refreshDayCounts = false}) async {}
 }
 
 void main() {

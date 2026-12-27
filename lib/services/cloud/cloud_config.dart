@@ -6,7 +6,7 @@ class CloudConfig {
   ///
   /// 例如：`https://cabbbage-sync.your-name.workers.dev`
   /// 本地 `wrangler dev` 调试：Android 模拟器用 `http://10.0.2.2:8787`，真机用电脑局域网 IP。
-  static const String baseUrl = 'https://cabbbage-sync.your-name.workers.dev';
+  static const String baseUrl = 'https://cabbbage-sync.ixxj.com';
 
   /// 尚未替换成自己的 Worker 地址时给出明确提示
   static bool get isConfigured =>
@@ -19,6 +19,12 @@ class CloudConfig {
 
   /// 单次同步最多推送条数（需与 Worker 端 MAX_RECORDS_PER_PUSH 保持一致）
   static const int maxPushPerRound = 20;
+
+  /// 单条记录 data 大小上限（需与 Worker 端 MAX_RECORD_BYTES 保持一致）
+  static const int maxRecordBytes = 256 * 1024;
+
+  /// 单次 /api/sync 请求体大小上限（Worker 限制 1MB，这里留出安全余量）
+  static const int maxPushBodyBytes = 900 * 1024;
 
   /// 单张图片附件大小上限（需与 Worker 端 MAX_FILE_BYTES 保持一致）
   static const int maxImageBytes = 10 * 1024 * 1024;
@@ -54,11 +60,11 @@ class CloudConfig {
   static const String colHealthWeights = 'health_weights';
   static const String colHealthExercises = 'health_exercises';
   static const String colHealthDiets = 'health_diets';
-  static const String colQuotes = 'quotes';
   static const String colKitPanels = 'kit_panels';
   static const String colTimetable = 'timetable';
   static const String colSettings = 'settings';
 
+  /// 参与同步的集合（旧版 quotes 已迁移为普通笔记，不再同步）
   static const List<String> collections = [
     colNotes,
     colMarathons,
@@ -66,7 +72,6 @@ class CloudConfig {
     colHealthWeights,
     colHealthExercises,
     colHealthDiets,
-    colQuotes,
     colKitPanels,
     colTimetable,
     colSettings,

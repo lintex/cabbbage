@@ -65,7 +65,7 @@ class _TimetableSettingsSheetState extends State<_TimetableSettingsSheet> {
                   width: 36,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: ttSub(context).withOpacity(0.4),
+                    color: ttSub(context).withValues(alpha: 0.4),
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -271,7 +271,7 @@ class _StepButton extends StatelessWidget {
         child: Icon(
           icon,
           size: 18,
-          color: enabled ? ttInk(context) : ttSub(context).withOpacity(0.35),
+          color: enabled ? ttInk(context) : ttSub(context).withValues(alpha: 0.35),
         ),
       ),
     );
@@ -325,7 +325,7 @@ class _DayChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final accent = ttAccent(context);
     final bg = selected ? ttAccentSoft(context) : ttInset(context);
-    final borderColor = selected ? accent.withOpacity(0.65) : ttLine(context);
+    final borderColor = selected ? accent.withValues(alpha: 0.65) : ttLine(context);
     return Material(
       color: bg,
       borderRadius: BorderRadius.circular(12),

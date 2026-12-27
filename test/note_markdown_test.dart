@@ -47,8 +47,9 @@ void main() {
 
       final leaves = _leaves(span);
       final heading = leaves.firstWhere((s) => s.text == '最浪漫的事');
-      expect(heading.style?.fontSize, 21);
-      expect(heading.style?.fontWeight, FontWeight.w800);
+      // 标题样式与编辑页一致：基础字号 +2、字重 w700
+      expect(heading.style?.fontSize, 18);
+      expect(heading.style?.fontWeight, FontWeight.w700);
 
       final bold = leaves.firstWhere((s) => s.text == '秘密');
       expect(bold.style?.fontWeight, FontWeight.w800);

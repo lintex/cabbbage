@@ -88,7 +88,6 @@ class _WeightTabState extends State<WeightTab> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final hasRecord = c.weightOf(_date) != null;
     final prev = _prevRecord();
     final delta = prev == null
@@ -171,9 +170,9 @@ class _WeightTabState extends State<WeightTab> {
                       data: SliderTheme.of(context).copyWith(
                         trackHeight: 5,
                         activeTrackColor: kWeightColor,
-                        inactiveTrackColor: kWeightColor.withOpacity(0.16),
+                        inactiveTrackColor: kWeightColor.withValues(alpha: 0.16),
                         thumbColor: kWeightColor,
-                        overlayColor: kWeightColor.withOpacity(0.14),
+                        overlayColor: kWeightColor.withValues(alpha: 0.14),
                         thumbShape: const RoundSliderThumbShape(
                             enabledThumbRadius: 8),
                         overlayShape: const RoundSliderOverlayShape(

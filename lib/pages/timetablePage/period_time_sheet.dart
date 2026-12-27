@@ -132,7 +132,7 @@ class _PeriodTimeSheetState extends State<_PeriodTimeSheet> {
                   width: 36,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: ttSub(context).withOpacity(0.4),
+                    color: ttSub(context).withValues(alpha: 0.4),
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -240,10 +240,10 @@ class _PeriodTimeSheetState extends State<_PeriodTimeSheet> {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 11, vertical: 10),
                   decoration: BoxDecoration(
-                    color: ttDanger(context).withOpacity(0.12),
+                    color: ttDanger(context).withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
-                      color: ttDanger(context).withOpacity(0.35),
+                      color: ttDanger(context).withValues(alpha: 0.35),
                       width: 0.8,
                     ),
                   ),
@@ -336,9 +336,9 @@ class _PeriodTimeSheetState extends State<_PeriodTimeSheet> {
                           backgroundColor: ttAccent(context),
                           foregroundColor: ttOnAccent(context),
                           disabledBackgroundColor:
-                              ttAccent(context).withOpacity(0.35),
+                              ttAccent(context).withValues(alpha: 0.35),
                           disabledForegroundColor:
-                              ttOnAccent(context).withOpacity(0.75),
+                              ttOnAccent(context).withValues(alpha: 0.75),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(14),
                           ),
@@ -391,7 +391,7 @@ class _TimeCard extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: highlight ? accent.withOpacity(0.55) : ttLine(context),
+              color: highlight ? accent.withValues(alpha: 0.55) : ttLine(context),
               width: 1,
             ),
           ),

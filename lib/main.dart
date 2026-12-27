@@ -164,10 +164,10 @@ Future<void> main() async {
 }
 
 bool isFirstRun() {
-  // 判断App是否为第一次运行
-  GetStorage box = GetStorage();
-  return !box.hasData('isFirstRun') || // 运行welcome后失效
-      (box.read('buildNumber') ?? 0) < 13 || // TODO 每次发布改为最新build-number
-      // 判断是否为新版本重现安装，数字为build-number
-      box.read('isFirstRun') == true; // 通过设置页面设置
+  // 判断 App 是否为第一次运行：
+  // 1) 从未写入过 isFirstRun（全新安装）；
+  // 2) isFirstRun 被显式置回 true（例如清除数据或后续需要重新引导时）。
+  // 版本号 / buildNumber 不再参与判断，避免写死的阈值失效。
+  final box = GetStorage();
+  return !box.hasData('isFirstRun') || box.read('isFirstRun') == true;
 }

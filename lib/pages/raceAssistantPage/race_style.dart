@@ -22,7 +22,7 @@ Color raceSub(BuildContext context) => Theme.of(context).colorScheme.tertiary;
 Color raceSurface(BuildContext context) => glassFill(context);
 
 Color raceTint(BuildContext context, Color color) =>
-    color.withOpacity(raceDark(context) ? 0.20 : 0.12);
+    color.withValues(alpha: raceDark(context) ? 0.20 : 0.12);
 
 /// 11 种比赛状态对应的颜色。
 Color raceStatusColor(String s) {

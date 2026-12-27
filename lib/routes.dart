@@ -1,6 +1,3 @@
-import 'package:cabbbage/pages/marathonPage/edit_marathon_page.dart';
-import 'package:cabbbage/pages/marathonPage/marathon_detail_page.dart';
-import 'package:cabbbage/pages/marathonPage/new_marathon_page.dart';
 import 'package:cabbbage/pages/notePage/edit_note_page.dart';
 import 'package:cabbbage/pages/notePage/new_note_page.dart';
 import 'package:cabbbage/pages/notePage/share_note_page.dart';
@@ -99,21 +96,6 @@ class Routes {
     GetPage(
       name: '/checklist',
       page: () => const CheckListPage(),
-      binding: ControllerBind(),
-    ),
-    GetPage(
-      name: '/newMarathon',
-      page: () => NewMarathonPage(),
-      binding: ControllerBind(),
-    ),
-    GetPage(
-      name: '/editMarathon',
-      page: () => EditMarathonPage(),
-      binding: ControllerBind(),
-    ),
-    GetPage(
-      name: '/marathonDetail',
-      page: () => const MarathonDetailPage(),
       binding: ControllerBind(),
     ),
     GetPage(

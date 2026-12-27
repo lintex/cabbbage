@@ -21,13 +21,14 @@ class MyPaceCalculateTextField extends StatelessWidget {
         }
       },
       onChanged: (value) {
-        if (RegExp(r'^\d+$').hasMatch(value)) {
-          if (int.parse(value) > 59) {
+        if (RegExp(r'^\d{1,2}$').hasMatch(value)) {
+          final n = int.tryParse(value);
+          if (n != null && n > 59) {
             controller.text = "59";
           }
         } else if (value.isNotEmpty) {
           controller.text = '';
-          Get.snackbar("error", "只能输入数字！");
+          Get.snackbar("error", "只能输入 0-59 的两位数字！");
         }
       },
       controller: controller,

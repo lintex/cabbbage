@@ -57,8 +57,12 @@ class _CloudSyncPageState extends State<CloudSyncPage> {
       setState(() => _formError = '请输入正确的邮箱');
       return;
     }
-    if (password.length < 6) {
-      setState(() => _formError = '密码至少 6 位');
+    if (_registerMode && password.length < 8) {
+      setState(() => _formError = '注册密码至少 8 位');
+      return;
+    }
+    if (password.isEmpty) {
+      setState(() => _formError = '请输入密码');
       return;
     }
     setState(() {
@@ -141,6 +145,64 @@ class _CloudSyncPageState extends State<CloudSyncPage> {
     await _auth.logout();
     _sync.onLoggedOut();
     if (mounted) setState(() => _hint = '已退出登录');
+  }
+
+  Future<void> _deleteAccount() async {
+    if (_sync.syncing.value) return;
+    final pwdCtrl = TextEditingController();
+    final password = await showDialog<String>(
+      context: context,
+      builder: (ctx) => GlassAlertDialog(
+        title: const Text('注销账号'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              '注销后将永久删除云端全部同步数据（笔记、赛事、健康记录、图片等）与账号本身，且同时清空本机数据，无法恢复。',
+            ),
+            const SizedBox(height: 12),
+            MyInputField(
+              controller: pwdCtrl,
+              label: '登录密码',
+              hint: '输入密码以确认注销',
+              obscureText: true,
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('取消'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, pwdCtrl.text),
+            child: const Text('永久注销', style: TextStyle(color: Colors.red)),
+          ),
+        ],
+      ),
+    );
+    pwdCtrl.dispose();
+    if (password == null) return;
+    if (password.isEmpty) {
+      if (mounted) setState(() => _hint = '未输入密码，已取消注销');
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      await _auth.api.deleteAccount(password);
+      await _auth.logout(notifyServer: false);
+      await _sync.wipeAfterAccountDeleted();
+      if (!mounted) return;
+      _passwordCtrl.clear();
+      setState(() => _hint = '账号已注销，云端与本机数据已清空');
+    } on CloudApiException catch (e) {
+      if (mounted) setState(() => _hint = '注销失败：${e.message}');
+    } catch (e) {
+      if (mounted) setState(() => _hint = '注销失败：$e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   Future<void> _cleanupOrphans() async {
@@ -271,7 +333,7 @@ class _CloudSyncPageState extends State<CloudSyncPage> {
             MyInputField(
               controller: _passwordCtrl,
               label: '密码',
-              hint: '至少 6 位',
+              hint: _registerMode ? '至少 8 位' : '输入登录密码',
               obscureText: true,
             ),
             if (_formError.isNotEmpty) ...[
@@ -410,13 +472,21 @@ class _CloudSyncPageState extends State<CloudSyncPage> {
               ],
             ),
             const SizedBox(height: 2),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                onPressed: syncing ? null : _cleanupOrphans,
-                icon: const Icon(Icons.cleaning_services_rounded, size: 18),
-                label: const Text('清理云端孤儿图片'),
-              ),
+            Row(
+              children: [
+                TextButton.icon(
+                  onPressed: syncing ? null : _cleanupOrphans,
+                  icon: const Icon(Icons.cleaning_services_rounded, size: 18),
+                  label: const Text('清理云端孤儿图片'),
+                ),
+                const Spacer(),
+                TextButton.icon(
+                  onPressed: syncing || _busy ? null : _deleteAccount,
+                  style: TextButton.styleFrom(foregroundColor: scheme.error),
+                  icon: const Icon(Icons.person_off_outlined, size: 18),
+                  label: const Text('注销账号'),
+                ),
+              ],
             ),
           ],
         ),

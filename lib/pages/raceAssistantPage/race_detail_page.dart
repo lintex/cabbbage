@@ -154,8 +154,8 @@ class _RaceDetailPageState extends State<RaceDetailPage> {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            kRaceAccent.withOpacity(dark ? 0.24 : 0.16),
-            kRaceAccent.withOpacity(dark ? 0.10 : 0.05),
+            kRaceAccent.withValues(alpha: dark ? 0.24 : 0.16),
+            kRaceAccent.withValues(alpha: dark ? 0.10 : 0.05),
           ],
         ),
         borderRadius: BorderRadius.circular(18),
@@ -256,7 +256,7 @@ class _RaceDetailPageState extends State<RaceDetailPage> {
                   Container(
                     width: 1,
                     height: 36,
-                    color: raceInk(context).withOpacity(0.08),
+                    color: raceInk(context).withValues(alpha: 0.08),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -441,7 +441,7 @@ class _RaceDetailPageState extends State<RaceDetailPage> {
               ),
               style: OutlinedButton.styleFrom(
                 foregroundColor: kRaceRed,
-                side: BorderSide(color: kRaceRed.withOpacity(0.45)),
+                side: BorderSide(color: kRaceRed.withValues(alpha: 0.45)),
                 padding: const EdgeInsets.symmetric(horizontal: 4),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(13),

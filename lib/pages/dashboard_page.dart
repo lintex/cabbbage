@@ -49,7 +49,7 @@ class _DashboardPageState extends State<DashboardPage> {
     });
   }
 
-  void _snack(String title, String msg, {bool error = false}) {
+  void _snack(String title, String msg) {
     Get.snackbar(title, msg,
         duration: const Duration(seconds: 1),
         snackPosition: SnackPosition.BOTTOM);
@@ -80,8 +80,8 @@ class _DashboardPageState extends State<DashboardPage> {
           await ImagePicker().pickImage(source: ImageSource.gallery);
       if (pickedImage != null) {
         final savedPath = await Tools.savePickedImageToAppDir(pickedImage.path);
-        await db.addNote(savedPath, cabId: 8);
-        _snack('成功', '图片已存入笔记');
+        await db.addNote('', images: [savedPath]);
+        _snack('成功', '图片已作为笔记附件保存');
       }
     } catch (e) {
       _snack('失败', '图片添加失败：$e');
@@ -120,7 +120,7 @@ class _DashboardPageState extends State<DashboardPage> {
           width: 30,
           height: 30,
           decoration: BoxDecoration(
-            color: accent.withOpacity(_isDark ? 0.20 : 0.12),
+            color: accent.withValues(alpha: _isDark ? 0.20 : 0.12),
             borderRadius: BorderRadius.circular(10),
           ),
           child: Icon(icon, size: 17, color: accent),
@@ -153,7 +153,7 @@ class _DashboardPageState extends State<DashboardPage> {
     double size = 30,
   }) {
     return Material(
-      color: accent.withOpacity(_isDark ? 0.22 : 0.13),
+      color: accent.withValues(alpha: _isDark ? 0.22 : 0.13),
       shape: const CircleBorder(),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -199,7 +199,8 @@ class _DashboardPageState extends State<DashboardPage> {
         leading: Builder(
           builder: (ctx) => GlassIconButton(
             icon: const Icon(Icons.menu_rounded),
-            iconSize: 22,
+            size: 36,
+            iconSize: 19,
             onPressed: () => Scaffold.of(ctx).openDrawer(),
           ),
         ),
@@ -248,7 +249,7 @@ class _DashboardPageState extends State<DashboardPage> {
                               margin: const EdgeInsets.only(top: 12),
                               padding: const EdgeInsets.fromLTRB(13, 11, 13, 12),
                               decoration: BoxDecoration(
-                                color: _accentRace.withOpacity(
+                                color: _accentRace.withValues(alpha: 
                                     _isDark ? 0.18 : 0.10),
                                 borderRadius: BorderRadius.circular(14),
                               ),
@@ -333,7 +334,7 @@ class _DashboardPageState extends State<DashboardPage> {
                                 height: 1,
                                 thickness: 0.6,
                                 color: _isDark
-                                    ? Colors.white.withOpacity(0.07)
+                                    ? Colors.white.withValues(alpha: 0.07)
                                     : const Color(0xFFF0F1F3),
                               ),
                               Padding(
@@ -345,7 +346,7 @@ class _DashboardPageState extends State<DashboardPage> {
                                       width: 6,
                                       height: 6,
                                       decoration: BoxDecoration(
-                                        color: _accentRace.withOpacity(0.55),
+                                        color: _accentRace.withValues(alpha: 0.55),
                                         shape: BoxShape.circle,
                                       ),
                                     ),
@@ -586,7 +587,7 @@ class _DashboardPageState extends State<DashboardPage> {
                                 const EdgeInsets.fromLTRB(10, 9, 10, 9),
                             decoration: BoxDecoration(
                               color: _isDark
-                                  ? Colors.white.withOpacity(0.05)
+                                  ? Colors.white.withValues(alpha: 0.05)
                                   : const Color(0xFFF7F8FA),
                               borderRadius: BorderRadius.circular(12),
                             ),
@@ -599,7 +600,7 @@ class _DashboardPageState extends State<DashboardPage> {
                                     width: 6,
                                     height: 6,
                                     decoration: BoxDecoration(
-                                      color: _accentNote.withOpacity(0.7),
+                                      color: _accentNote.withValues(alpha: 0.7),
                                       shape: BoxShape.circle,
                                     ),
                                   ),
@@ -649,7 +650,7 @@ class _DashboardPageState extends State<DashboardPage> {
     return Container(
       padding: const EdgeInsets.fromLTRB(10, 9, 10, 10),
       decoration: BoxDecoration(
-        color: accent.withOpacity(_isDark ? 0.16 : 0.07),
+        color: accent.withValues(alpha: _isDark ? 0.16 : 0.07),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Column(
@@ -707,7 +708,7 @@ class _DashboardPageState extends State<DashboardPage> {
                 width: 46,
                 height: 46,
                 decoration: BoxDecoration(
-                  color: accent.withOpacity(_isDark ? 0.20 : 0.12),
+                  color: accent.withValues(alpha: _isDark ? 0.20 : 0.12),
                   borderRadius: BorderRadius.circular(15),
                 ),
                 child: Icon(icon, size: 22, color: accent),

@@ -5,6 +5,7 @@ import 'package:cabbbage/controllers/font_scale_controller.dart';
 import 'package:cabbbage/controllers/health_controller.dart';
 import 'package:cabbbage/controllers/kit_controller.dart';
 import 'package:cabbbage/controllers/race_extra_controller.dart';
+import 'package:cabbbage/controllers/settings_controller.dart';
 import 'package:cabbbage/controllers/timetable_controller.dart';
 import 'package:cabbbage/models/database.dart';
 import 'package:cabbbage/models/marathon.dart';
@@ -14,6 +15,8 @@ import 'package:cabbbage/services/cloud/cloud_auth_service.dart';
 import 'package:cabbbage/services/cloud/cloud_config.dart';
 import 'package:cabbbage/services/cloud/cloud_models.dart';
 import 'package:cabbbage/tools/tools.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart' show ThemeMode;
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:isar/isar.dart';
@@ -90,8 +93,6 @@ class CloudAdapters {
         _collectList(_kHealthExercises, (e) => (e['date'] ?? '').toString());
     result[CloudConfig.colHealthDiets] =
         _collectList(_kHealthDiets, (e) => (e['date'] ?? '').toString());
-    result[CloudConfig.colQuotes] =
-        _collectList(_kQuotes, (e) => (e['id'] ?? '').toString());
     result[CloudConfig.colKitPanels] =
         _collectList(_kKitPanels, (e) => (e['id'] ?? '').toString());
     result[CloudConfig.colTimetable] = _collectTimetable();
@@ -112,11 +113,20 @@ class CloudAdapters {
       if (isImage && cloudText.isNotEmpty && n.text.isNotEmpty) {
         imagePaths[cloudText] = n.text;
       }
+      // 笔记图片附件：同样只同步 R2 文件名列表，跨设备按本机路径还原
+      final cloudImages = <String>[];
+      for (final p in n.images) {
+        final key = imageFileKey(p);
+        if (key.isEmpty) continue;
+        cloudImages.add(key);
+        imagePaths[key] = p;
+      }
       out[rid] = <String, dynamic>{
         'text': cloudText,
         'createdTime': n.createdTime?.millisecondsSinceEpoch,
         'lastEditedTime': n.lastEditedTime?.millisecondsSinceEpoch,
         'cabId': n.cabId,
+        'images': cloudImages,
       };
     }
     await _box.write(_kNoteMap, map);
@@ -214,64 +224,97 @@ class CloudAdapters {
     var marathonsChanged = false;
     var extrasChanged = false;
     var healthChanged = false;
-    var quotesChanged = false;
     var kitChanged = false;
     var timetableChanged = false;
     var fontChanged = false;
+    var themeChanged = false;
 
-    for (final c in grouped[CloudConfig.colNotes] ?? const <CloudChange>[]) {
-      if (await _applyNote(c)) notesChanged = true;
+    final noteChanges = grouped[CloudConfig.colNotes] ?? const <CloudChange>[];
+    if (noteChanges.isNotEmpty) {
+      // 一次读出映射表、建好反向索引，逐条应用后统一写回（避免每条记录都读写整个映射）
+      final map = _readMap(_kNoteMap);
+      final reverse = _reverseMap(map);
+      for (final c in noteChanges) {
+        if (await _applyNote(c, map, reverse)) notesChanged = true;
+      }
+      await _box.write(_kNoteMap, map);
     }
-    for (final c
-        in grouped[CloudConfig.colMarathons] ?? const <CloudChange>[]) {
-      if (await _applyMarathon(c)) marathonsChanged = true;
+    final marathonChanges =
+        grouped[CloudConfig.colMarathons] ?? const <CloudChange>[];
+    final marathonMap = _readMap(_kMarathonMap);
+    final marathonReverse = _reverseMap(marathonMap);
+    if (marathonChanges.isNotEmpty) {
+      for (final c in marathonChanges) {
+        if (await _applyMarathon(c, marathonMap, marathonReverse)) {
+          marathonsChanged = true;
+        }
+      }
+      await _box.write(_kMarathonMap, marathonMap);
     }
-    for (final c
-        in grouped[CloudConfig.colRaceExtras] ?? const <CloudChange>[]) {
-      if (await _applyRaceExtra(c)) extrasChanged = true;
+    final extraChanges =
+        grouped[CloudConfig.colRaceExtras] ?? const <CloudChange>[];
+    if (extraChanges.isNotEmpty) {
+      final raw = _box.read(_kRaceExtras);
+      final map = <String, dynamic>{};
+      if (raw is Map) {
+        raw.forEach((key, value) {
+          if (value is Map) map[key.toString()] = Map<String, dynamic>.from(value);
+        });
+      }
+      var dirty = false;
+      for (final c in extraChanges) {
+        final localMarathonId = marathonReverse[c.id];
+        // 对应赛事不在本地（可能已删除）：忽略这条扩展信息
+        if (localMarathonId == null) continue;
+        if (c.deleted) {
+          if (map.remove(localMarathonId) != null) dirty = true;
+        } else if (c.data.isNotEmpty) {
+          map[localMarathonId] = Map<String, dynamic>.from(c.data);
+          dirty = true;
+        }
+      }
+      if (dirty) {
+        await _box.write(_kRaceExtras, map);
+        extrasChanged = true;
+      }
     }
     for (final entry in <String, String>{
       CloudConfig.colHealthWeights: _kHealthWeights,
       CloudConfig.colHealthExercises: _kHealthExercises,
       CloudConfig.colHealthDiets: _kHealthDiets,
     }.entries) {
-      for (final c in grouped[entry.key] ?? const <CloudChange>[]) {
-        if (await _applyListItem(c, storageKey: entry.value, idField: 'date')) {
-          healthChanged = true;
-        }
+      if (await _applyListItems(grouped[entry.key] ?? const <CloudChange>[],
+          storageKey: entry.value, idField: 'date')) {
+        healthChanged = true;
       }
     }
-    for (final c in grouped[CloudConfig.colQuotes] ?? const <CloudChange>[]) {
-      if (await _applyListItem(c, storageKey: _kQuotes, idField: 'id')) {
-        quotesChanged = true;
-      }
-    }
-    for (final c
-        in grouped[CloudConfig.colKitPanels] ?? const <CloudChange>[]) {
-      if (await _applyListItem(c, storageKey: _kKitPanels, idField: 'id')) {
-        kitChanged = true;
-      }
+    if (await _applyListItems(
+        grouped[CloudConfig.colKitPanels] ?? const <CloudChange>[],
+        storageKey: _kKitPanels,
+        idField: 'id')) {
+      kitChanged = true;
     }
     for (final c
         in grouped[CloudConfig.colTimetable] ?? const <CloudChange>[]) {
       if (_applyTimetable(c)) timetableChanged = true;
     }
     for (final c in grouped[CloudConfig.colSettings] ?? const <CloudChange>[]) {
-      if (_applySetting(c) && c.id == 'font_level') fontChanged = true;
+      if (_applySetting(c)) {
+        if (c.id == 'font_level') fontChanged = true;
+        if (c.id == 'autoDarkMode' || c.id == 'isDarkMode') {
+          themeChanged = true;
+        }
+      }
     }
 
     // 刷新 Isar 查询与内存中的 Controller，让界面立即看到新数据
     if (Get.isRegistered<Database>()) {
       final db = Get.find<Database>();
       if (marathonsChanged) await db.fetchMarathons();
-      if (notesChanged) await db.fetchNotes();
+      if (notesChanged) await db.fetchNotes(refreshDayCounts: true);
     }
     if (healthChanged && Get.isRegistered<HealthController>()) {
       Get.find<HealthController>().reload();
-    }
-    if (quotesChanged) {
-      // 语录没有独立 Controller：直接刷新 my_quote_footer 里的全局随机语录
-      refreshMyQuote();
     }
     if (kitChanged && Get.isRegistered<KitController>()) {
       Get.find<KitController>().reload();
@@ -286,6 +329,15 @@ class CloudAdapters {
     if (fontChanged && Get.isRegistered<FontScaleController>()) {
       Get.find<FontScaleController>().reload();
     }
+    if (themeChanged) {
+      final autoDark = _box.read('autoDarkMode') ?? true;
+      final dark = _box.read('isDarkMode') == true;
+      Get.changeThemeMode(
+        autoDark == true
+            ? ThemeMode.system
+            : (dark ? ThemeMode.dark : ThemeMode.light),
+      );
+    }
   }
 
   /// 强制刷新所有本地视图（清空数据后使用）
@@ -293,7 +345,7 @@ class CloudAdapters {
     if (Get.isRegistered<Database>()) {
       final db = Get.find<Database>();
       await db.fetchMarathons();
-      await db.fetchNotes();
+      await db.fetchNotes(refreshDayCounts: true);
     }
     if (Get.isRegistered<HealthController>()) {
       Get.find<HealthController>().reload();
@@ -344,24 +396,57 @@ class CloudAdapters {
     ]) {
       await _box.remove(key);
     }
+    // 本机图片附件也一并清掉，避免上一个账号的照片残留在设备上
+    try {
+      final docs = await getApplicationDocumentsDirectory();
+      final dir = Directory('${docs.path}/$_imageDirName');
+      if (await dir.exists()) await dir.delete(recursive: true);
+    } catch (_) {
+      // 清理失败不影响账号切换
+    }
+  }
+
+  static Future<void> _deleteLocalFiles(Iterable<String> paths) async {
+    for (final p in paths) {
+      if (p.isEmpty) continue;
+      try {
+        final f = File(p);
+        if (await f.exists()) await f.delete();
+      } catch (_) {
+        // 忽略单个文件删除失败
+      }
+    }
   }
 
   // ---------------- notes / marathons ----------------
 
-  static Future<bool> _applyNote(CloudChange c) async {
-    final map = _readMap(_kNoteMap);
-    final localIdStr = _localIdOf(map, c.id);
+  static Future<bool> _applyNote(
+    CloudChange c,
+    Map<String, String> map,
+    Map<String, String> reverse,
+  ) async {
+    final localIdStr = reverse[c.id];
     final localId = localIdStr == null ? null : int.tryParse(localIdStr);
     final existing =
         localId == null ? null : await Database.isar.notes.get(localId);
     if (c.deleted) {
+      var changed = false;
       if (localId != null && existing != null) {
         final id = localId;
+        final images = List<String>.from(existing.images);
+        if (existing.cabId == 8 && existing.text.isNotEmpty) {
+          images.add(existing.text);
+        }
         await Database.isar.writeTxn(() => Database.isar.notes.delete(id));
+        // 删除本机对应的图片文件，避免磁盘只增不减
+        await _deleteLocalFiles(images);
+        changed = true;
       }
-      map.removeWhere((key, value) => value == c.id);
-      await _box.write(_kNoteMap, map);
-      return true;
+      if (localIdStr != null) {
+        map.remove(localIdStr);
+        reverse.remove(c.id);
+      }
+      return changed;
     }
     final rawText = (c.data['text'] ?? '').toString();
     final created = _msToDate(c.data['createdTime']);
@@ -371,9 +456,28 @@ class CloudAdapters {
     final text = cabId == 8 && rawText.isNotEmpty
         ? await _ensureImageLocal(imageFileKey(rawText))
         : rawText;
+    // 笔记图片附件：云端 images 是 R2 文件名列表，还原成本机绝对路径
+    final rawImages = c.data['images'];
+    final localImages = <String>[];
+    if (rawImages is List) {
+      for (final e in rawImages) {
+        final name = imageFileKey(e.toString());
+        if (name.isEmpty) continue;
+        localImages.add(await _ensureImageLocal(name));
+      }
+    }
     if (existing != null) {
+      final same = existing.text == text &&
+          listEquals(existing.images, localImages) &&
+          existing.createdTime?.millisecondsSinceEpoch ==
+              created?.millisecondsSinceEpoch &&
+          existing.lastEditedTime?.millisecondsSinceEpoch ==
+              edited?.millisecondsSinceEpoch &&
+          existing.cabId == cabId;
+      if (same) return false;
       existing
         ..text = text
+        ..images = localImages
         ..createdTime = created
         ..lastEditedTime = edited
         ..cabId = cabId;
@@ -381,20 +485,24 @@ class CloudAdapters {
     } else {
       final note = Note()
         ..text = text
+        ..images = localImages
         ..createdTime = created
         ..lastEditedTime = edited
         ..cabId = cabId;
       final newId =
           await Database.isar.writeTxn(() => Database.isar.notes.put(note));
       map['$newId'] = c.id;
-      await _box.write(_kNoteMap, map);
+      reverse[c.id] = '$newId';
     }
     return true;
   }
 
-  static Future<bool> _applyMarathon(CloudChange c) async {
-    final map = _readMap(_kMarathonMap);
-    final localIdStr = _localIdOf(map, c.id);
+  static Future<bool> _applyMarathon(
+    CloudChange c,
+    Map<String, String> map,
+    Map<String, String> reverse,
+  ) async {
+    final localIdStr = reverse[c.id];
     final localId = localIdStr == null ? null : int.tryParse(localIdStr);
     final existing =
         localId == null ? null : await Database.isar.marathons.get(localId);
@@ -403,9 +511,11 @@ class CloudAdapters {
         final id = localId;
         await Database.isar.writeTxn(() => Database.isar.marathons.delete(id));
       }
-      if (localId != null) _removeRaceExtraOf(localIdStr!);
-      map.removeWhere((key, value) => value == c.id);
-      await _box.write(_kMarathonMap, map);
+      if (localIdStr != null) {
+        _removeRaceExtraOf(localIdStr);
+        map.remove(localIdStr);
+        reverse.remove(c.id);
+      }
       return true;
     }
     final name = (c.data['name'] ?? '').toString();
@@ -440,31 +550,8 @@ class CloudAdapters {
       final newId = await Database.isar
           .writeTxn(() => Database.isar.marathons.put(marathon));
       map['$newId'] = c.id;
-      await _box.write(_kMarathonMap, map);
+      reverse[c.id] = '$newId';
     }
-    return true;
-  }
-
-  static Future<bool> _applyRaceExtra(CloudChange c) async {
-    final marathonMap = _readMap(_kMarathonMap);
-    final localMarathonId = _localIdOf(marathonMap, c.id);
-    // 对应赛事不在本地（可能已删除）：忽略这条扩展信息
-    if (localMarathonId == null) return false;
-    final raw = _box.read(_kRaceExtras);
-    final map = <String, dynamic>{};
-    if (raw is Map) {
-      raw.forEach((key, value) {
-        if (value is Map) map[key.toString()] = Map<String, dynamic>.from(value);
-      });
-    }
-    if (c.deleted) {
-      map.remove(localMarathonId);
-    } else if (c.data.isNotEmpty) {
-      map[localMarathonId] = Map<String, dynamic>.from(c.data);
-    } else {
-      return false;
-    }
-    await _box.write(_kRaceExtras, map);
     return true;
   }
 
@@ -482,11 +569,13 @@ class CloudAdapters {
 
   // ---------------- 通用列表集合（健康 / 语录 / 清单） ----------------
 
-  static Future<bool> _applyListItem(
-    CloudChange c, {
+  /// 批量把一组列表型集合（健康 / 清单）变更应用到本机：只读写一次存储
+  static Future<bool> _applyListItems(
+    List<CloudChange> changes, {
     required String storageKey,
     required String idField,
   }) async {
+    if (changes.isEmpty) return false;
     final raw = _box.read(storageKey);
     final list = <Map<String, dynamic>>[];
     if (raw is List) {
@@ -494,19 +583,34 @@ class CloudAdapters {
         if (e is Map) list.add(Map<String, dynamic>.from(e));
       }
     }
-    final idx = list.indexWhere(
-      (e) => (e[idField] ?? '').toString() == c.id,
-    );
-    if (c.deleted) {
-      if (idx < 0) return false;
-      list.removeAt(idx);
-    } else if (c.data.isEmpty) {
-      return false;
-    } else if (idx >= 0) {
-      list[idx] = Map<String, dynamic>.from(c.data);
-    } else {
-      list.add(Map<String, dynamic>.from(c.data));
+    final index = <String, int>{};
+    for (var i = 0; i < list.length; i++) {
+      index[(list[i][idField] ?? '').toString()] = i;
     }
+    var changed = false;
+    for (final c in changes) {
+      final idx = index[c.id];
+      if (c.deleted) {
+        if (idx == null) continue;
+        list.removeAt(idx);
+        // 删除后重建索引（集合条目数量不大）
+        index.clear();
+        for (var i = 0; i < list.length; i++) {
+          index[(list[i][idField] ?? '').toString()] = i;
+        }
+        changed = true;
+      } else if (c.data.isEmpty) {
+        continue;
+      } else if (idx != null) {
+        list[idx] = Map<String, dynamic>.from(c.data);
+        changed = true;
+      } else {
+        index[c.id] = list.length;
+        list.add(Map<String, dynamic>.from(c.data));
+        changed = true;
+      }
+    }
+    if (!changed) return false;
     await _box.write(storageKey, list);
     return true;
   }
@@ -533,6 +637,9 @@ class CloudAdapters {
     final value = c.data['value'];
     if (value is Map || value is List) return false;
     _box.write(c.id, value);
+    if (c.id == 'userName' && Get.isRegistered<SettingsController>()) {
+      Get.find<SettingsController>().setUserName(value.toString());
+    }
     return true;
   }
 
@@ -568,14 +675,29 @@ class CloudAdapters {
   static Future<List<String>> uploadPendingImages(CloudApi api) async {
     final warnings = <String>[];
     final uploaded = _readRawMap(_kUploadedImages);
-    final notes = await _imageNotes();
+    final notes = await Database.isar.notes.where().anyId().findAll();
+    // R2 文件名 -> 本机路径：包含旧版独立图片笔记与笔记的图片附件
+    final pending = <String, String>{};
+    for (final n in notes) {
+      if (n.cabId == 8) {
+        final name = imageFileKey(n.text);
+        if (name.isNotEmpty && n.text.isNotEmpty) {
+          pending.putIfAbsent(name, () => n.text);
+        }
+      }
+      for (final p in n.images) {
+        final name = imageFileKey(p);
+        if (name.isNotEmpty && p.isNotEmpty) {
+          pending.putIfAbsent(name, () => p);
+        }
+      }
+    }
     var dirty = false;
     try {
-      for (final n in notes) {
-        final name = imageFileKey(n.text);
-        if (name.isEmpty || uploaded.containsKey(name)) continue;
-        final localPath = await _localPathForImage(name);
-        final file = File(localPath);
+      for (final entry in pending.entries) {
+        final name = entry.key;
+        if (uploaded.containsKey(name)) continue;
+        final file = File(entry.value);
         if (!await file.exists()) continue; // 本机没有文件（等待下载）
         final size = await file.length();
         if (size <= 0) continue;
@@ -614,35 +736,62 @@ class CloudAdapters {
     return warnings;
   }
 
-  /// 下载本机缺失的图片附件（含刚拉取的图片记录、之前下载失败的记录）。
+  /// 下载本机缺失的图片文件（含图片笔记与笔记图片附件、之前下载失败的记录）。
   ///
-  /// 下载成功后写入 `note_images/<name>` 并把 `Note.text` 更新为本机路径、刷新笔记列表；
+  /// 下载成功后写入 `note_images/<name>` 并把 `Note.text` / `Note.images` 更新为本机路径、刷新笔记列表；
   /// 云端也不存在（404）时跳过；R2 未绑定降级提示；网络错误抛出由同步引擎重试。
   static Future<List<String>> downloadMissingImages(CloudApi api) async {
     final warnings = <String>[];
-    final notes = await _imageNotes();
+    final notes = await Database.isar.notes.where().anyId().findAll();
     final paths = _readRawMap(_kImagePaths);
     final uploaded = _readRawMap(_kUploadedImages);
     var pathsDirty = false;
     var uploadedDirty = false;
     var notesDirty = false;
+
+    Future<String> ensureLocal(String raw) async {
+      final name = imageFileKey(raw);
+      if (name.isEmpty) return raw;
+      final target = await _localPathForImage(name);
+      final file = File(target);
+      if (await file.exists() && await file.length() > 0) return target;
+      final bytes = await api.downloadFile(name);
+      if (bytes == null || bytes.isEmpty) return target; // 云端也没有该附件
+      await file.parent.create(recursive: true);
+      await file.writeAsBytes(bytes, flush: true);
+      paths[name] = target;
+      pathsDirty = true;
+      uploaded[name] = '${DateTime.now().millisecondsSinceEpoch}';
+      uploadedDirty = true;
+      return target;
+    }
+
     try {
       for (final n in notes) {
-        final name = imageFileKey(n.text);
-        if (name.isEmpty) continue;
-        final target = await _localPathForImage(name);
-        final file = File(target);
-        if (await file.exists() && await file.length() > 0) continue;
-        final bytes = await api.downloadFile(name);
-        if (bytes == null || bytes.isEmpty) continue; // 云端也没有该附件
-        await file.parent.create(recursive: true);
-        await file.writeAsBytes(bytes, flush: true);
-        paths[name] = target;
-        pathsDirty = true;
-        uploaded[name] = '${DateTime.now().millisecondsSinceEpoch}';
-        uploadedDirty = true;
-        if (n.text != target) {
-          n.text = target;
+        var changed = false;
+        // 旧版独立图片笔记：text 存本机路径
+        if (n.cabId == 8 && n.text.isNotEmpty) {
+          final target = await ensureLocal(n.text);
+          if (n.text != target) {
+            n.text = target;
+            changed = true;
+          }
+        }
+        // 笔记图片附件：images 存本机路径列表
+        if (n.images.isNotEmpty) {
+          final next = <String>[];
+          var listChanged = false;
+          for (final p in n.images) {
+            final target = await ensureLocal(p);
+            next.add(target);
+            if (target != p) listChanged = true;
+          }
+          if (listChanged || next.length != n.images.length) {
+            n.images = next;
+            changed = true;
+          }
+        }
+        if (changed) {
           await Database.isar.writeTxn(() => Database.isar.notes.put(n));
           notesDirty = true;
         }
@@ -685,9 +834,15 @@ class CloudAdapters {
   }) async {
     final warnings = <String>[];
     final referenced = <String>{};
-    for (final n in await _imageNotes()) {
-      final name = imageFileKey(n.text);
-      if (name.isNotEmpty) referenced.add(name);
+    for (final n in await Database.isar.notes.where().anyId().findAll()) {
+      if (n.cabId == 8) {
+        final name = imageFileKey(n.text);
+        if (name.isNotEmpty) referenced.add(name);
+      }
+      for (final p in n.images) {
+        final name = imageFileKey(p);
+        if (name.isNotEmpty) referenced.add(name);
+      }
     }
     final cutoff =
         DateTime.now().subtract(minAge).millisecondsSinceEpoch;
@@ -738,11 +893,6 @@ class CloudAdapters {
       failed: failed,
       warnings: warnings,
     );
-  }
-
-  static Future<List<Note>> _imageNotes() async {
-    final notes = await Database.isar.notes.where().anyId().findAll();
-    return notes.where((n) => n.cabId == 8).toList();
   }
 
   /// 把远端图片记录落到本机：本机已有文件直接用；否则尝试从 R2 下载并保存。
@@ -841,11 +991,13 @@ class CloudAdapters {
     return id;
   }
 
-  static String? _localIdOf(Map<String, String> map, String remoteId) {
-    for (final entry in map.entries) {
-      if (entry.value == remoteId) return entry.key;
-    }
-    return null;
+  /// 本地 id -> 云端 record_id 映射的反向索引（云端 record_id -> 本地 id）
+  static Map<String, String> _reverseMap(Map<String, String> map) {
+    final reverse = <String, String>{};
+    map.forEach((localId, remoteId) {
+      reverse[remoteId] = localId;
+    });
+    return reverse;
   }
 
   static DateTime? _msToDate(dynamic value) {

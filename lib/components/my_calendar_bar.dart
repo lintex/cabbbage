@@ -234,7 +234,7 @@ class MyCalendarBarTile extends StatelessWidget {
           color: selected ? accentColor : glassFill(context),
           borderRadius: BorderRadius.circular(14),
           border: isToday && !selected
-              ? Border.all(color: accentColor.withOpacity(0.55), width: 1.2)
+              ? Border.all(color: accentColor.withValues(alpha: 0.55), width: 1.2)
               : null,
         ),
         child: Column(
@@ -248,7 +248,7 @@ class MyCalendarBarTile extends StatelessWidget {
                 fontWeight:
                     selected || isToday ? FontWeight.w600 : FontWeight.normal,
                 color: selected
-                    ? onAccent.withOpacity(0.85)
+                    ? onAccent.withValues(alpha: 0.85)
                     : (isToday ? accentColor : cs.tertiary),
               ),
             ),

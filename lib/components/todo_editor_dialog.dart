@@ -142,7 +142,7 @@ class _TodoEditorDialogState extends State<_TodoEditorDialog> {
                 hintStyle: TextStyle(
                   fontSize: 18,
                   height: 1.4,
-                  color: scheme.tertiary.withOpacity(0.75),
+                  color: scheme.tertiary.withValues(alpha: 0.75),
                 ),
                 errorText: _error,
                 errorStyle: TextStyle(fontSize: 12, color: errorColor),

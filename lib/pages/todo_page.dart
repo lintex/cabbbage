@@ -80,7 +80,6 @@ class _TodoPageState extends State<TodoPage> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: const MyAppBar(title: '待办'),
       body: GetBuilder<Database>(

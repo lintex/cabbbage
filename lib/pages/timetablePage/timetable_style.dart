@@ -28,24 +28,24 @@ Color ttInk(BuildContext context) =>
 Color ttSub(BuildContext context) => Theme.of(context).colorScheme.tertiary;
 
 Color ttLine(BuildContext context) => ttDark(context)
-    ? Colors.white.withOpacity(0.08)
-    : Colors.black.withOpacity(0.08);
+    ? Colors.white.withValues(alpha: 0.08)
+    : Colors.black.withValues(alpha: 0.08);
 
 Color ttGridLine(BuildContext context) => ttDark(context)
-    ? Colors.white.withOpacity(0.10)
-    : Colors.black.withOpacity(0.10);
+    ? Colors.white.withValues(alpha: 0.10)
+    : Colors.black.withValues(alpha: 0.10);
 
 Color ttSheetBg(BuildContext context) => glassFill(context);
 
 Color ttInset(BuildContext context) => ttDark(context)
-    ? Colors.white.withOpacity(0.05)
-    : Colors.black.withOpacity(0.035);
+    ? Colors.white.withValues(alpha: 0.05)
+    : Colors.black.withValues(alpha: 0.035);
 
 Color ttAccentSoft(BuildContext context) =>
-    kTtGreen.withOpacity(ttDark(context) ? 0.20 : 0.18);
+    kTtGreen.withValues(alpha: ttDark(context) ? 0.20 : 0.18);
 
 Color ttAmberSoft(BuildContext context) =>
-    kTtAmber.withOpacity(ttDark(context) ? 0.18 : 0.16);
+    kTtAmber.withValues(alpha: ttDark(context) ? 0.18 : 0.16);
 
 Color ttDanger(BuildContext context) =>
     ttDark(context) ? const Color(0xFFEF8B82) : const Color(0xFFC24A3F);
@@ -62,29 +62,29 @@ Color ttCellBg(
   var bg = ttCard(context);
   if (header) {
     bg = Color.alphaBlend(
-      dark ? Colors.white.withOpacity(0.035) : Colors.black.withOpacity(0.025),
+      dark ? Colors.white.withValues(alpha: 0.035) : Colors.black.withValues(alpha: 0.025),
       bg,
     );
   }
   if (timeCol) {
     bg = Color.alphaBlend(
-      dark ? Colors.white.withOpacity(0.025) : Colors.black.withOpacity(0.02),
+      dark ? Colors.white.withValues(alpha: 0.025) : Colors.black.withValues(alpha: 0.02),
       bg,
     );
   }
   if (today) {
     final alpha = header ? (dark ? 0.22 : 0.24) : (dark ? 0.13 : 0.16);
-    bg = Color.alphaBlend(kTtGreen.withOpacity(alpha), bg);
+    bg = Color.alphaBlend(kTtGreen.withValues(alpha: alpha), bg);
   }
   if (now) {
     final alpha = dark ? 0.14 : 0.15;
-    bg = Color.alphaBlend(kTtAmber.withOpacity(alpha), bg);
+    bg = Color.alphaBlend(kTtAmber.withValues(alpha: alpha), bg);
   }
   return bg;
 }
 
 /// 午休合并行底色。
 Color ttLunchBg(BuildContext context) => Color.alphaBlend(
-      kTtAmber.withOpacity(ttDark(context) ? 0.08 : 0.10),
+      kTtAmber.withValues(alpha: ttDark(context) ? 0.08 : 0.10),
       ttCard(context),
     );

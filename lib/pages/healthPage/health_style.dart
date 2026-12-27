@@ -31,7 +31,7 @@ Color healthSurface(BuildContext context) => glassFill(context);
 
 /// 强调色的浅色底（日间 10% / 暗黑 18%）。
 Color healthTint(BuildContext context, Color color) =>
-    color.withOpacity(healthDark(context) ? 0.18 : 0.10);
+    color.withValues(alpha: healthDark(context) ? 0.18 : 0.10);
 
 /// 胶囊小标签，用于「已记录 / 条数 / 变化值」等状态展示。
 class HealthPill extends StatelessWidget {
@@ -174,7 +174,6 @@ class HealthDateBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
@@ -409,7 +408,6 @@ class HealthMiniToggle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.all(2),
       decoration: BoxDecoration(
@@ -494,7 +492,7 @@ class HealthDeleteButton extends StatelessWidget {
       icon: Icon(
         Icons.delete_outline_rounded,
         size: 19,
-        color: healthSub(context).withOpacity(0.85),
+        color: healthSub(context).withValues(alpha: 0.85),
       ),
       onPressed: onPressed,
     );
@@ -533,7 +531,7 @@ class HealthRowDivider extends StatelessWidget {
     return Container(
       height: 1,
       margin: const EdgeInsets.only(left: 52),
-      color: healthSub(context).withOpacity(0.10),
+      color: healthSub(context).withValues(alpha: 0.10),
     );
   }
 }
@@ -557,7 +555,6 @@ class HealthMetricField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 9, 10, 7),
       decoration: BoxDecoration(
@@ -610,7 +607,7 @@ class HealthMetricField extends StatelessWidget {
               hintStyle: TextStyle(
                 fontSize: 19,
                 fontWeight: FontWeight.w700,
-                color: healthSub(context).withOpacity(0.55),
+                color: healthSub(context).withValues(alpha: 0.55),
               ),
               border: InputBorder.none,
               enabledBorder: InputBorder.none,

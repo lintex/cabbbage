@@ -56,7 +56,7 @@ class MyLineChart extends StatelessWidget {
           showAvg: showAvg,
           showDots: showDots,
           showYAxis: showYAxis,
-          gridColor: scheme.outline.withOpacity(0.45),
+          gridColor: scheme.outline.withValues(alpha: 0.45),
           labelColor: scheme.tertiary,
         ),
       ),
@@ -222,7 +222,7 @@ class _LineChartPainter extends CustomPainter {
           final avg = sum / cnt;
           final yAvg = valueToY(avg);
           final dashPaint = Paint()
-            ..color = s.color.withOpacity(0.6)
+            ..color = s.color.withValues(alpha: 0.6)
             ..strokeWidth = 1
             ..style = PaintingStyle.stroke;
           var x = left;

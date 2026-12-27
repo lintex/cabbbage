@@ -92,8 +92,8 @@ class _HealthOverview extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            kHealthAccent.withOpacity(healthDark(context) ? 0.24 : 0.16),
-            kHealthAccent.withOpacity(healthDark(context) ? 0.10 : 0.06),
+            kHealthAccent.withValues(alpha: healthDark(context) ? 0.24 : 0.16),
+            kHealthAccent.withValues(alpha: healthDark(context) ? 0.10 : 0.06),
           ],
         ),
         borderRadius: BorderRadius.circular(16),
@@ -183,7 +183,7 @@ class _HealthOverview extends StatelessWidget {
   Widget _overviewDivider(BuildContext context) => Container(
         width: 1,
         height: 38,
-        color: healthInk(context).withOpacity(0.08),
+        color: healthInk(context).withValues(alpha: 0.08),
       );
 }
 
@@ -297,7 +297,6 @@ class _HealthTabBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return Container(
       margin: const EdgeInsets.fromLTRB(18, 12, 18, 2),
       padding: const EdgeInsets.all(4),

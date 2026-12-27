@@ -214,7 +214,6 @@ class _RaceAssistantPageState extends State<RaceAssistantPage> {
   // ---------------------------------------------------------------- 顶部操作条
 
   Widget _buildTopBar(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.fromLTRB(18, 4, 18, 4),
       child: Row(
@@ -388,8 +387,8 @@ class _RaceAssistantPageState extends State<RaceAssistantPage> {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            kRaceAccent.withOpacity(dark ? 0.24 : 0.16),
-            kRaceAccent.withOpacity(dark ? 0.10 : 0.05),
+            kRaceAccent.withValues(alpha: dark ? 0.24 : 0.16),
+            kRaceAccent.withValues(alpha: dark ? 0.10 : 0.05),
           ],
         ),
         borderRadius: BorderRadius.circular(16),
@@ -554,7 +553,6 @@ class _RaceAssistantPageState extends State<RaceAssistantPage> {
   }
 
   Widget _raceTile(Marathon m) {
-    final scheme = Theme.of(context).colorScheme;
     final status = extraCtrl.statusOf(m);
     final ex = extraCtrl.effectiveExtra(m);
     final statusColor = raceStatusColor(status);
@@ -628,7 +626,7 @@ class _RaceAssistantPageState extends State<RaceAssistantPage> {
                   Icon(
                     Icons.chevron_right_rounded,
                     size: 18,
-                    color: raceSub(context).withOpacity(0.55),
+                    color: raceSub(context).withValues(alpha: 0.55),
                   ),
                 ],
               ),

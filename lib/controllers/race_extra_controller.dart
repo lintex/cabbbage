@@ -1,5 +1,6 @@
 import 'package:cabbbage/models/marathon.dart';
 import 'package:cabbbage/models/race_extra.dart';
+import 'package:cabbbage/services/cloud/cloud_sync_service.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 
@@ -41,6 +42,7 @@ class RaceExtraController extends GetxController {
       data['$key'] = value.toJson();
     });
     _box.write(_key, data);
+    notifyCloudLocalChanged();
   }
 
   RaceExtra extraOf(int id) {

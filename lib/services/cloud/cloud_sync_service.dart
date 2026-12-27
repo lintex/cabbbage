@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:cabbbage/services/cloud/cloud_adapters.dart';
 import 'package:cabbbage/services/cloud/cloud_api.dart';
@@ -9,6 +10,7 @@ import 'package:cabbbage/services/cloud/cloud_models.dart';
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
+import 'package:path_provider/path_provider.dart';
 
 /// 云同步引擎：本地优先 + 快照差分 + 增量同步 + 离线重试。
 ///
@@ -24,7 +26,14 @@ class CloudSyncService extends GetxController with WidgetsBindingObserver {
 
   static const String _kOwnerUid = 'cloud_owner_uid';
   static const String _kAutoSync = 'cloud_auto_sync';
+  static const String _kEditsPrefix = 'cloud_edits_';
+  static const String _kBindingPendingPrefix = 'cloud_binding_pending_';
+  static const String _kAdoptBaselinePrefix = 'cloud_adopt_baseline_';
   static const String _deletedState = 'x:';
+
+  /// 与 Worker 端 validateChange 校验规则保持一致
+  static final RegExp _collectionRe = RegExp(r'^[a-z][a-z0-9_]{0,39}$');
+  static final RegExp _recordIdRe = RegExp(r'^[A-Za-z0-9_.:-]{1,128}$');
 
   /// 是否正在同步
   final RxBool syncing = false.obs;
@@ -47,15 +56,31 @@ class CloudSyncService extends GetxController with WidgetsBindingObserver {
   Timer? _periodicTimer;
   Timer? _debounceTimer;
   Timer? _retryTimer;
+  Timer? _stampTimer;
   int _retryIndex = 0;
   bool _running = false;
   bool _adoptBaselineAfterSync = false;
   bool _bindingNewOwner = false;
+  bool _stampRunning = false;
+  bool _stampAgain = false;
+  bool _stampAfterSync = false;
+  int _skippedOversized = 0;
 
   // 内存中的当前账号同步状态
   String? _activeUid;
   int _cursor = 0;
   final Map<String, Map<String, String>> _shadow = <String, Map<String, String>>{};
+
+  /// 本机待同步记录的改动时间：'collection|rid' -> {'s': 本地状态, 't': 毫秒时间戳}
+  /// 用于 LWW 冲突裁决时使用记录真实的修改时间，而不是「本次同步发生的时间」
+  final Map<String, Map<String, dynamic>> _localEdits =
+      <String, Map<String, dynamic>>{};
+
+  static String _editsKey(String uid) => '$_kEditsPrefix$uid';
+
+  static String _bindingPendingKey(String uid) => '$_kBindingPendingPrefix$uid';
+
+  static String _adoptBaselineKey(String uid) => '$_kAdoptBaselinePrefix$uid';
 
   CloudAuthService get _auth => Get.find<CloudAuthService>();
 
@@ -83,6 +108,7 @@ class CloudSyncService extends GetxController with WidgetsBindingObserver {
     _periodicTimer?.cancel();
     _debounceTimer?.cancel();
     _retryTimer?.cancel();
+    _stampTimer?.cancel();
     try {
       WidgetsBinding.instance.removeObserver(this);
     } catch (_) {}
@@ -109,12 +135,113 @@ class CloudSyncService extends GetxController with WidgetsBindingObserver {
   }
 
   /// 本地数据发生改动时调用（防抖 2 秒后自动同步）；
-  /// 现有的本地读写逻辑不调用也不影响正确性，周期同步会兜底。
+  /// 同时记录每条待同步记录的真实修改时间，供服务端 LWW 冲突裁决使用。
   void notifyLocalChanged() {
     if (!_auth.loggedIn.value) return;
+    // 连续输入（自动保存每 300ms 一次）时只打一次时间戳，避免每次都全库扫描
+    _stampTimer?.cancel();
+    _stampTimer = Timer(const Duration(milliseconds: 500), () {
+      unawaited(_stampLocalChanges());
+    });
     _debounceTimer?.cancel();
     _debounceTimer = Timer(const Duration(seconds: 2), () {
       if (_auth.loggedIn.value && autoSync.value) syncNow(silent: true);
+    });
+  }
+
+  /// 对比本地数据与影子状态，给每条待同步的新增 / 修改 / 删除记录打上修改时间。
+  /// 同一记录内容未变化时保留第一次记录的修改时间，避免每次同步都被刷新成「现在」。
+  /// [fromSync] 为 true 时表示在同步流程内部主动补戳（此时 [_running] 为 true 也要执行）。
+  Future<void> _stampLocalChanges({bool fromSync = false}) async {
+    if (!_auth.loggedIn.value) return;
+    final uid = _auth.user.value?.id;
+    if (uid == null || !CloudConfig.isConfigured) return;
+    if (_running && !fromSync) {
+      _stampAfterSync = true;
+      return;
+    }
+    if (_stampRunning) {
+      _stampAgain = true;
+      return;
+    }
+    _stampRunning = true;
+    try {
+      do {
+        _stampAgain = false;
+        await _loadState(uid);
+        final local = await CloudAdapters.collectAll();
+        final now = DateTime.now().millisecondsSinceEpoch;
+        final prevMap = Map<String, Map<String, dynamic>>.from(_localEdits);
+        final next = <String, Map<String, dynamic>>{};
+        for (final collection in CloudConfig.collections) {
+          final shadowCol = _shadow[collection] ?? const <String, String>{};
+          final localCol =
+              local[collection] ?? const <String, Map<String, dynamic>>{};
+          localCol.forEach((rid, data) {
+            final state = _aliveState(data);
+            if (shadowCol[rid] == state) return;
+            final key = '$collection|$rid';
+            final prev = _localEdits[key];
+            if (prev != null && prev['s'] == state) {
+              next[key] = prev;
+            } else {
+              next[key] = <String, dynamic>{'s': state, 't': now};
+            }
+          });
+          shadowCol.forEach((rid, shState) {
+            if (shState == _deletedState) return;
+            if (localCol.containsKey(rid)) return;
+            final key = '$collection|$rid';
+            final prev = _localEdits[key];
+            if (prev != null && prev['s'] == _deletedState) {
+              next[key] = prev;
+            } else {
+              next[key] = <String, dynamic>{'s': _deletedState, 't': now};
+            }
+          });
+        }
+        final changed = !_sameEdits(prevMap, next);
+        _localEdits
+          ..clear()
+          ..addAll(next);
+        if (changed) await _saveState(uid);
+      } while (_stampAgain);
+    } catch (_) {
+      // 记录修改时间失败不影响正常同步，后续用记录内时间 / 当前时间兜底
+    } finally {
+      _stampRunning = false;
+    }
+  }
+
+  static bool _sameEdits(
+    Map<String, Map<String, dynamic>> a,
+    Map<String, Map<String, dynamic>> b,
+  ) {
+    if (a.length != b.length) return false;
+    for (final entry in a.entries) {
+      final other = b[entry.key];
+      if (other == null) return false;
+      if (other['s'] != entry.value['s'] || other['t'] != entry.value['t']) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /// 清理已经与影子状态一致的编辑时间记录
+  void _pruneLocalEdits() {
+    if (_localEdits.isEmpty) return;
+    _localEdits.removeWhere((key, entry) {
+      final sep = key.indexOf('|');
+      if (sep <= 0) return true;
+      final collection = key.substring(0, sep);
+      final rid = key.substring(sep + 1);
+      final state = entry['s'];
+      final shadowState = _shadow[collection]?[rid];
+      if (state == _deletedState) {
+        return shadowState == _deletedState || shadowState == null;
+      }
+      return shadowState == state;
     });
   }
 
@@ -126,13 +253,34 @@ class CloudSyncService extends GetxController with WidgetsBindingObserver {
     }
     final uid = _auth.user.value?.id;
     if (uid == null) return;
-    _loadState(uid);
+    await _loadState(uid);
     try {
       final diff = await _buildDiff();
       pendingChanges.value = diff.length;
     } catch (_) {
       // 统计失败不影响正常同步
     }
+  }
+
+  /// 账号注销成功后：清空本机数据、同步状态与账号归属，回到全新未登录状态。
+  Future<void> wipeAfterAccountDeleted() async {
+    await CloudAdapters.wipeLocalUserData();
+    await CloudSyncStateStore.deleteAll();
+    await purgeLegacyCloudStorageKeys();
+    await _box.remove(_kOwnerUid);
+    _activeUid = null;
+    _cursor = 0;
+    _shadow.clear();
+    _localEdits.clear();
+    lastSyncAt.value = 0;
+    pendingChanges.value = 0;
+    lastError.value = '';
+    notice.value = '';
+    _adoptBaselineAfterSync = false;
+    _bindingNewOwner = false;
+    _retryTimer?.cancel();
+    _retryTimer = null;
+    await CloudAdapters.refreshLocalViews();
   }
 
   /// 登录成功后调用：首次绑定该账号时上传本地数据；同一账号恢复同步；
@@ -144,11 +292,16 @@ class CloudSyncService extends GetxController with WidgetsBindingObserver {
     if (owner.isEmpty) {
       await _box.write(_kOwnerUid, uid);
       // 首次绑定：先探查云端是否已有数据（新设备 / 重装后登录已有账号的情况）
+      // 持久化该标记，避免首次同步失败 / 中途退出后再次启动时丢失
+      await _box.write(_bindingPendingKey(uid), true);
       _bindingNewOwner = true;
     } else if (owner != uid) {
       // 未确认切换账号：不推送，避免把上一个账号的本地数据上传到新账号
       lastError.value = '本机数据已绑定其他账号，请重新登录并确认切换账号';
       return;
+    } else if (_box.read(_bindingPendingKey(uid)) == true) {
+      // 上次首次绑定尚未完成同步
+      _bindingNewOwner = true;
     }
     lastError.value = '';
     await syncNow();
@@ -160,18 +313,23 @@ class CloudSyncService extends GetxController with WidgetsBindingObserver {
     final uid = _auth.user.value?.id;
     if (uid == null) return;
     await CloudAdapters.wipeLocalUserData();
-    await _box.remove('cloud_cursor_$uid');
-    await _box.remove('cloud_shadow_$uid');
-    await _box.remove('cloud_last_sync_$uid');
+    // 清掉所有账号的本机同步状态（影子快照里含旧账号的完整笔记内容）与遗留 key
+    await CloudSyncStateStore.deleteAll();
+    await purgeLegacyCloudStorageKeys();
+    await _box.remove(_bindingPendingKey(uid));
+    await _box.remove(_adoptBaselineKey(uid));
+    await _box.write(_adoptBaselineKey(uid), true);
     await _box.write(_kOwnerUid, uid);
     _activeUid = null;
     _cursor = 0;
     _shadow.clear();
+    _localEdits.clear();
     lastSyncAt.value = 0;
     pendingChanges.value = 0;
     lastError.value = '';
     notice.value = '';
     _adoptBaselineAfterSync = true;
+    _bindingNewOwner = false;
     await syncNow();
   }
 
@@ -180,6 +338,7 @@ class CloudSyncService extends GetxController with WidgetsBindingObserver {
     _retryTimer?.cancel();
     _retryTimer = null;
     _debounceTimer?.cancel();
+    _stampTimer?.cancel();
     _retryIndex = 0;
     lastError.value = '';
     notice.value = '';
@@ -205,21 +364,29 @@ class CloudSyncService extends GetxController with WidgetsBindingObserver {
     try {
       notice.value = '';
       final warnings = <String>{};
-      _loadState(user.id);
+      await _loadState(user.id);
+
+      // 把尚未落盘的修改时间补戳完成，保证本轮推送使用真实修改时间
+      _stampTimer?.cancel();
+      await _stampLocalChanges(fromSync: true);
 
       // 首次绑定账号：若云端已有数据（新设备 / 重装后登录已有账号），先以云端为准拉取，
       // 再决定本地剩余数据的上传；避免把新设备上的默认种子数据重复上传。
       if (_bindingNewOwner) {
-        await _pullRemoteFirstIfAccountHasData();
+        await _pullRemoteFirstIfAccountHasData(user.id);
       }
 
       // 切换账号后的首次同步：以「清空后的本地状态」作为基线，只拉取不上传
       if (_adoptBaselineAfterSync) {
+        await CloudAdapters.clearDocumentCollections();
         _rebuildShadowFromLocal(await CloudAdapters.collectAll());
       }
 
       final diff = await _buildDiff();
       pendingChanges.value = diff.length;
+      if (_skippedOversized > 0) {
+        warnings.add('有 $_skippedOversized 条记录超过 256KB 上限或格式不合法，已跳过同步');
+      }
 
       // 图片附件：先把本机已有但尚未上传的图片文件传上 R2，再推送记录
       //（避免其它设备先拉到图片记录却找不到附件）；R2 未绑定时只给出提示，文字照常同步
@@ -232,15 +399,17 @@ class CloudSyncService extends GetxController with WidgetsBindingObserver {
       // 每一轮：推送一批本地变更 + 拉取一页服务端变更，直到没有待推送且没有更多分页
       while (rounds < 100) {
         rounds++;
-        final batch = queue.take(CloudConfig.maxPushPerRound).toList();
-        if (batch.isNotEmpty) queue.removeRange(0, batch.length);
+        final batch = _takeNextBatch(queue);
 
         final res = await _auth.api.sync(since: cursor, changes: batch);
 
         // 1) 被服务端接受的推送 → 更新影子状态（删除图片笔记时顺手清理 R2 附件）
         final rejected = <String>{};
         for (final c in res.conflicts) {
-          rejected.add('${c.collection}|${c.id}');
+          final key = '${c.collection}|${c.id}';
+          rejected.add(key);
+          // 冲突时以服务端版本为准，丢弃本机原先记录的待推送修改时间
+          _localEdits.remove(key);
         }
         for (final c in batch) {
           if (rejected.contains('${c.collection}|${c.id}')) continue;
@@ -271,6 +440,7 @@ class CloudSyncService extends GetxController with WidgetsBindingObserver {
       // 补齐本机缺失的图片附件（刚拉取的图片记录 / 之前下载失败的记录）
       warnings.addAll(await CloudAdapters.downloadMissingImages(_auth.api));
 
+      _pruneLocalEdits();
       _cursor = cursor;
       pendingChanges.value = queue.length;
       lastSyncAt.value = DateTime.now().millisecondsSinceEpoch;
@@ -283,8 +453,11 @@ class CloudSyncService extends GetxController with WidgetsBindingObserver {
       // 切换账号的首次同步完成后：刷新视图（远端没有数据的集合会写入默认种子），并据此建立基线
       if (_adoptBaselineAfterSync) {
         _adoptBaselineAfterSync = false;
+        await _box.remove(_adoptBaselineKey(user.id));
         await CloudAdapters.refreshLocalViews();
         _rebuildShadowFromLocal(await CloudAdapters.collectAll());
+        _localEdits.clear();
+        await _saveState(user.id);
         pendingChanges.value = (await _buildDiff()).length;
       }
 
@@ -310,6 +483,10 @@ class CloudSyncService extends GetxController with WidgetsBindingObserver {
     } finally {
       _running = false;
       syncing.value = false;
+      if (_stampAfterSync) {
+        _stampAfterSync = false;
+        unawaited(_stampLocalChanges());
+      }
     }
   }
 
@@ -326,9 +503,19 @@ class CloudSyncService extends GetxController with WidgetsBindingObserver {
       lastError.value = '尚未配置云同步服务地址，请修改 cloud_config.dart 中的 baseUrl';
       return null;
     }
-    if (_running) return null;
+    if (_running) {
+      lastError.value = '正在同步中，请稍后再试';
+      return null;
+    }
     final outcome = await syncNow();
-    if (outcome != SyncOutcome.success || _running) return null;
+    if (outcome != SyncOutcome.success) {
+      if (lastError.value.isEmpty) lastError.value = '同步失败，请稍后重试';
+      return null;
+    }
+    if (_running) {
+      lastError.value = '正在同步中，请稍后再试';
+      return null;
+    }
     _running = true;
     syncing.value = true;
     try {
@@ -363,13 +550,14 @@ class CloudSyncService extends GetxController with WidgetsBindingObserver {
   ///   - 云端已有数据：先清空本地「整份文档型」集合（语录 / 清单 / 课表）的默认种子，
   ///     拉取全部远端数据写回本地，再把这些集合的本地现状记为同步基线（不再上传）。
   /// 其余集合（笔记 / 赛事 / 健康记录 / 设置…）的本地数据仍会在随后正常上传合并。
-  Future<void> _pullRemoteFirstIfAccountHasData() async {
+  Future<void> _pullRemoteFirstIfAccountHasData(String uid) async {
     final probe =
         await _auth.api.sync(since: 0, changes: const <CloudChange>[]);
     final remoteEmpty =
         probe.cursor == 0 && probe.changes.isEmpty && !probe.hasMore;
     if (remoteEmpty) {
       _bindingNewOwner = false;
+      await _box.remove(_bindingPendingKey(uid));
       return;
     }
     await CloudAdapters.clearDocumentCollections();
@@ -391,7 +579,6 @@ class CloudSyncService extends GetxController with WidgetsBindingObserver {
     await CloudAdapters.refreshLocalViews();
     final localNow = await CloudAdapters.collectAll();
     for (final col in const <String>[
-      CloudConfig.colQuotes,
       CloudConfig.colKitPanels,
       CloudConfig.colTimetable,
     ]) {
@@ -401,8 +588,10 @@ class CloudSyncService extends GetxController with WidgetsBindingObserver {
         _setShadow(col, rid, false, data);
       });
     }
+    _pruneLocalEdits();
     _cursor = cursor;
     _bindingNewOwner = false;
+    await _box.remove(_bindingPendingKey(uid));
   }
 
   void _rebuildShadowFromLocal(Map<String, LocalRecords> local) {
@@ -417,19 +606,30 @@ class CloudSyncService extends GetxController with WidgetsBindingObserver {
   /// 对比本地当前数据与影子状态，得到需要推送的新增 / 修改 / 删除列表
   Future<List<CloudChange>> _buildDiff() async {
     final local = await CloudAdapters.collectAll();
-    final now = DateTime.now().millisecondsSinceEpoch;
     final changes = <CloudChange>[];
+    _skippedOversized = 0;
     for (final collection in CloudConfig.collections) {
+      if (!_collectionRe.hasMatch(collection)) continue;
       final shadowCol = _shadow[collection] ?? <String, String>{};
       final localCol = local[collection] ?? <String, Map<String, dynamic>>{};
       // 新增 / 修改
       localCol.forEach((rid, data) {
-        if (shadowCol[rid] == _aliveState(data)) return;
+        if (!_recordIdRe.hasMatch(rid)) {
+          _skippedOversized++;
+          return;
+        }
+        final state = _aliveState(data);
+        if (shadowCol[rid] == state) return;
+        // 超过 Worker 单条记录大小上限的记录直接跳过，避免整批推送一直失败阻塞后续同步
+        if (utf8.encode(jsonEncode(data)).length > CloudConfig.maxRecordBytes) {
+          _skippedOversized++;
+          return;
+        }
         changes.add(CloudChange(
           collection: collection,
           id: rid,
           data: data,
-          updatedAt: now,
+          updatedAt: _changeTimestamp(collection, rid, state, data, false),
         ));
       });
       // 删除（影子中不是墓碑、本地已不存在）
@@ -440,7 +640,8 @@ class CloudSyncService extends GetxController with WidgetsBindingObserver {
           collection: collection,
           id: rid,
           data: const <String, dynamic>{},
-          updatedAt: now,
+          updatedAt: _changeTimestamp(
+              collection, rid, _deletedState, const <String, dynamic>{}, true),
           deleted: true,
         ));
       });
@@ -448,32 +649,142 @@ class CloudSyncService extends GetxController with WidgetsBindingObserver {
     return changes;
   }
 
-  void _loadState(String uid) {
+  /// 取出一批满足条数限制与请求体大小限制的变更，避免超过 Worker 的 1MB 请求体上限
+  List<CloudChange> _takeNextBatch(List<CloudChange> queue) =>
+      planPushBatch(queue,
+          maxCount: CloudConfig.maxPushPerRound,
+          maxBodyBytes: CloudConfig.maxPushBodyBytes);
+
+  /// 从队首取出满足条数 / 请求体字节数限制的一批变更（会从 [queue] 中移除）。
+  static List<CloudChange> planPushBatch(
+    List<CloudChange> queue, {
+    required int maxCount,
+    required int maxBodyBytes,
+  }) {
+    final batch = <CloudChange>[];
+    // 预留 since / changes 等外层 JSON 的字节数
+    var bytes = 128;
+    while (queue.isNotEmpty && batch.length < maxCount) {
+      final c = queue.first;
+      final size = utf8.encode(jsonEncode(c.toJson())).length + 1;
+      if (batch.isNotEmpty && bytes + size > maxBodyBytes) {
+        break;
+      }
+      queue.removeAt(0);
+      batch.add(c);
+      bytes += size;
+    }
+    return batch;
+  }
+
+  /// 记录的真实修改时间：优先取本地改动时记录的时间，笔记回退到 lastEditedTime，
+  /// 都没有时才使用当前时间（用于服务端 LWW 冲突裁决）
+  int _changeTimestamp(
+    String collection,
+    String rid,
+    String state,
+    Map<String, dynamic> data,
+    bool deleted,
+  ) {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final entry = _localEdits['$collection|$rid'];
+    if (entry != null && entry['s'] == state) {
+      final t = (entry['t'] as num?)?.toInt() ?? 0;
+      if (t > 0) return t;
+    }
+    if (!deleted && collection == CloudConfig.colNotes) {
+      final t = (data['lastEditedTime'] as num?)?.toInt() ?? 0;
+      if (t > 0) return t;
+    }
+    return now;
+  }
+
+  /// 按账号加载同步状态（游标 / 影子快照 / 修改时间）。
+  /// 数据量较大且含全部笔记内容，存在应用文档目录的独立文件里，不放进 GetStorage。
+  Future<void> _loadState(String uid) async {
     if (_activeUid == uid) return;
     _activeUid = uid;
     _cursor = 0;
     _shadow.clear();
-    final cur = _box.read('cloud_cursor_$uid');
-    if (cur is num) _cursor = cur.toInt();
-    final rawShadow = _box.read('cloud_shadow_$uid');
-    if (rawShadow is Map) {
-      rawShadow.forEach((collection, states) {
-        if (states is! Map) return;
-        final m = <String, String>{};
-        states.forEach((rid, state) {
-          m[rid.toString()] = state.toString();
-        });
-        _shadow[collection.toString()] = m;
-      });
+    _localEdits.clear();
+
+    var raw = await CloudSyncStateStore.read(uid);
+    // 兼容旧版本：状态曾存在 GetStorage 的 cloud_* key 中，首次读取时迁移到文件并清理旧 key
+    if (raw == null) {
+      final legacyCursor = _box.read('cloud_cursor_$uid');
+      final legacyShadow = _box.read('cloud_shadow_$uid');
+      final legacyEdits = _box.read(_editsKey(uid));
+      final legacyLast = _box.read('cloud_last_sync_$uid');
+      if (legacyCursor != null ||
+          legacyShadow != null ||
+          legacyEdits != null ||
+          legacyLast != null) {
+        raw = <String, dynamic>{
+          'cursor': legacyCursor,
+          'shadow': legacyShadow,
+          'edits': legacyEdits,
+          'lastSyncAt': legacyLast,
+        };
+        await CloudSyncStateStore.write(uid, raw);
+        for (final key in <String>[
+          'cloud_cursor_$uid',
+          'cloud_shadow_$uid',
+          _editsKey(uid),
+          'cloud_last_sync_$uid',
+        ]) {
+          await _box.remove(key);
+        }
+      }
     }
-    final last = _box.read('cloud_last_sync_$uid');
-    lastSyncAt.value = last is num ? last.toInt() : 0;
+
+    if (raw != null) {
+      final cur = raw['cursor'];
+      if (cur is num) _cursor = cur.toInt();
+      final rawShadow = raw['shadow'];
+      if (rawShadow is Map) {
+        rawShadow.forEach((collection, states) {
+          if (states is! Map) return;
+          final m = <String, String>{};
+          states.forEach((rid, state) {
+            m[rid.toString()] = state.toString();
+          });
+          _shadow[collection.toString()] = m;
+        });
+      }
+      final rawEdits = raw['edits'];
+      if (rawEdits is Map) {
+        rawEdits.forEach((key, value) {
+          if (value is! Map) return;
+          final s = value['s'];
+          final t = value['t'];
+          if (s == null || t is! num) return;
+          _localEdits[key.toString()] = <String, dynamic>{
+            's': s.toString(),
+            't': t.toInt(),
+          };
+        });
+      }
+      final last = raw['lastSyncAt'];
+      lastSyncAt.value = last is num ? last.toInt() : 0;
+    } else {
+      lastSyncAt.value = 0;
+    }
+
+    if (_box.read(_bindingPendingKey(uid)) == true) {
+      _bindingNewOwner = true;
+    }
+    if (_box.read(_adoptBaselineKey(uid)) == true) {
+      _adoptBaselineAfterSync = true;
+    }
   }
 
   Future<void> _saveState(String uid) async {
-    await _box.write('cloud_cursor_$uid', _cursor);
-    await _box.write('cloud_shadow_$uid', _shadow);
-    await _box.write('cloud_last_sync_$uid', lastSyncAt.value);
+    await CloudSyncStateStore.write(uid, <String, dynamic>{
+      'cursor': _cursor,
+      'shadow': _shadow,
+      'edits': _localEdits,
+      'lastSyncAt': lastSyncAt.value,
+    });
   }
 
   static String _aliveState(Map<String, dynamic> data) => 'd:${jsonEncode(data)}';
@@ -505,11 +816,25 @@ class CloudSyncService extends GetxController with WidgetsBindingObserver {
     try {
       final data = jsonDecode(state.substring(2));
       if (data is! Map) return;
-      if ((data['cabId'] as num?)?.toInt() != 8) return;
-      final name = CloudAdapters.imageFileKey((data['text'] ?? '').toString());
-      if (name.isEmpty) return;
-      await _auth.api.deleteFile(name);
-      await CloudAdapters.forgetUploadedImage(name);
+      final names = <String>{};
+      // 旧版独立图片笔记
+      if ((data['cabId'] as num?)?.toInt() == 8) {
+        final name =
+            CloudAdapters.imageFileKey((data['text'] ?? '').toString());
+        if (name.isNotEmpty) names.add(name);
+      }
+      // 笔记图片附件
+      final images = data['images'];
+      if (images is List) {
+        for (final e in images) {
+          final name = CloudAdapters.imageFileKey(e.toString());
+          if (name.isNotEmpty) names.add(name);
+        }
+      }
+      for (final name in names) {
+        await _auth.api.deleteFile(name);
+        await CloudAdapters.forgetUploadedImage(name);
+      }
     } catch (_) {
       // 附件删除失败最多留下一个孤儿文件，不影响记录同步
     }
@@ -528,5 +853,104 @@ class CloudSyncService extends GetxController with WidgetsBindingObserver {
         syncNow(silent: true);
       }
     });
+  }
+}
+
+/// 本地数据发生改动时的统一入口：记录改动时间并触发防抖自动同步。
+/// 同步服务尚未注册时（如启动极早期、单元测试）静默忽略。
+void notifyCloudLocalChanged() {
+  if (Get.isRegistered<CloudSyncService>()) {
+    Get.find<CloudSyncService>().notifyLocalChanged();
+  }
+}
+
+/// 清理旧版本存放在 GetStorage 里的同步状态 key（影子快照/修改时间/游标等）。
+Future<void> purgeLegacyCloudStorageKeys() async {
+  final box = GetStorage();
+  const prefixes = <String>[
+    'cloud_shadow_',
+    'cloud_edits_',
+    'cloud_cursor_',
+    'cloud_last_sync_',
+    'cloud_binding_pending_',
+    'cloud_adopt_baseline_',
+  ];
+  for (final key in box.getKeys().toList()) {
+    final k = key.toString();
+    if (prefixes.any(k.startsWith)) {
+      await box.remove(key);
+    }
+  }
+}
+
+/// 同步状态文件存储：每个账号一个 JSON 文件（应用文档目录 `cloud_sync/<uid>.json`）。
+///
+/// 影子快照里包含全部笔记/待办等记录的内容副本，体积随数据增长；
+/// 放进独立文件而不是 GetStorage，避免每次写入都重写整个 GetStorage 容器、也避免拖慢其它配置读写。
+class CloudSyncStateStore {
+  CloudSyncStateStore._();
+
+  static const String _dirName = 'cloud_sync';
+
+  static Future<Directory> _dir() async {
+    final docs = await getApplicationDocumentsDirectory();
+    final dir = Directory('${docs.path}/$_dirName');
+    if (!await dir.exists()) {
+      await dir.create(recursive: true);
+    }
+    return dir;
+  }
+
+  static String _safeUid(String uid) => uid.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
+
+  static Future<File> _file(String uid) async {
+    final dir = await _dir();
+    return File('${dir.path}/${_safeUid(uid)}.json');
+  }
+
+  /// 读取状态；文件不存在或损坏返回 null
+  static Future<Map<String, dynamic>?> read(String uid) async {
+    try {
+      final file = await _file(uid);
+      if (!await file.exists()) return null;
+      final text = await file.readAsString();
+      if (text.trim().isEmpty) return null;
+      final decoded = jsonDecode(text);
+      if (decoded is Map) return Map<String, dynamic>.from(decoded);
+    } catch (_) {
+      // 文件损坏：当作没有状态处理（下一次同步会按全量差分重建）
+    }
+    return null;
+  }
+
+  /// 原子写入（先写临时文件再重命名）
+  static Future<void> write(String uid, Map<String, dynamic> data) async {
+    final file = await _file(uid);
+    final tmp = File('${file.path}.tmp');
+    await tmp.writeAsString(jsonEncode(data), flush: true);
+    try {
+      await tmp.rename(file.path);
+    } catch (_) {
+      // 某些平台重命名覆盖可能失败：退回直接写入
+      if (await tmp.exists()) await tmp.delete();
+      await file.writeAsString(jsonEncode(data), flush: true);
+    }
+  }
+
+  static Future<void> delete(String uid) async {
+    try {
+      final file = await _file(uid);
+      if (await file.exists()) await file.delete();
+    } catch (_) {}
+  }
+
+  static Future<void> deleteAll() async {
+    try {
+      final docs = await getApplicationDocumentsDirectory();
+      final dir = Directory('${docs.path}/$_dirName');
+      if (await dir.exists()) {
+        await dir.delete(recursive: true);
+      }
+    } catch (_) {}
   }
 }

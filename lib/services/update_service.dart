@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
 
 /// 检查更新 / 下载安装包相关异常。
@@ -25,6 +26,7 @@ class LatestRelease {
     required this.notes,
     required this.downloadUrl,
     required this.assetSize,
+    this.sha256 = '',
   });
 
   /// 规范化后的版本号，如 26.1223.1958。
@@ -41,6 +43,18 @@ class LatestRelease {
 
   /// 安装包大小（字节），未知时为 0。
   final int assetSize;
+
+  /// 安装包 SHA-256（小写十六进制）；GitHub 未提供时为空串，此时仅校验大小。
+  final String sha256;
+
+  static String parseDigest(dynamic digest) {
+    final raw = (digest ?? '').toString().trim().toLowerCase();
+    if (raw.startsWith('sha256:')) {
+      final hex = raw.substring('sha256:'.length);
+      if (RegExp(r'^[0-9a-f]{64}$').hasMatch(hex)) return hex;
+    }
+    return '';
+  }
 }
 
 /// 检查更新服务：从 GitHub Releases 获取最新版本并下载 APK。
@@ -480,12 +494,14 @@ class UpdateService {
       }
 
       final sizeValue = apkAsset == null ? null : apkAsset['size'];
+      final digestValue = apkAsset == null ? null : apkAsset['digest'];
       return LatestRelease(
         version: version,
         tagName: tag.isNotEmpty ? tag : 'v$version',
         notes: markdownNotesToText((json['body'] ?? '').toString()),
         downloadUrl: downloadUrl,
         assetSize: sizeValue is num ? sizeValue.toInt() : 0,
+        sha256: LatestRelease.parseDigest(digestValue),
       );
     } on UpdateException {
       rethrow;
@@ -531,11 +547,16 @@ class UpdateService {
   }
 
   /// 下载安装包到 [target]，通过 [onProgress] 回报进度。
+  ///
+  /// 下载过程中同步计算 SHA-256；[expectedBytes] > 0 时校验文件大小，
+  /// [expectedSha256] 非空时校验摘要，不匹配会删除文件并抛 [UpdateException]。
   static Future<File> downloadApk(
     String url,
     File target, {
     required void Function(int received, int total) onProgress,
     required bool Function() isCanceled,
+    int expectedBytes = 0,
+    String expectedSha256 = '',
   }) async {
     final client = HttpClient()
       ..connectionTimeout = const Duration(seconds: 20);
@@ -554,20 +575,32 @@ class UpdateService {
         await target.delete();
       }
       sink = target.openWrite();
+      final digestSink = _DigestSink();
+      final digestInput = sha256.startChunkedConversion(digestSink);
       var received = 0;
       onProgress(0, total);
       await for (final chunk in resp.timeout(const Duration(seconds: 60))) {
         if (isCanceled()) throw UpdateCanceledException();
         sink.add(chunk);
+        digestInput.add(chunk);
         received += chunk.length;
         onProgress(received, total);
       }
+      digestInput.close();
       await sink.flush();
       await sink.close();
       sink = null;
       if (isCanceled()) throw UpdateCanceledException();
       if (total > 0 && received != total) {
         throw UpdateException('安装包下载不完整，请重试');
+      }
+      if (expectedBytes > 0 && received != expectedBytes) {
+        throw UpdateException('安装包大小与发布信息不一致，已取消安装，请重试');
+      }
+      if (expectedSha256.isNotEmpty &&
+          digestSink.value.toString().toLowerCase() !=
+              expectedSha256.toLowerCase()) {
+        throw UpdateException('安装包完整性校验失败（SHA-256 不匹配），已取消安装');
       }
       return target;
     } on UpdateException {
@@ -628,4 +661,19 @@ class UpdateService {
     }
     return error.toString();
   }
+}
+
+/// 收集流式计算得到的 SHA-256 摘要
+class _DigestSink implements Sink<Digest> {
+  Digest? _digest;
+
+  Digest get value => _digest ?? sha256.convert(const <int>[]);
+
+  @override
+  void add(Digest data) {
+    _digest = data;
+  }
+
+  @override
+  void close() {}
 }

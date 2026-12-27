@@ -1,12 +1,15 @@
 import 'dart:async';
 
 import 'package:cabbbage/components/my_quote_footer.dart';
+import 'package:cabbbage/components/note_image.dart';
 import 'package:cabbbage/models/database.dart';
 import 'package:cabbbage/models/note.dart';
 import 'package:cabbbage/pages/notePage/note_editor.dart';
+import 'package:cabbbage/tools/tools.dart';
 import 'package:clipboard/clipboard.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:cabbbage/theme/glass.dart';
 
 /// 编辑笔记：所见即所得富文本编辑 + 300ms 防抖自动保存
@@ -24,18 +27,42 @@ class _EditNotePageState extends State<EditNotePage> {
   late final NoteEditingController _controller;
   Timer? _debounce;
   String _savedText = '';
+  List<String> _images = [];
+  List<String> _savedImages = [];
   String _saveState = '已保存';
   int _cabId = 250;
   bool _isLiked = false;
+  bool _picking = false;
+
+  /// 打开页面时没有拿到有效的笔记参数：提示并自动返回，避免类型转换崩溃
+  bool _invalidArgument = false;
 
   @override
   void initState() {
     super.initState();
-    _note = Get.arguments as Note;
+    final arg = Get.arguments;
+    if (arg is! Note) {
+      _invalidArgument = true;
+      _note = Note()
+        ..text = ''
+        ..cabId = 250;
+      _controller = NoteEditingController(text: '');
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        Get.snackbar('提示', '这条笔记已不存在或已被删除',
+            duration: const Duration(seconds: 1),
+            snackPosition: SnackPosition.BOTTOM);
+        Navigator.of(context).maybePop();
+      });
+      return;
+    }
+    _note = arg;
     _cabId = _note.cabId;
     _isLiked = _note.isLiked;
     _controller = NoteEditingController(text: _note.text);
     _savedText = _note.text;
+    _images = List<String>.from(_note.images);
+    _savedImages = List<String>.from(_note.images);
     _controller.addListener(_onChanged);
   }
 
@@ -43,14 +70,27 @@ class _EditNotePageState extends State<EditNotePage> {
   void dispose() {
     _debounce?.cancel();
     // 离开页面时兜底落盘，避免刚输入不到 300ms 的内容丢失
-    final text = _controller.text;
-    if (text != _savedText) {
-      _savedText = text;
-      ndb.updateNote(_note.id, text);
+    if (!_invalidArgument) {
+      final text = _controller.text;
+      if (text != _savedText || !_sameImages(_images, _savedImages)) {
+        _savedText = text;
+        _savedImages = List<String>.from(_images);
+        ndb.updateNote(_note.id, text, images: _images).catchError((Object e) {
+          debugPrint('[笔记] 离开页面兜底保存失败：$e');
+        });
+      }
     }
     _controller.removeListener(_onChanged);
     _controller.dispose();
     super.dispose();
+  }
+
+  static bool _sameImages(List<String> a, List<String> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
   }
 
   void _onChanged() {
@@ -65,16 +105,60 @@ class _EditNotePageState extends State<EditNotePage> {
   Future<void> _flush() async {
     _debounce?.cancel();
     final text = _controller.text;
-    if (text == _savedText) {
+    final images = List<String>.from(_images);
+    if (text == _savedText && _sameImages(images, _savedImages)) {
       if (mounted && _saveState != '已保存') {
         setState(() => _saveState = '已保存');
       }
       return;
     }
     _savedText = text;
-    await ndb.updateNote(_note.id, text);
+    _savedImages = images;
+    await ndb.updateNote(_note.id, text, images: images);
     if (!mounted) return;
-    setState(() => _saveState = _controller.text == _savedText ? '已保存' : '保存中…');
+    setState(() => _saveState =
+        (_controller.text == _savedText && _sameImages(_images, _savedImages))
+            ? '已保存'
+            : '保存中…');
+  }
+
+  Future<void> _pickImages() async {
+    if (_picking) return;
+    _picking = true;
+    try {
+      final picked = await ImagePicker().pickMultiImage();
+      if (picked.isEmpty) return;
+      final added = <String>[];
+      for (final p in picked) {
+        added.add(await Tools.savePickedImageToAppDir(p.path));
+      }
+      if (!mounted) return;
+      setState(() {
+        _images.addAll(added);
+        _saveState = '保存中…';
+      });
+      await _flush();
+    } catch (e) {
+      if (!mounted) return;
+      Get.snackbar('失败', '图片添加失败：$e',
+          duration: const Duration(seconds: 2),
+          snackPosition: SnackPosition.BOTTOM);
+    } finally {
+      _picking = false;
+    }
+  }
+
+  Future<void> _removeImage(int index) async {
+    if (index < 0 || index >= _images.length) return;
+    setState(() {
+      _images.removeAt(index);
+      _saveState = '保存中…';
+    });
+    await _flush();
+  }
+
+  void _previewImage(int index) {
+    showNoteImageViewer(context, _images, initialIndex: index);
   }
 
   void _snack(String msg) {
@@ -117,7 +201,8 @@ class _EditNotePageState extends State<EditNotePage> {
       ..createdTime = _note.createdTime
       ..lastEditedTime = _note.lastEditedTime
       ..cabId = _cabId
-      ..isLiked = _isLiked;
+      ..isLiked = _isLiked
+      ..images = List<String>.from(_images);
     Get.toNamed('/shareNote', arguments: current);
   }
 
@@ -211,6 +296,9 @@ class _EditNotePageState extends State<EditNotePage> {
 
   @override
   Widget build(BuildContext context) {
+    if (_invalidArgument) {
+      return const Scaffold(body: SizedBox.shrink());
+    }
     final scheme = Theme.of(context).colorScheme;
     final menuShape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(12),
@@ -339,6 +427,9 @@ class _EditNotePageState extends State<EditNotePage> {
                     minLines: 15,
                     statusPills: _statusPills(),
                     saveState: _saveState,
+                    images: _images,
+                    onRemoveImage: _removeImage,
+                    onTapImage: _previewImage,
                   ),
                   // 随机语录：页面内容最后一项，随页面滚动
                   const MyQuoteFooter(padding: EdgeInsets.fromLTRB(18, 18, 18, 8)),
@@ -347,7 +438,10 @@ class _EditNotePageState extends State<EditNotePage> {
             ),
           ),
           // 底部固定格式工具栏，随键盘上浮
-          NoteFormatBar(controller: _controller),
+          NoteFormatBar(
+            controller: _controller,
+            onPickImage: _pickImages,
+          ),
         ],
       ),
     );

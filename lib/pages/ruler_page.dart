@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:cabbbage/services/cloud/cloud_sync_service.dart';
 import 'package:cabbbage/theme/glass.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -59,6 +60,7 @@ class _RulerPageState extends State<RulerPage> {
 
   void _persistScale(double value) {
     _box.write(_scaleStorageKey, value);
+    notifyCloudLocalChanged();
   }
 
   Future<void> _openCalibration() async {

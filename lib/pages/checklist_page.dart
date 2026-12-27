@@ -586,7 +586,6 @@ class _CheckListPageState extends State<CheckListPage> {
       builder: (ctx) {
         return StatefulBuilder(
           builder: (ctx, setLocalState) {
-            final scheme = Theme.of(ctx).colorScheme;
             return GlassAlertDialog(
               backgroundColor: kitCard(ctx),
               surfaceTintColor: Colors.transparent,
@@ -879,10 +878,14 @@ class _CheckListPageState extends State<CheckListPage> {
             fontSize: 18, fontWeight: FontWeight.w700, color: kitInk(context)),
       ),
       actions: [
-        Center(child: _buildEditButton(context)),
-        const SizedBox(width: 6),
-        Center(child: _buildAppBarAddButton(context)),
-        const SizedBox(width: 14),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _buildEditButton(context),
+            const SizedBox(width: 4),
+            _buildAppBarAddButton(context),
+          ],
+        ),
       ],
     );
   }
@@ -983,7 +986,7 @@ class _CheckListPageState extends State<CheckListPage> {
     final enabled = done > 0;
     final fg = enabled
         ? kitSub(context)
-        : kitSub(context).withOpacity(0.4);
+        : kitSub(context).withValues(alpha: 0.4);
     return Padding(
       padding: const EdgeInsets.only(top: 6, bottom: 2),
       child: Center(
@@ -1013,7 +1016,7 @@ class _CheckListPageState extends State<CheckListPage> {
         borderRadius: BorderRadius.circular(99),
         boxShadow: [
           BoxShadow(
-            color: kKitGreen.withOpacity(0.45),
+            color: kKitGreen.withValues(alpha: 0.45),
             blurRadius: 6,
             spreadRadius: 1,
           ),
@@ -1085,7 +1088,7 @@ class _CheckListPageState extends State<CheckListPage> {
           size: 20,
           color: _editing
               ? kitAccent(context)
-              : kitSub(context).withOpacity(0.75),
+              : kitSub(context).withValues(alpha: 0.75),
         ),
       ),
     );
@@ -1113,7 +1116,7 @@ class _CheckListPageState extends State<CheckListPage> {
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
             color: isItemTarget
-                ? kitAccent(context).withOpacity(0.85)
+                ? kitAccent(context).withValues(alpha: 0.85)
                 : kitLine(context),
             width: 1.25,
           ),
@@ -1252,7 +1255,7 @@ class _CheckListPageState extends State<CheckListPage> {
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(6)),
                   side: BorderSide(
-                      color: kitSub(context).withOpacity(0.6), width: 1.5),
+                      color: kitSub(context).withValues(alpha: 0.6), width: 1.5),
                   materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   visualDensity: VisualDensity.compact,
                 ),
@@ -1325,7 +1328,7 @@ class _CheckListPageState extends State<CheckListPage> {
               _MiniIconButton(
                 icon: Icons.delete_outline_rounded,
                 tooltip: '删除物品',
-                color: kitDanger(context).withOpacity(0.9),
+                color: kitDanger(context).withValues(alpha: 0.9),
                 onTap: () => _confirmDeleteItem(panelIndex, itemIndex, item),
               ),
               Semantics(

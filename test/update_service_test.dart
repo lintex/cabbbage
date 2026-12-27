@@ -109,4 +109,19 @@ void main() {
       );
     });
   });
+
+  group('安装包摘要解析', () {
+    test('解析 GitHub Release 的 sha256 digest', () {
+      final hex = 'a' * 64;
+      expect(LatestRelease.parseDigest('sha256:$hex'), hex);
+      expect(LatestRelease.parseDigest('SHA256:${'B' * 64}'), 'b' * 64);
+    });
+
+    test('非法或缺失的 digest 返回空串', () {
+      expect(LatestRelease.parseDigest(null), '');
+      expect(LatestRelease.parseDigest(''), '');
+      expect(LatestRelease.parseDigest('md5:1234'), '');
+      expect(LatestRelease.parseDigest('sha256:1234'), '');
+    });
+  });
 }

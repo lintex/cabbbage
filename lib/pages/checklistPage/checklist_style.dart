@@ -22,13 +22,13 @@ Color kitCard(BuildContext context) => glassFill(context);
 
 /// 卡片内部更浅/更深的嵌入区域底色。
 Color kitInset(BuildContext context) => kitDark(context)
-    ? Colors.white.withOpacity(0.04)
-    : Colors.black.withOpacity(0.035);
+    ? Colors.white.withValues(alpha: 0.04)
+    : Colors.black.withValues(alpha: 0.035);
 
 /// 细分割线 / 卡片描边。
 Color kitLine(BuildContext context) => kitDark(context)
-    ? Colors.white.withOpacity(0.07)
-    : Colors.black.withOpacity(0.07);
+    ? Colors.white.withValues(alpha: 0.07)
+    : Colors.black.withValues(alpha: 0.07);
 
 Color kitInk(BuildContext context) =>
     Theme.of(context).colorScheme.inversePrimary;
@@ -37,7 +37,7 @@ Color kitSub(BuildContext context) => Theme.of(context).colorScheme.tertiary;
 
 /// 绿色浅底（选中态、提示底色、目标分类高亮）。
 Color kitAccentSoft(BuildContext context) =>
-    kKitGreen.withOpacity(kitDark(context) ? 0.20 : 0.18);
+    kKitGreen.withValues(alpha: kitDark(context) ? 0.20 : 0.18);
 
 /// 删除等危险操作的提示色。
 Color kitDanger(BuildContext context) => kitDark(context)
@@ -46,7 +46,7 @@ Color kitDanger(BuildContext context) => kitDark(context)
 
 /// 拖动时的浮层卡片底色（比普通卡片更亮 / 更白一点）。
 Color kitGhostBg(BuildContext context) => Color.alphaBlend(
-      Colors.white.withOpacity(kitDark(context) ? 0.10 : 0.72),
+      Colors.white.withValues(alpha: kitDark(context) ? 0.10 : 0.72),
       kitCard(context),
     );
 
@@ -75,7 +75,7 @@ class KitCountChip extends StatelessWidget {
       bg = kitAccentSoft(context);
       fg = kitAccent(context);
     } else {
-      bg = dark ? Colors.white.withOpacity(0.06) : Colors.black.withOpacity(0.05);
+      bg = dark ? Colors.white.withValues(alpha: 0.06) : Colors.black.withValues(alpha: 0.05);
       fg = kitSub(context);
     }
     return Container(
@@ -128,12 +128,12 @@ class KitPanelGhost extends StatelessWidget {
                 color: kitGhostBg(context),
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(
-                  color: kitAccent(context).withOpacity(0.65),
+                  color: kitAccent(context).withValues(alpha: 0.65),
                   width: 1.4,
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(kitDark(context) ? 0.42 : 0.22),
+                    color: Colors.black.withValues(alpha: kitDark(context) ? 0.42 : 0.22),
                     blurRadius: 22,
                     offset: const Offset(0, 10),
                   ),
@@ -196,12 +196,12 @@ class KitItemGhost extends StatelessWidget {
                 color: kitGhostBg(context),
                 borderRadius: BorderRadius.circular(13),
                 border: Border.all(
-                  color: kitAccent(context).withOpacity(0.65),
+                  color: kitAccent(context).withValues(alpha: 0.65),
                   width: 1.4,
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(kitDark(context) ? 0.42 : 0.22),
+                    color: Colors.black.withValues(alpha: kitDark(context) ? 0.42 : 0.22),
                     blurRadius: 20,
                     offset: const Offset(0, 8),
                   ),
@@ -218,7 +218,7 @@ class KitItemGhost extends StatelessWidget {
                       border: Border.all(
                         color: checked
                             ? kKitGreen
-                            : kitSub(context).withOpacity(0.65),
+                            : kitSub(context).withValues(alpha: 0.65),
                         width: 1.6,
                       ),
                     ),

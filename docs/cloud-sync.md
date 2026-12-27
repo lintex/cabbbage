@@ -17,6 +17,7 @@ Flutter App（本地优先）
               ▼
 Cloudflare Worker（cloudflare/src/index.js，零依赖）
  ├─ /api/auth/*   注册、登录（PBKDF2-SHA256 + 盐）、登出
+├─ /api/account/delete 注销账号（验证密码后删除全部记录与附件）
  ├─ /api/me       当前用户
  ├─ /api/sync     推送本地变更 + 拉取 since 之后的变更（LWW 冲突裁决）
  ├─ /api/records  记录 CRUD（列表 / 单条查 / 改 / 软删）
@@ -190,6 +191,7 @@ node --test test/*.test.mjs
 | POST | `/api/auth/register` | 否 | 注册 `{email, password}` → `{token, expiresAt, user}` |
 | POST | `/api/auth/login` | 否 | 登录 `{email, password}` → `{token, expiresAt, user}` |
 | POST | `/api/auth/logout` | 是 | 登出；`{all:true}` 会让该账号所有 token 立即失效 |
+| POST | `/api/account/delete` | 是 | 注销账号 `{password}`：校验密码后删除全部记录、R2 附件与账号本身（不可恢复） |
 | GET | `/api/me` | 是 | 当前登录用户 |
 | POST | `/api/sync` | 是 | 增量同步 `{since, changes[]}` → `{cursor, hasMore, changes[], conflicts[]}` |
 | GET | `/api/records?collection=&since=&limit=&includeDeleted=` | 是 | 当前用户的记录列表 |
@@ -197,7 +199,7 @@ node --test test/*.test.mjs
 | PUT | `/api/records/:collection/:id` | 是 | 新增或修改 `{data, updatedAt?}` |
 | DELETE | `/api/records/:collection/:id?updatedAt=` | 是 | 软删除（写墓碑） |
 | GET | `/api/files?limit=&cursor=` | 是 | 列出当前账号自己的图片附件 `{files:[{name,size,uploaded}], hasMore, nextCursor}` |
-| PUT | `/api/files/:name` | 是 | 上传图片附件：原始二进制 body，`Content-Type: image/*`，≤ 10MB → `{ok,name,size,contentType}` |
+| PUT | `/api/files/:name` | 是 | 上传图片附件：原始二进制 body，`Content-Type` 仅限 jpeg/png/gif/webp/bmp/heic/heif，≤ 10MB，每账号总量 ≤ 500MB → `{ok,name,size,contentType}` |
 | GET | `/api/files/:name` | 是 | 下载图片附件（返回二进制） |
 | HEAD | `/api/files/:name` | 是 | 检查附件是否存在（`Content-Length` / `Content-Type`） |
 | DELETE | `/api/files/:name` | 是 | 删除图片附件 |
@@ -205,6 +207,7 @@ node --test test/*.test.mjs
 约定：
 
 - 鉴权头：`Authorization: Bearer <token>`；token 为 HS256 JWT，30 天有效，payload 含 `sub`（用户 id）与 `tv`（token_version）。
+- 注册密码至少 8 位（已有账号的旧密码仍可登录）；登录失败、注册、注销均有限流：登录同 IP+邮箱 10 分钟最多失败 10 次，注册同 IP 每小时最多 20 次，注销同账号 10 分钟最多失败 5 次（单 isolate 内存计数，超出返回 429）。
 - 错误统一为 `{"error":{"code":"...","message":"..."}}`，常见状态码：400 参数错误 / 401 未登录或 token 失效 / 404 不存在 / 409 邮箱已注册 / 413 数据或文件过大 / 415 非图片类型 / 501 服务端未绑定 R2（`R2_NOT_CONFIGURED`）。
 - 冲突策略 **Last-Write-Wins**：每条记录带 `updatedAt`（毫秒），只有 `传入 updatedAt >= 库中 updatedAt` 才会覆盖；否则该条不生效，服务端在 `conflicts` 里返回当前版本，客户端以服务端为准。
 - 同步游标 `cursor` 是服务端按用户分配的变更序号 `seq` 水位：客户端下次带 `since = cursor` 即可增量拉取；`hasMore = true` 时继续拉取下一页。

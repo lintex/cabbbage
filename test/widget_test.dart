@@ -1,5 +1,4 @@
 import 'package:cabbbage/models/rank_standard.dart';
-import 'package:cabbbage/pages/about_page.dart';
 import 'package:cabbbage/theme/theme.dart';
 import 'package:cabbbage/tools/app_version.dart';
 import 'package:cabbbage/tools/pace_math.dart';

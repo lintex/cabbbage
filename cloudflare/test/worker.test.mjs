@@ -618,3 +618,90 @@ test('R2 附件列表：仅返回自己的文件 / 分页 / 未绑定 R2 降级'
   assert.equal(noBucket.status, 501);
   assert.equal(noBucket.json.error.code, 'R2_NOT_CONFIGURED');
 });
+
+test('密码强度、图片格式白名单与登录限流', async () => {
+  const env = makeEnv();
+
+  // 注册密码至少 8 位
+  const weak = await api(env, 'POST', '/api/auth/register', {
+    body: { email: 'weak@example.com', password: '1234567' },
+  });
+  assert.equal(weak.status, 400);
+  assert.equal(weak.json.error.code, 'INVALID_PASSWORD');
+  const ok = await register(env, 'strong@example.com', '12345678');
+  assert.ok(ok.token);
+
+  // 图片附件只允许常见位图格式（SVG 等带脚本风险的格式被拒）
+  const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0]);
+  const svg = await rawApi(env, 'PUT', '/api/files/a.svg', {
+    token: ok.token,
+    body: jpeg,
+    contentType: 'image/svg+xml',
+  });
+  assert.equal(svg.status, 415);
+
+  // 同一 IP + 邮箱连续失败 10 次后返回 429
+  for (let i = 0; i < 10; i++) {
+    const bad = await api(env, 'POST', '/api/auth/login', {
+      body: { email: 'strong@example.com', password: 'wrong-password' },
+    });
+    assert.equal(bad.status, 401);
+  }
+  const blocked = await api(env, 'POST', '/api/auth/login', {
+    body: { email: 'strong@example.com', password: '12345678' },
+  });
+  assert.equal(blocked.status, 429);
+  assert.equal(blocked.json.error.code, 'TOO_MANY_REQUESTS');
+});
+
+test('注销账号：密码校验、清空云端记录与 R2 附件、token 失效', async () => {
+  const env = makeEnv();
+  const user = await register(env, 'delete-me@example.com', 'password123');
+  const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 9, 8, 7]);
+
+  const put = await api(env, 'POST', '/api/sync', {
+    token: user.token,
+    body: {
+      since: 0,
+      changes: [
+        {
+          collection: 'notes',
+          id: 'note-1',
+          data: { text: 'hello', cabId: 250 },
+          updatedAt: Date.now(),
+        },
+      ],
+    },
+  });
+  assert.equal(put.status, 200);
+  const up = await rawApi(env, 'PUT', '/api/files/pic.jpg', {
+    token: user.token,
+    body: jpeg,
+    contentType: 'image/jpeg',
+  });
+  assert.equal(up.status, 200);
+
+  // 未登录不能注销
+  assert.equal((await api(env, 'POST', '/api/account/delete', { body: { password: 'password123' } })).status, 401);
+  // 密码错误 → 403，数据保留
+  const wrong = await api(env, 'POST', '/api/account/delete', {
+    token: user.token,
+    body: { password: 'nope-nope' },
+  });
+  assert.equal(wrong.status, 403);
+  // 正确密码 → 200
+  const done = await api(env, 'POST', '/api/account/delete', {
+    token: user.token,
+    body: { password: 'password123' },
+  });
+  assert.equal(done.status, 200);
+  assert.equal(done.json.ok, true);
+
+  // 账号与记录、附件全部清空，旧 token 失效
+  assert.equal((await api(env, 'GET', '/api/me', { token: user.token })).status, 401);
+  assert.equal((await api(env, 'POST', '/api/auth/login', { body: { email: 'delete-me@example.com', password: 'password123' } })).status, 401);
+  assert.equal(env.BUCKET.store.size, 0);
+  const restarted = await register(env, 'delete-me@example.com', 'password123');
+  const pull = await api(env, 'POST', '/api/sync', { token: restarted.token, body: { since: 0, changes: [] } });
+  assert.equal(pull.json.changes.length, 0);
+});

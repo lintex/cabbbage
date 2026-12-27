@@ -51,22 +51,31 @@ class MyButton extends StatelessWidget {
     } else if (isNeutral) {
       fg = isDark ? Colors.white : Colors.black87;
     } else {
-      fg = bg!.computeLuminance() > 0.45 ? Colors.black87 : Colors.white;
+      fg = bg.computeLuminance() > 0.45 ? Colors.black87 : Colors.white;
     }
-    return GlassButton.custom(
-      onTap: onPressed,
-      // 不指定 shape 时 GlassButton.custom 默认是 LiquidOval（正椭圆），
-      // 宽按钮会被画成又扁又长的椭圆；统一改成大圆角（1000）的超椭圆胶囊。
-      shape: const LiquidRoundedSuperellipse(borderRadius: 1000),
-      style: isNeutral ? GlassButtonStyle.filled : GlassButtonStyle.prominent,
-      tintColor: isNeutral ? null : bg,
-      height: 48,
-      child: Text(
-        text,
-        style: TextStyle(
-          fontSize: 16,
-          fontWeight: FontWeight.w500,
-          color: fg,
+    // GlassButton.custom 不带内置内边距，会紧贴文字裁成按钮；这里自己补上
+    // 水平内边距和最小宽度（与原 ElevatedButton 的 100×48 下限一致），
+    // 避免「检查更新」「确定」这类短文字按钮被挤成窄椭圆。
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minWidth: 100),
+      child: GlassButton.custom(
+        onTap: onPressed,
+        // 不指定 shape 时 GlassButton.custom 默认是 LiquidOval（正椭圆），
+        // 宽按钮会被画成又扁又长的椭圆；统一改成大圆角（1000）的超椭圆胶囊。
+        shape: const LiquidRoundedSuperellipse(borderRadius: 1000),
+        style: isNeutral ? GlassButtonStyle.filled : GlassButtonStyle.prominent,
+        tintColor: isNeutral ? null : bg,
+        height: 48,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Text(
+            text,
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w500,
+              color: fg,
+            ),
+          ),
         ),
       ),
     );
