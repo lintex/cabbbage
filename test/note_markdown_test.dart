@@ -1,5 +1,6 @@
 import 'package:cabbbage/components/my_markdown_text.dart';
 import 'package:cabbbage/components/my_read_more_text.dart';
+import 'package:cabbbage/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -58,7 +59,7 @@ void main() {
       expect(code.style?.fontFamily, 'monospace');
 
       final quoteMark = leaves.firstWhere((s) => s.text!.startsWith('>'));
-      expect(quoteMark.style?.color, const Color(0xFF6557C8));
+      expect(quoteMark.style?.color, kAccentPurple.light);
       final quoteText = leaves.firstWhere((s) => s.text == '引用的话');
       expect(quoteText.style?.fontStyle, FontStyle.italic);
     });
@@ -72,10 +73,10 @@ void main() {
       final leaves = _leaves(span);
       expect(
           leaves.firstWhere((s) => s.text == 'code').style?.color,
-          const Color(0xFFFF9DB8));
+          kAccentPink.dark);
       expect(
           leaves.firstWhere((s) => s.text == 'quote').style?.color,
-          const Color(0xFFB9AEFF));
+          kAccentPurple.dark);
     });
 
     test('未闭合的标记按普通文本显示', () {

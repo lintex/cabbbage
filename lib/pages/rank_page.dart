@@ -4,6 +4,7 @@ import 'package:cabbbage/components/my_quote_footer.dart';
 import 'package:cabbbage/components/my_section_card.dart';
 import 'package:cabbbage/models/rank_standard.dart';
 import 'package:cabbbage/tools/pace_math.dart';
+import 'package:cabbbage/theme/app_colors.dart';
 import 'package:cabbbage/theme/glass.dart';
 import 'package:flutter/material.dart';
 
@@ -34,42 +35,45 @@ class _RankPageState extends State<RankPage> {
 
   Widget _chip(String label, bool selected, VoidCallback onTap) {
     final scheme = Theme.of(context).colorScheme;
-    final accent = Theme.of(context).focusColor;
+    final accentFill = kAccentGreen.fill(context);
+    final accentOn = kAccentGreen.on(context);
     return GestureDetector(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
         decoration: BoxDecoration(
-          color: selected ? accent : scheme.surface,
+          color: selected ? accentFill : scheme.surface,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: selected ? accent : scheme.outline),
+          border: Border.all(
+              color: selected ? kAccentGreen.base : scheme.outline),
         ),
         child: Text(
           label,
           style: TextStyle(
             fontSize: 13,
             fontWeight: selected ? FontWeight.bold : FontWeight.normal,
-            color: selected ? Colors.white : scheme.inversePrimary,
+            color: selected ? accentOn : scheme.inversePrimary,
           ),
         ),
       ),
     );
   }
 
-  Color _gradeColor(String grade) {
+  /// 等级强调色：精英橙 / 一级绿 / 二级蓝 / 未达标灰。
+  AppAccent _gradeAccent(String grade) {
     switch (grade) {
       case '精英级':
-        return const Color(0xFFFF9500);
+        return kAccentOrange;
       case '一级':
-        return const Color(0xFF08C160);
+        return kAccentGreen;
       case '二级':
-        return const Color(0xFF3370FF);
+        return kAccentBlue;
       default:
-        return Colors.grey;
+        return kAccentGrey;
     }
   }
 
-  Widget _thresholdRow(String label, int seconds, Color color) {
+  Widget _thresholdRow(String label, int seconds, AppAccent accent) {
     final scheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 5),
@@ -78,7 +82,8 @@ class _RankPageState extends State<RankPage> {
           Container(
             width: 8,
             height: 8,
-            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+            decoration: BoxDecoration(
+                color: accent.ink(context), shape: BoxShape.circle),
           ),
           const SizedBox(width: 8),
           SizedBox(
@@ -253,7 +258,7 @@ class _RankPageState extends State<RankPage> {
                         style: TextStyle(
                           fontSize: 34,
                           fontWeight: FontWeight.bold,
-                          color: _gradeColor(result.grade),
+                          color: _gradeAccent(result.grade).ink(context),
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -265,12 +270,9 @@ class _RankPageState extends State<RankPage> {
                       const SizedBox(height: 12),
                       Divider(color: scheme.outline, height: 1),
                       const SizedBox(height: 8),
-                      _thresholdRow('精英级', result.elite,
-                          const Color(0xFFFF9500)),
-                      _thresholdRow(
-                          '一级', result.first, const Color(0xFF08C160)),
-                      _thresholdRow(
-                          '二级', result.second, const Color(0xFF3370FF)),
+                      _thresholdRow('精英级', result.elite, kAccentOrange),
+                      _thresholdRow('一级', result.first, kAccentGreen),
+                      _thresholdRow('二级', result.second, kAccentBlue),
                     ],
                   ),
           ),

@@ -12,6 +12,7 @@ import 'package:cabbbage/tools/markdown_exporter.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
+import 'package:cabbbage/theme/app_colors.dart';
 import 'package:cabbbage/theme/glass.dart';
 
 /// 设置页：昵称、深色模式（自动跟随系统 / 手动）、字体三档、系统管理、关于。
@@ -216,7 +217,8 @@ class _SettingPageState extends State<SettingPage> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final accent = Theme.of(context).focusColor;
+    final accentFill = kAccentGreen.fill(context);
+    final accentOn = kAccentGreen.on(context);
     final fontCtrl = Get.find<FontScaleController>();
 
     return Scaffold(
@@ -250,7 +252,7 @@ class _SettingPageState extends State<SettingPage> {
             title: '自动切换黑夜模式',
             trailing: Switch(
               value: _autoDarkMode,
-              activeColor: Colors.lightGreen,
+              activeColor: kAccentGreen.base,
               onChanged: (v) {
                 setState(() => _autoDarkMode = v);
                 box.write('autoDarkMode', v);
@@ -270,7 +272,7 @@ class _SettingPageState extends State<SettingPage> {
               title: '黑夜模式',
               trailing: Switch(
                 value: _isDarkMode,
-                activeColor: Colors.lightGreen,
+                activeColor: kAccentGreen.base,
                 onChanged: (v) {
                   setState(() => _isDarkMode = v);
                   box.write('isDarkMode', v);
@@ -312,7 +314,9 @@ class _SettingPageState extends State<SettingPage> {
                             child: Container(
                               padding: const EdgeInsets.symmetric(vertical: 10),
                               decoration: BoxDecoration(
-                                color: selected ? accent : glassFill(context),
+                                color: selected
+                                    ? accentFill
+                                    : glassFill(context),
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: Column(
@@ -323,7 +327,7 @@ class _SettingPageState extends State<SettingPage> {
                                       fontSize: 15,
                                       fontWeight: FontWeight.bold,
                                       color: selected
-                                          ? Colors.white
+                                          ? accentOn
                                           : scheme.inversePrimary,
                                     ),
                                   ),
@@ -333,7 +337,7 @@ class _SettingPageState extends State<SettingPage> {
                                     style: TextStyle(
                                       fontSize: 10,
                                       color: selected
-                                          ? Colors.white70
+                                          ? accentOn.withValues(alpha: 0.75)
                                           : scheme.tertiary,
                                     ),
                                   ),

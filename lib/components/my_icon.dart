@@ -1,3 +1,4 @@
+import 'package:cabbbage/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 
 class MyIcon extends StatelessWidget {
@@ -26,7 +27,8 @@ class MyIcon extends StatelessWidget {
       ),
       child: Icon(
         icon,
-        color: Colors.white,
+        // 前景色随底色亮度自适应：浅底用深色图标，深底用白色图标
+        color: color.computeLuminance() > 0.45 ? kAccentOnDark : Colors.white,
       ),
     );
   }

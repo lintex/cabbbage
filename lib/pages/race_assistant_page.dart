@@ -4,6 +4,7 @@ import 'package:cabbbage/models/database.dart';
 import 'package:cabbbage/models/marathon.dart';
 import 'package:cabbbage/models/race_extra.dart';
 import 'package:cabbbage/pages/raceAssistantPage/race_style.dart';
+import 'package:cabbbage/theme/app_colors.dart';
 import 'package:cabbbage/tools/tools.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -255,20 +256,21 @@ class _RaceAssistantPageState extends State<RaceAssistantPage> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
-                color: kRaceAccent,
+                color: kRaceAccent.fill(context),
                 borderRadius: BorderRadius.circular(11),
               ),
-              child: const Row(
+              child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.add_rounded, size: 17, color: Colors.white),
-                  SizedBox(width: 2),
+                  Icon(Icons.add_rounded,
+                      size: 17, color: kRaceAccent.on(context)),
+                  const SizedBox(width: 2),
                   Text(
                     '添加比赛',
                     style: TextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w600,
-                      color: Colors.white,
+                      color: kRaceAccent.on(context),
                     ),
                   ),
                 ],
@@ -294,7 +296,9 @@ class _RaceAssistantPageState extends State<RaceAssistantPage> {
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
-          color: selected ? kRaceAccent : Colors.transparent,
+          color: selected
+              ? kRaceAccent.fill(context)
+              : Colors.transparent,
           borderRadius: BorderRadius.circular(9),
         ),
         child: Row(
@@ -303,7 +307,7 @@ class _RaceAssistantPageState extends State<RaceAssistantPage> {
             Icon(
               icon,
               size: 15,
-              color: selected ? Colors.white : raceSub(context),
+              color: selected ? kRaceAccent.on(context) : raceSub(context),
             ),
             const SizedBox(width: 4),
             Text(
@@ -311,7 +315,7 @@ class _RaceAssistantPageState extends State<RaceAssistantPage> {
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                color: selected ? Colors.white : raceInk(context),
+                color: selected ? kRaceAccent.on(context) : raceInk(context),
               ),
             ),
           ],
@@ -336,8 +340,8 @@ class _RaceAssistantPageState extends State<RaceAssistantPage> {
                 color: raceTint(context, kRaceAccent),
                 shape: BoxShape.circle,
               ),
-              child:
-                  const Icon(Icons.flag_rounded, size: 36, color: kRaceAccent),
+              child: Icon(Icons.flag_rounded,
+                  size: 36, color: kRaceAccent.ink(context)),
             ),
             const SizedBox(height: 14),
             Text(
@@ -356,8 +360,8 @@ class _RaceAssistantPageState extends State<RaceAssistantPage> {
             const SizedBox(height: 16),
             ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
-                backgroundColor: kRaceAccent,
-                foregroundColor: Colors.white,
+                backgroundColor: kRaceAccent.fill(context),
+                foregroundColor: kRaceAccent.on(context),
                 elevation: 0,
                 padding:
                     const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
@@ -378,7 +382,6 @@ class _RaceAssistantPageState extends State<RaceAssistantPage> {
   // ---------------------------------------------------------------- 下一场比赛
 
   Widget _heroCard(BuildContext context, Marathon? next) {
-    final dark = raceDark(context);
     return Container(
       margin: const EdgeInsets.fromLTRB(18, 6, 18, 4),
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
@@ -387,8 +390,8 @@ class _RaceAssistantPageState extends State<RaceAssistantPage> {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            kRaceAccent.withValues(alpha: dark ? 0.24 : 0.16),
-            kRaceAccent.withValues(alpha: dark ? 0.10 : 0.05),
+            kRaceAccent.tint(context, lightAlpha: 0.16, darkAlpha: 0.24),
+            kRaceAccent.tint(context, lightAlpha: 0.05, darkAlpha: 0.10),
           ],
         ),
         borderRadius: BorderRadius.circular(16),
@@ -396,7 +399,8 @@ class _RaceAssistantPageState extends State<RaceAssistantPage> {
       child: next == null
           ? Row(
               children: [
-                const Icon(Icons.flag_outlined, size: 17, color: kRaceAccent),
+                Icon(Icons.flag_outlined,
+                    size: 17, color: kRaceAccent.ink(context)),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -412,17 +416,17 @@ class _RaceAssistantPageState extends State<RaceAssistantPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Row(
+                      Row(
                         children: [
                           Icon(Icons.flag_rounded,
-                              size: 13, color: kRaceAccent),
-                          SizedBox(width: 4),
+                              size: 13, color: kRaceAccent.ink(context)),
+                          const SizedBox(width: 4),
                           Text(
                             '下一场比赛',
                             style: TextStyle(
                               fontSize: 10.5,
                               fontWeight: FontWeight.w700,
-                              color: kRaceAccent,
+                              color: kRaceAccent.ink(context),
                             ),
                           ),
                         ],
@@ -476,7 +480,7 @@ class _RaceAssistantPageState extends State<RaceAssistantPage> {
                 fontSize: size,
                 fontWeight: FontWeight.w800,
                 height: 1.0,
-                color: cd.expired ? raceSub(context) : kRaceAccent,
+                color: cd.expired ? raceSub(context) : kRaceAccent.ink(context),
                 fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
@@ -496,7 +500,7 @@ class _RaceAssistantPageState extends State<RaceAssistantPage> {
   // ---------------------------------------------------------------- 列表视图
 
   Widget _sectionHeader(
-      String title, int count, Color color, bool expanded, VoidCallback onTap) {
+      String title, int count, AppAccent accent, bool expanded, VoidCallback onTap) {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
@@ -508,7 +512,7 @@ class _RaceAssistantPageState extends State<RaceAssistantPage> {
               width: 4,
               height: 15,
               decoration: BoxDecoration(
-                color: color,
+                color: accent.base,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -522,7 +526,7 @@ class _RaceAssistantPageState extends State<RaceAssistantPage> {
               ),
             ),
             const SizedBox(width: 8),
-            RacePill(text: '$count', color: color),
+            RacePill(text: '$count', accent: accent),
             const Spacer(),
             Icon(
               expanded ? Icons.expand_less_rounded : Icons.expand_more_rounded,
@@ -555,7 +559,7 @@ class _RaceAssistantPageState extends State<RaceAssistantPage> {
   Widget _raceTile(Marathon m) {
     final status = extraCtrl.statusOf(m);
     final ex = extraCtrl.effectiveExtra(m);
-    final statusColor = raceStatusColor(status);
+    final statusAccent = raceStatusAccent(status);
     final cd = raceCountdown(m.time);
     final lotteryHint = status == '待抽签' ? raceLotteryHint(ex) : '';
 
@@ -594,13 +598,13 @@ class _RaceAssistantPageState extends State<RaceAssistantPage> {
                     spacing: 5,
                     runSpacing: 5,
                     children: [
-                      RacePill(text: status, color: statusColor),
+                      RacePill(text: status, accent: statusAccent),
                       if (ex.events.isNotEmpty)
-                        RacePill(text: ex.events, color: kRaceAccent),
+                        RacePill(text: ex.events, accent: kRaceAccent),
                       if (lotteryHint.isNotEmpty)
                         RacePill(
                           text: lotteryHint,
-                          color: statusColor,
+                          accent: statusAccent,
                           icon: Icons.hourglass_top_rounded,
                         ),
                     ],
@@ -793,7 +797,9 @@ class _RaceAssistantPageState extends State<RaceAssistantPage> {
                       fontSize: 15,
                       fontWeight: FontWeight.w800,
                       height: 1.0,
-                      color: isSunday ? kRaceAccent : raceInk(context),
+                      color: isSunday
+                          ? kRaceAccent.ink(context)
+                          : raceInk(context),
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -875,7 +881,7 @@ class _RaceAssistantPageState extends State<RaceAssistantPage> {
                                 ),
                                 RacePill(
                                     text: status,
-                                    color: raceStatusColor(status)),
+                                    accent: raceStatusAccent(status)),
                               ],
                             ),
                           ),
@@ -901,7 +907,7 @@ class _RaceAssistantPageState extends State<RaceAssistantPage> {
                 width: 4,
                 height: 15,
                 decoration: BoxDecoration(
-                  color: kRaceAccent,
+                  color: kRaceAccent.base,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -915,7 +921,7 @@ class _RaceAssistantPageState extends State<RaceAssistantPage> {
                 ),
               ),
               const Spacer(),
-              RacePill(text: '共 $raceCount 场', color: kRaceAccent),
+              RacePill(text: '共 $raceCount 场', accent: kRaceAccent),
             ],
           ),
           const SizedBox(height: 8),

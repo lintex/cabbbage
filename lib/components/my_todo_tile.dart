@@ -1,4 +1,5 @@
 import 'package:cabbbage/components/my_checkbox.dart';
+import 'package:cabbbage/theme/app_colors.dart';
 import 'package:cabbbage/theme/glass.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
@@ -37,7 +38,8 @@ class MyTodoTile extends StatelessWidget {
           SlidableAction(
             onPressed: deleteFunction,
             icon: Icons.close_rounded,
-            backgroundColor: Theme.of(context).colorScheme.error,
+            backgroundColor: kAccentRed.fill(context),
+            foregroundColor: kAccentRed.on(context),
             borderRadius: BorderRadius.circular(16),
           )
         ]),

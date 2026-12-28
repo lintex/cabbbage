@@ -1,31 +1,30 @@
 import 'package:cabbbage/models/race_extra.dart';
+import 'package:cabbbage/theme/app_colors.dart';
 import 'package:cabbbage/tools/tools.dart';
-import 'package:cabbbage/theme/glass.dart';
 import 'package:flutter/material.dart';
 
-/// 比赛助手统一视觉：强调色与仪表盘「马拉松」模块一致（暖橙）。
-const Color kRaceAccent = Color(0xFFE07A3F);
-const Color kRaceGreen = Color(0xFF08C160);
-const Color kRaceBlue = Color(0xFF3370FF);
-const Color kRaceYellow = Color(0xFFF0A44A);
-const Color kRaceRed = Color(0xFFE8736A);
-const Color kRaceGrey = Color(0xFF9AA0A6);
+/// 比赛助手统一视觉：全部取色自统一调色板（见 theme/app_colors.dart）。
+/// 强调色与仪表盘「马拉松」模块一致（橙）。
+const AppAccent kRaceAccent = kAccentOrange;
+const AppAccent kRaceGreen = kAccentGreen;
+const AppAccent kRaceBlue = kAccentBlue;
+const AppAccent kRaceYellow = kAccentAmber;
+const AppAccent kRaceRed = kAccentRed;
+const AppAccent kRaceGrey = kAccentGrey;
 
-bool raceDark(BuildContext context) =>
-    Theme.of(context).brightness == Brightness.dark;
+bool raceDark(BuildContext context) => appIsDark(context);
 
-Color raceInk(BuildContext context) =>
-    Theme.of(context).colorScheme.inversePrimary;
+Color raceInk(BuildContext context) => appInk(context);
 
-Color raceSub(BuildContext context) => Theme.of(context).colorScheme.tertiary;
+Color raceSub(BuildContext context) => appSub(context);
 
-Color raceSurface(BuildContext context) => glassFill(context);
+Color raceSurface(BuildContext context) => appSurface(context);
 
-Color raceTint(BuildContext context, Color color) =>
-    color.withValues(alpha: raceDark(context) ? 0.20 : 0.12);
+Color raceTint(BuildContext context, AppAccent accent) =>
+    accent.tint(context, lightAlpha: 0.12, darkAlpha: 0.20);
 
-/// 11 种比赛状态对应的颜色。
-Color raceStatusColor(String s) {
+/// 11 种比赛状态对应的强调色。
+AppAccent raceStatusAccent(String s) {
   const green = {'已中签', '已完赛', '候补中签', '执裁'};
   const blue = {'待抽签', '已报名'};
   const yellow = {'报名中'};
@@ -145,27 +144,28 @@ class RacePill extends StatelessWidget {
   const RacePill({
     super.key,
     required this.text,
-    required this.color,
+    required this.accent,
     this.icon,
   });
 
   final String text;
-  final Color color;
+  final AppAccent accent;
   final IconData? icon;
 
   @override
   Widget build(BuildContext context) {
+    final fg = accent.ink(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: raceTint(context, color),
+        color: accent.tint(context, lightAlpha: 0.12, darkAlpha: 0.20),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            Icon(icon, size: 11, color: color),
+            Icon(icon, size: 11, color: fg),
             const SizedBox(width: 3),
           ],
           Text(
@@ -173,7 +173,7 @@ class RacePill extends StatelessWidget {
             style: TextStyle(
               fontSize: 10.5,
               fontWeight: FontWeight.w600,
-              color: color,
+              color: fg,
               height: 1.2,
             ),
           ),
@@ -189,13 +189,13 @@ class RaceCardHeader extends StatelessWidget {
     super.key,
     required this.icon,
     required this.title,
-    this.color = kRaceAccent,
+    this.accent = kRaceAccent,
     this.trailing,
   });
 
   final IconData icon;
   final String title;
-  final Color color;
+  final AppAccent accent;
   final Widget? trailing;
 
   @override
@@ -206,10 +206,10 @@ class RaceCardHeader extends StatelessWidget {
           width: 30,
           height: 30,
           decoration: BoxDecoration(
-            color: raceTint(context, color),
+            color: raceTint(context, accent),
             borderRadius: BorderRadius.circular(10),
           ),
-          child: Icon(icon, size: 17, color: color),
+          child: Icon(icon, size: 17, color: accent.ink(context)),
         ),
         const SizedBox(width: 9),
         Text(
@@ -235,13 +235,15 @@ class RaceInfoTile extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.value,
-    this.valueColor,
+    this.valueAccent,
   });
 
   final IconData icon;
   final String label;
   final String value;
-  final Color? valueColor;
+
+  /// 非空时用该强调色的 ink 作为值的颜色（如比赛状态、类型）。
+  final AppAccent? valueAccent;
 
   @override
   Widget build(BuildContext context) {
@@ -262,7 +264,7 @@ class RaceInfoTile extends StatelessWidget {
               color: raceTint(context, kRaceAccent),
               borderRadius: BorderRadius.circular(8),
             ),
-            child: Icon(icon, size: 15, color: kRaceAccent),
+            child: Icon(icon, size: 15, color: kRaceAccent.ink(context)),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -281,7 +283,7 @@ class RaceInfoTile extends StatelessWidget {
                     fontWeight: empty ? FontWeight.w400 : FontWeight.w600,
                     color: empty
                         ? raceSub(context)
-                        : (valueColor ?? raceInk(context)),
+                        : (valueAccent?.ink(context) ?? raceInk(context)),
                   ),
                 ),
               ],

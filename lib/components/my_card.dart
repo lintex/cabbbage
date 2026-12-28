@@ -3,8 +3,8 @@ import 'package:cabbbage/components/my_card_content.dart';
 import 'package:cabbbage/components/my_divider.dart';
 import 'package:cabbbage/models/database.dart';
 import 'package:cabbbage/models/note.dart';
+import 'package:cabbbage/theme/app_colors.dart';
 import 'package:cabbbage/theme/glass.dart';
-import 'package:cabbbage/theme/theme.dart';
 import 'package:clipboard/clipboard.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -39,7 +39,7 @@ class MyCard extends StatelessWidget {
                 angle: -3.14 / 4,
                 child: Icon(
                   Icons.favorite,
-                  color: Colors.red.shade200.withValues(alpha: 0.4),
+                  color: kAccentPink.base.withValues(alpha: 0.4),
                   size: 20,
                 ),
               ),
@@ -84,7 +84,7 @@ class MyCard extends StatelessWidget {
                         width: double.infinity,
                         child: MyButton(
                             text: "删除",
-                            textColor: Colors.red[300],
+                            textColor: appDanger(context),
                             onPressed: () {
                               Get.find<Database>().deleteNote(note.id);
                               Get.back();
@@ -151,7 +151,7 @@ class MyCard extends StatelessWidget {
                               ? Icons.favorite_rounded
                               : Icons.favorite_border_rounded,
                           size: 18,
-                          color: note.isLiked ? Colors.red.shade300 : null,
+                          color: note.isLiked ? kAccentPink.ink(context) : null,
                         ),
                         const SizedBox(
                           width: 5,
@@ -210,12 +210,12 @@ class MyCard extends StatelessWidget {
               child: note.cabId == 255
                   ? Icon(
                       Icons.push_pin,
-                      color: grey,
+                      color: appSub(context),
                       size: 15,
                     )
                   : Icon(
                       Icons.more_vert,
-                      color: grey,
+                      color: appSub(context),
                       size: 15,
                     ),
             ),

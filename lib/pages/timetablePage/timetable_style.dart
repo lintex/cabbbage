@@ -1,54 +1,41 @@
-import 'package:cabbbage/theme/glass.dart';
+import 'package:cabbbage/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 
-/// 课程表统一视觉：沿用全局清爽绿强调色，当前节次使用暖橙提示。
-const Color kTtGreen = Color(0xFF8BC34A);
-const Color kTtGreenBright = Color(0xFFA8D86B);
-const Color kTtGreenDeep = Color(0xFF4E7D22);
-const Color kTtAmber = Color(0xFFF0A44A);
-const Color kTtAmberDeep = Color(0xFFB86E1E);
+/// 课程表统一视觉：全部取色自统一调色板（见 theme/app_colors.dart）。
+/// 强调色 = 品牌绿；当前节次用琥珀提示。
+const AppAccent kTtAccent = kAccentGreen;
+const AppAccent kTtNowAccent = kAccentAmber;
 
-bool ttDark(BuildContext context) =>
-    Theme.of(context).brightness == Brightness.dark;
+bool ttDark(BuildContext context) => appIsDark(context);
 
-Color ttAccent(BuildContext context) =>
-    ttDark(context) ? kTtGreenBright : kTtGreenDeep;
+Color ttAccent(BuildContext context) => kTtAccent.ink(context);
 
-Color ttOnAccent(BuildContext context) =>
-    ttDark(context) ? const Color(0xFF1D2910) : Colors.white;
+Color ttOnAccent(BuildContext context) => kTtAccent.on(context);
 
-Color ttAmberFg(BuildContext context) =>
-    ttDark(context) ? kTtAmber : kTtAmberDeep;
+Color ttAmberFg(BuildContext context) => kTtNowAccent.ink(context);
 
-Color ttCard(BuildContext context) => glassFill(context);
+Color ttCard(BuildContext context) => appSurface(context);
 
-Color ttInk(BuildContext context) =>
-    Theme.of(context).colorScheme.inversePrimary;
+Color ttInk(BuildContext context) => appInk(context);
 
-Color ttSub(BuildContext context) => Theme.of(context).colorScheme.tertiary;
+Color ttSub(BuildContext context) => appSub(context);
 
-Color ttLine(BuildContext context) => ttDark(context)
-    ? Colors.white.withValues(alpha: 0.08)
-    : Colors.black.withValues(alpha: 0.08);
+Color ttLine(BuildContext context) => appLine(context);
 
-Color ttGridLine(BuildContext context) => ttDark(context)
+Color ttGridLine(BuildContext context) => appIsDark(context)
     ? Colors.white.withValues(alpha: 0.10)
     : Colors.black.withValues(alpha: 0.10);
 
-Color ttSheetBg(BuildContext context) => glassFill(context);
+Color ttSheetBg(BuildContext context) => appSurface(context);
 
-Color ttInset(BuildContext context) => ttDark(context)
-    ? Colors.white.withValues(alpha: 0.05)
-    : Colors.black.withValues(alpha: 0.035);
+Color ttInset(BuildContext context) => appInset(context);
 
-Color ttAccentSoft(BuildContext context) =>
-    kTtGreen.withValues(alpha: ttDark(context) ? 0.20 : 0.18);
+Color ttAccentSoft(BuildContext context) => kTtAccent.tint(context);
 
 Color ttAmberSoft(BuildContext context) =>
-    kTtAmber.withValues(alpha: ttDark(context) ? 0.18 : 0.16);
+    kTtNowAccent.tint(context, lightAlpha: 0.16, darkAlpha: 0.18);
 
-Color ttDanger(BuildContext context) =>
-    ttDark(context) ? const Color(0xFFEF8B82) : const Color(0xFFC24A3F);
+Color ttDanger(BuildContext context) => appDanger(context);
 
 /// 课表单元格底色：今天所在列淡绿、当前节次所在行淡橙，交叉处叠加。
 Color ttCellBg(
@@ -74,17 +61,17 @@ Color ttCellBg(
   }
   if (today) {
     final alpha = header ? (dark ? 0.22 : 0.24) : (dark ? 0.13 : 0.16);
-    bg = Color.alphaBlend(kTtGreen.withValues(alpha: alpha), bg);
+    bg = Color.alphaBlend(kTtAccent.base.withValues(alpha: alpha), bg);
   }
   if (now) {
     final alpha = dark ? 0.14 : 0.15;
-    bg = Color.alphaBlend(kTtAmber.withValues(alpha: alpha), bg);
+    bg = Color.alphaBlend(kTtNowAccent.base.withValues(alpha: alpha), bg);
   }
   return bg;
 }
 
 /// 午休合并行底色。
 Color ttLunchBg(BuildContext context) => Color.alphaBlend(
-      kTtAmber.withValues(alpha: ttDark(context) ? 0.08 : 0.10),
+      kTtNowAccent.base.withValues(alpha: ttDark(context) ? 0.08 : 0.10),
       ttCard(context),
     );

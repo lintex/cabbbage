@@ -4,24 +4,22 @@ import 'package:cabbbage/components/my_quote_footer.dart';
 import 'package:cabbbage/components/my_section_card.dart';
 import 'package:cabbbage/controllers/drink_controller.dart';
 import 'package:cabbbage/models/drink_models.dart';
+import 'package:cabbbage/theme/app_colors.dart';
 import 'package:cabbbage/theme/glass.dart';
 import 'package:cabbbage/tools/tools.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-// 页面配色：琥珀金为主色，评分为金色。
-const Color kDrinkAccent = Color(0xFFD4882A);
-const Color kDrinkStar = Color(0xFFF4B740);
+// 页面配色：统一取色调色板 —— 琥珀为主色，评分同为琥珀。
+const AppAccent kDrinkAccent = kAccentAmber;
+const AppAccent kDrinkStar = kAccentAmber;
 
-bool _isDark(BuildContext context) =>
-    Theme.of(context).brightness == Brightness.dark;
+Color _ink(BuildContext context) => appInk(context);
 
-Color _ink(BuildContext context) => Theme.of(context).colorScheme.onSurface;
+Color _sub(BuildContext context) => appSub(context);
 
-Color _sub(BuildContext context) => Theme.of(context).colorScheme.tertiary;
-
-Color _tint(BuildContext context, Color color) =>
-    color.withValues(alpha: _isDark(context) ? 0.24 : 0.12);
+Color _tint(BuildContext context, AppAccent accent) =>
+    accent.tint(context, lightAlpha: 0.12, darkAlpha: 0.24);
 
 String _trimNum(double v) {
   if (v == v.roundToDouble()) return v.toStringAsFixed(0);
@@ -234,7 +232,7 @@ class _DrinkPageState extends State<DrinkPage> {
               const _SectionTitle(
                 icon: Icons.calendar_month_rounded,
                 title: '月度日历',
-                color: kDrinkAccent,
+                accent: kDrinkAccent,
               ),
               const Spacer(),
               _MonthArrow(
@@ -261,12 +259,12 @@ class _DrinkPageState extends State<DrinkPage> {
                         ),
                       ),
                       if (!_isCurrentMonth())
-                        const Text(
+                        Text(
                           '回到本月',
                           style: TextStyle(
                             fontSize: 8.5,
                             fontWeight: FontWeight.w600,
-                            color: kDrinkAccent,
+                            color: kDrinkAccent.ink(context),
                           ),
                         ),
                     ],
@@ -325,7 +323,7 @@ class _DrinkPageState extends State<DrinkPage> {
             spacing: 12,
             runSpacing: 6,
             children: [
-              _LegendItem(color: kDrinkAccent, label: '喝酒记录'),
+              _LegendItem(accent: kDrinkAccent, label: '喝酒记录'),
             ],
           ),
         ],
@@ -340,9 +338,9 @@ class _DrinkPageState extends State<DrinkPage> {
     final dayRecords = c.recordsOn(key);
     final hasRecords = dayRecords.isNotEmpty;
     final background = hasRecords
-        ? kDrinkAccent.withValues(alpha: _isDark(context) ? 0.26 : 0.13)
+        ? kDrinkAccent.tint(context, lightAlpha: 0.13, darkAlpha: 0.26)
         : (selected
-            ? kDrinkAccent.withValues(alpha: _isDark(context) ? 0.14 : 0.07)
+            ? kDrinkAccent.tint(context, lightAlpha: 0.07, darkAlpha: 0.14)
             : glassFill(context));
 
     return GestureDetector(
@@ -355,9 +353,9 @@ class _DrinkPageState extends State<DrinkPage> {
           borderRadius: BorderRadius.circular(11),
           border: Border.all(
             color: selected
-                ? kDrinkAccent
+                ? kDrinkAccent.ink(context)
                 : (isToday
-                    ? kDrinkAccent.withValues(alpha: 0.60)
+                    ? kDrinkAccent.base.withValues(alpha: 0.60)
                     : glassStroke(context).withValues(alpha: 0.55)),
             width: selected ? 1.6 : (isToday ? 1.1 : 0.7),
           ),
@@ -377,7 +375,7 @@ class _DrinkPageState extends State<DrinkPage> {
                     fontWeight:
                         (isToday || selected) ? FontWeight.w800 : FontWeight.w500,
                     color: (isToday || selected)
-                        ? kDrinkAccent
+                        ? kDrinkAccent.ink(context)
                         : _sub(context),
                     fontFeatures: const [FontFeature.tabularFigures()],
                   ),
@@ -402,21 +400,21 @@ class _DrinkPageState extends State<DrinkPage> {
     final children = <Widget>[];
     if (count <= maxShow) {
       for (var i = 0; i < count; i++) {
-        children.add(const Icon(Icons.sports_bar_rounded,
-            size: 9, color: kDrinkAccent));
+        children.add(Icon(Icons.sports_bar_rounded,
+            size: 9, color: kDrinkAccent.ink(context)));
       }
     } else {
       for (var i = 0; i < maxShow - 1; i++) {
-        children.add(const Icon(Icons.sports_bar_rounded,
-            size: 9, color: kDrinkAccent));
+        children.add(Icon(Icons.sports_bar_rounded,
+            size: 9, color: kDrinkAccent.ink(context)));
       }
       children.add(Text(
         '+${count - (maxShow - 1)}',
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 7,
           height: 1.0,
           fontWeight: FontWeight.w700,
-          color: kDrinkAccent,
+          color: kDrinkAccent.ink(context),
         ),
       ));
     }
@@ -464,7 +462,7 @@ class _DrinkPageState extends State<DrinkPage> {
               _SmallActionButton(
                 label: '记一笔',
                 icon: Icons.add_rounded,
-                color: kDrinkAccent,
+                accent: kDrinkAccent,
                 onTap: () => _openRecordSheet(date: _selectedDate),
               ),
             ],
@@ -632,7 +630,7 @@ class _DrinkPageState extends State<DrinkPage> {
                           height: 14,
                           margin: const EdgeInsets.only(top: 2),
                           decoration: BoxDecoration(
-                            color: kDrinkAccent.withValues(alpha: 0.6),
+                            color: kDrinkAccent.base.withValues(alpha: 0.6),
                             borderRadius: BorderRadius.circular(2),
                           ),
                         ),
@@ -683,7 +681,7 @@ class _DrinkPageState extends State<DrinkPage> {
               color: _tint(context, kDrinkAccent),
               shape: BoxShape.circle,
             ),
-            child: Icon(icon, size: 30, color: kDrinkAccent),
+            child: Icon(icon, size: 30, color: kDrinkAccent.ink(context)),
           ),
           const SizedBox(height: 12),
           Text(
@@ -985,7 +983,7 @@ class _DrinkEditSheetState extends State<_DrinkEditSheet> {
                   flex: 2,
                   child: _AccentButton(
                     label: '保存记录',
-                    color: kDrinkAccent,
+                    accent: kDrinkAccent,
                     onTap: _save,
                   ),
                 ),
@@ -1150,7 +1148,7 @@ class _PeoplePickerSheetState extends State<_PeoplePickerSheet> {
                       for (final n in _selected)
                         _NameChip(
                           name: n,
-                          color: kDrinkAccent,
+                          accent: kDrinkAccent,
                           onRemove: () => _toggle(n),
                         ),
                     ],
@@ -1180,7 +1178,7 @@ class _PeoplePickerSheetState extends State<_PeoplePickerSheet> {
                           _addNewName(v);
                         }
                       },
-                      cursorColor: kDrinkAccent,
+                      cursorColor: kDrinkAccent.ink(context),
                       style: TextStyle(fontSize: 13.5, color: _ink(context)),
                       decoration: InputDecoration(
                         isDense: true,
@@ -1223,17 +1221,17 @@ class _PeoplePickerSheetState extends State<_PeoplePickerSheet> {
                           color: _tint(context, kDrinkAccent),
                           borderRadius: BorderRadius.circular(7),
                         ),
-                        child: const Icon(Icons.add_rounded,
-                            size: 15, color: kDrinkAccent),
+                        child: Icon(Icons.add_rounded,
+                            size: 15, color: kDrinkAccent.ink(context)),
                       ),
                       const SizedBox(width: 9),
                       Expanded(
                         child: Text(
                           '添加“$q”',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
-                            color: kDrinkAccent,
+                            color: kDrinkAccent.ink(context),
                           ),
                         ),
                       ),
@@ -1267,7 +1265,7 @@ class _PeoplePickerSheetState extends State<_PeoplePickerSheet> {
             const SizedBox(height: 12),
             _AccentButton(
               label: _selected.isEmpty ? '完成' : '完成 · 已选 ${_selected.length} 人',
-              color: kDrinkAccent,
+              accent: kDrinkAccent,
               onTap: () => Navigator.pop(context, List<String>.from(_selected)),
             ),
           ],
@@ -1291,7 +1289,7 @@ class _PeoplePickerSheetState extends State<_PeoplePickerSheet> {
                   : Icons.radio_button_unchecked_rounded,
               size: 19,
               color: selected
-                  ? kDrinkAccent
+                  ? kDrinkAccent.ink(context)
                   : _sub(context).withValues(alpha: 0.55),
             ),
             const SizedBox(width: 9),
@@ -1349,7 +1347,9 @@ class _ViewToggle extends StatelessWidget {
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 160),
           decoration: BoxDecoration(
-            color: selected ? kDrinkAccent : Colors.transparent,
+            color: selected
+                ? kDrinkAccent.fill(context)
+                : Colors.transparent,
             borderRadius: BorderRadius.circular(10),
           ),
           child: Row(
@@ -1358,7 +1358,7 @@ class _ViewToggle extends StatelessWidget {
               Icon(
                 icon,
                 size: 15,
-                color: selected ? Colors.white : _sub(context),
+                color: selected ? kDrinkAccent.on(context) : _sub(context),
               ),
               const SizedBox(width: 4),
               Text(
@@ -1366,7 +1366,7 @@ class _ViewToggle extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 12.5,
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                  color: selected ? Colors.white : _sub(context),
+                  color: selected ? kDrinkAccent.on(context) : _sub(context),
                 ),
               ),
             ],
@@ -1391,20 +1391,21 @@ class _AddButton extends StatelessWidget {
         height: 40,
         padding: const EdgeInsets.symmetric(horizontal: 13),
         decoration: BoxDecoration(
-          color: kDrinkAccent,
+          color: kDrinkAccent.fill(context),
           borderRadius: BorderRadius.circular(13),
         ),
-        child: const Row(
+        child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.add_rounded, size: 17, color: Colors.white),
-            SizedBox(width: 2),
+            Icon(Icons.add_rounded,
+                size: 17, color: kDrinkAccent.on(context)),
+            const SizedBox(width: 2),
             Text(
               '记一笔',
               style: TextStyle(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w700,
-                color: Colors.white,
+                color: kDrinkAccent.on(context),
               ),
             ),
           ],
@@ -1418,12 +1419,12 @@ class _SectionTitle extends StatelessWidget {
   const _SectionTitle({
     required this.icon,
     required this.title,
-    required this.color,
+    required this.accent,
   });
 
   final IconData icon;
   final String title;
-  final Color color;
+  final AppAccent accent;
 
   @override
   Widget build(BuildContext context) {
@@ -1433,10 +1434,10 @@ class _SectionTitle extends StatelessWidget {
           width: 30,
           height: 30,
           decoration: BoxDecoration(
-            color: _tint(context, color),
+            color: _tint(context, accent),
             borderRadius: BorderRadius.circular(10),
           ),
-          child: Icon(icon, size: 17, color: color),
+          child: Icon(icon, size: 17, color: accent.ink(context)),
         ),
         const SizedBox(width: 9),
         Text(
@@ -1488,9 +1489,9 @@ class _MonthArrow extends StatelessWidget {
 }
 
 class _LegendItem extends StatelessWidget {
-  const _LegendItem({required this.color, required this.label});
+  const _LegendItem({required this.accent, required this.label});
 
-  final Color color;
+  final AppAccent accent;
   final String label;
 
   @override
@@ -1498,7 +1499,8 @@ class _LegendItem extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(Icons.sports_bar_rounded, size: 11, color: color),
+        Icon(Icons.sports_bar_rounded,
+            size: 11, color: accent.ink(context)),
         const SizedBox(width: 4),
         Text(
           label,
@@ -1608,7 +1610,7 @@ class _ReadonlyStars extends StatelessWidget {
             i <= value ? Icons.star_rounded : Icons.star_outline_rounded,
             size: size,
             color: i <= value
-                ? kDrinkStar
+                ? kDrinkStar.ink(context)
                 : _sub(context).withValues(alpha: 0.35),
           ),
       ],
@@ -1652,7 +1654,7 @@ class _StarRatingRow extends StatelessWidget {
                 i <= value ? Icons.star_rounded : Icons.star_outline_rounded,
                 size: 28,
                 color: i <= value
-                    ? kDrinkStar
+                    ? kDrinkStar.ink(context)
                     : _sub(context).withValues(alpha: 0.35),
               ),
             ),
@@ -1666,37 +1668,38 @@ class _SmallActionButton extends StatelessWidget {
   const _SmallActionButton({
     required this.label,
     required this.icon,
-    required this.color,
+    required this.accent,
     required this.onTap,
   });
 
   final String label;
   final IconData icon;
-  final Color color;
+  final AppAccent accent;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final fg = accent.ink(context);
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
         decoration: BoxDecoration(
-          color: _tint(context, color),
+          color: _tint(context, accent),
           borderRadius: BorderRadius.circular(20),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 14, color: color),
+            Icon(icon, size: 14, color: fg),
             const SizedBox(width: 2),
             Text(
               label,
               style: TextStyle(
                 fontSize: 11.5,
                 fontWeight: FontWeight.w600,
-                color: color,
+                color: fg,
                 height: 1.1,
               ),
             ),
@@ -1734,7 +1737,7 @@ class _SheetField extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Icon(icon, size: 16, color: kDrinkAccent),
+            Icon(icon, size: 16, color: kDrinkAccent.ink(context)),
             const SizedBox(width: 7),
             Expanded(
               child: Column(
@@ -1823,7 +1826,7 @@ class _PeopleField extends StatelessWidget {
                 runSpacing: 5,
                 children: [
                   for (final n in selected)
-                    _NameChip(name: n, color: kDrinkAccent),
+                    _NameChip(name: n, accent: kDrinkAccent),
                 ],
               ),
           ],
@@ -1836,12 +1839,12 @@ class _PeopleField extends StatelessWidget {
 class _NameChip extends StatelessWidget {
   const _NameChip({
     required this.name,
-    required this.color,
+    required this.accent,
     this.onRemove,
   });
 
   final String name;
-  final Color color;
+  final AppAccent accent;
   final VoidCallback? onRemove;
 
   @override
@@ -1849,9 +1852,9 @@ class _NameChip extends StatelessWidget {
     return Container(
       padding: EdgeInsets.fromLTRB(9, 4, onRemove == null ? 9 : 5, 4),
       decoration: BoxDecoration(
-        color: _tint(context, color),
+        color: _tint(context, accent),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: color.withValues(alpha: 0.35)),
+        border: Border.all(color: accent.base.withValues(alpha: 0.35)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -1874,7 +1877,8 @@ class _NameChip extends StatelessWidget {
             GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: onRemove,
-              child: Icon(Icons.close_rounded, size: 13, color: color),
+              child: Icon(Icons.close_rounded,
+                  size: 13, color: accent.ink(context)),
             ),
           ],
         ],
@@ -1886,12 +1890,12 @@ class _NameChip extends StatelessWidget {
 class _AccentButton extends StatelessWidget {
   const _AccentButton({
     required this.label,
-    required this.color,
+    required this.accent,
     required this.onTap,
   });
 
   final String label;
-  final Color color;
+  final AppAccent accent;
   final VoidCallback onTap;
 
   @override
@@ -1901,8 +1905,8 @@ class _AccentButton extends StatelessWidget {
       child: ElevatedButton(
         onPressed: onTap,
         style: ElevatedButton.styleFrom(
-          backgroundColor: color,
-          foregroundColor: Colors.white,
+          backgroundColor: accent.fill(context),
+          foregroundColor: accent.on(context),
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(13),

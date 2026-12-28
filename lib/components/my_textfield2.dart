@@ -1,4 +1,5 @@
 import 'package:cabbbage/theme/glass.dart';
+import 'package:cabbbage/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 
 class MyTextFieldWithLabel extends StatelessWidget {
@@ -20,7 +21,7 @@ class MyTextFieldWithLabel extends StatelessWidget {
     return TextField(
       controller: controller,
       autofocus: true,
-      cursorColor: Colors.lightGreen.shade700,
+      cursorColor: kAccentGreen.ink(context),
       enableInteractiveSelection: false, //不允许复制粘贴，避免安卓出现水滴状图标
       decoration: InputDecoration(
         isCollapsed: true, //根据文字大小调整输入框高度

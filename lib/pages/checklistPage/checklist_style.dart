@@ -1,48 +1,36 @@
-import 'package:cabbbage/theme/glass.dart';
+import 'package:cabbbage/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 
-/// 参赛清单统一视觉：沿用全局清爽绿作为强调色，卡片跟随日夜主题。
-const Color kKitGreen = Color(0xFF8BC34A);
-const Color kKitGreenBright = Color(0xFFA8D86B);
-const Color kKitGreenDeep = Color(0xFF4E7D22);
+/// 参赛清单统一视觉：全部取色自统一调色板（见 theme/app_colors.dart）。
+/// 强调色 = 品牌绿。
+const AppAccent kKitAccent = kAccentGreen;
 
-bool kitDark(BuildContext context) =>
-    Theme.of(context).brightness == Brightness.dark;
+bool kitDark(BuildContext context) => appIsDark(context);
 
 /// 强调文字 / 图标 / 拖拽线的绿色（浅色模式加深，保证对比度）。
-Color kitAccent(BuildContext context) =>
-    kitDark(context) ? kKitGreenBright : kKitGreenDeep;
+Color kitAccent(BuildContext context) => kKitAccent.ink(context);
 
 /// 强调色上的前景色（浅色模式白字，深色模式深色字）。
-Color kitOnAccent(BuildContext context) =>
-    kitDark(context) ? const Color(0xFF1D2910) : Colors.white;
+Color kitOnAccent(BuildContext context) => kKitAccent.on(context);
 
 /// 卡片底色（液态玻璃风格：半透明白）。
-Color kitCard(BuildContext context) => glassFill(context);
+Color kitCard(BuildContext context) => appSurface(context);
 
 /// 卡片内部更浅/更深的嵌入区域底色。
-Color kitInset(BuildContext context) => kitDark(context)
-    ? Colors.white.withValues(alpha: 0.04)
-    : Colors.black.withValues(alpha: 0.035);
+Color kitInset(BuildContext context) => appInset(context);
 
 /// 细分割线 / 卡片描边。
-Color kitLine(BuildContext context) => kitDark(context)
-    ? Colors.white.withValues(alpha: 0.07)
-    : Colors.black.withValues(alpha: 0.07);
+Color kitLine(BuildContext context) => appLine(context);
 
-Color kitInk(BuildContext context) =>
-    Theme.of(context).colorScheme.inversePrimary;
+Color kitInk(BuildContext context) => appInk(context);
 
-Color kitSub(BuildContext context) => Theme.of(context).colorScheme.tertiary;
+Color kitSub(BuildContext context) => appSub(context);
 
 /// 绿色浅底（选中态、提示底色、目标分类高亮）。
-Color kitAccentSoft(BuildContext context) =>
-    kKitGreen.withValues(alpha: kitDark(context) ? 0.20 : 0.18);
+Color kitAccentSoft(BuildContext context) => kKitAccent.tint(context);
 
 /// 删除等危险操作的提示色。
-Color kitDanger(BuildContext context) => kitDark(context)
-    ? const Color(0xFFEF8B82)
-    : const Color(0xFFC24A3F);
+Color kitDanger(BuildContext context) => appDanger(context);
 
 /// 拖动时的浮层卡片底色（比普通卡片更亮 / 更白一点）。
 Color kitGhostBg(BuildContext context) => Color.alphaBlend(
@@ -63,19 +51,18 @@ class KitCountChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dark = kitDark(context);
     final allDone = total > 0 && checked >= total;
     final partial = checked > 0 && !allDone;
     final Color bg;
     final Color fg;
     if (allDone) {
-      bg = kitAccent(context);
+      bg = kKitAccent.fill(context);
       fg = kitOnAccent(context);
     } else if (partial) {
       bg = kitAccentSoft(context);
       fg = kitAccent(context);
     } else {
-      bg = dark ? Colors.white.withValues(alpha: 0.06) : Colors.black.withValues(alpha: 0.05);
+      bg = appInset(context);
       fg = kitSub(context);
     }
     return Container(
@@ -213,18 +200,20 @@ class KitItemGhost extends StatelessWidget {
                     width: 21,
                     height: 21,
                     decoration: BoxDecoration(
-                      color: checked ? kKitGreen : Colors.transparent,
+                      color: checked
+                          ? kKitAccent.fill(context)
+                          : Colors.transparent,
                       borderRadius: BorderRadius.circular(6),
                       border: Border.all(
                         color: checked
-                            ? kKitGreen
+                            ? kKitAccent.fill(context)
                             : kitSub(context).withValues(alpha: 0.65),
                         width: 1.6,
                       ),
                     ),
                     child: checked
-                        ? const Icon(Icons.check_rounded,
-                            size: 15, color: Color(0xFF1F2912))
+                        ? Icon(Icons.check_rounded,
+                            size: 15, color: kKitAccent.on(context))
                         : null,
                   ),
                   const SizedBox(width: 8),

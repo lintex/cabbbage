@@ -1,34 +1,23 @@
+import 'package:cabbbage/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 
-//日间模式
-Color bg = const Color.fromARGB(255, 244, 245, 247);
-Color blue = const Color.fromARGB(255, 52, 131, 252);
-Color blueBg = const Color.fromARGB(255, 222, 239, 255);
-Color greyBg = const Color.fromARGB(255, 247, 247, 247);
-Color yellow = const Color.fromARGB(255, 236, 176, 56);
-Color red = const Color.fromARGB(255, 193, 56, 72);
-Color grey = const Color.fromARGB(255, 159, 159, 159);
-// 日间模式
-// 按钮背景 240,240,240
-Color buttonBg = const Color.fromARGB(255, 240, 240, 240);
-// 蓝色按钮背景 52,130,255 按钮文字255
-Color blueButtonBg = const Color.fromARGB(255, 52, 130, 255);
-Color blueButtonText = const Color.fromARGB(255, 255, 255, 255);
-// 蓝色listTile背景 234,242,255 文字 61,129,240
-Color blueTileBg = const Color.fromARGB(255, 234, 242, 255);
-Color blueTileText = const Color.fromARGB(255, 61, 129, 240);
+/// 日间 / 夜间主题定义。
+///
+/// 全项目取色统一来自 [app_colors.dart] 的 8 个标准色系（绿 / 蓝 / 紫 / 橙 /
+/// 琥珀 / 粉 / 红 / 灰），这里只负责把语义角色映射到 Material ThemeData：
+/// - `inversePrimary` → 主要文字色
+/// - `tertiary`       → 次要文字色
+/// - `focusColor`     → 主强调色（输入框聚焦 / 选中胶囊）
+/// - `error`          → 危险 / 错误色
 
-// 暗黑模式
-// 纯黑背景  0,  0,  0 文字 143,143,143  亮色161,灰色72
-// 弹出窗口背景 36, 36, 36 文字234
-// 按钮背景  69, 69, 69  按钮文字 200,200,200
-// 蓝色按钮背景 38,122,247 按钮文字 234,242,253
-
-Color blackBg = const Color.fromARGB(255, 36, 36, 36);
-Color greyText = const Color.fromARGB(255, 50, 50, 50);
-Color whiteText = const Color.fromARGB(255, 229, 229, 229);
-
-// 原dashboard Note背景色 color: const Color.fromARGB(255, 241, 240, 231)
+const Color _lightSurface = Color(0xFFF4F5F7);
+const Color _darkSurface = Color(0xFF242424);
+const Color _lightNeutral = Color(0xFFE9E9E9);
+const Color _darkNeutral = Color(0xFF323232);
+const Color _lightInk = Colors.black87;
+const Color _darkInk = Color(0xFFE5E5E5);
+const Color _lightOutline = Color(0xFFEBEBEB);
+const Color _darkOutline = Color(0xFF464646);
 
 ThemeData lightMode = ThemeData(
     useMaterial3: true,
@@ -50,58 +39,59 @@ ThemeData lightMode = ThemeData(
         const DividerThemeData(color: Colors.transparent), // 去除底部分隔线颜色
     scaffoldBackgroundColor: Colors.transparent,
     colorScheme: ColorScheme.light(
-      surface: bg,
-      primary: const Color.fromARGB(255, 233, 233, 233),
+      surface: _lightSurface,
+      primary: _lightNeutral,
       onPrimary: Colors.black54,
-      secondary: Colors.grey.shade400,
-      tertiary: const Color.fromARGB(255, 126, 126, 126),
-      primaryContainer: Colors.lightGreen.shade100,
-      onPrimaryContainer: Colors.lightGreen.shade400,
-      inversePrimary: Colors.black87,
-      outline: const Color.fromARGB(255, 235, 235, 235),
-      shadow: const Color.fromARGB(255, 222, 222, 222),
-      error: Colors.deepOrange.shade100,
-      onError: Colors.deepOrange.shade400,
-      surfaceTint: Colors.yellow.shade200.withValues(alpha: 0.6), // note 画线文字背景
+      secondary: kAccentGrey.base,
+      tertiary: kAccentGrey.light, // 次要文字：浅色底对比度 ≥ 5:1
+      primaryContainer: kAccentGreen.base.withValues(alpha: 0.14),
+      onPrimaryContainer: kAccentGreen.light,
+      inversePrimary: _lightInk, // 主要文字
+      outline: _lightOutline,
+      shadow: const Color(0xFFDEDEDE),
+      error: kAccentRed.base,
+      onError: Colors.white,
+      surfaceTint: kAccentGreen.base.withValues(alpha: 0.12),
     ),
     // * 文字选择手柄颜色
     textSelectionTheme: TextSelectionThemeData(
-        cursorColor: Colors.lightGreen.shade700,
-        selectionColor: Colors.lightGreen.shade200,
-        selectionHandleColor: Colors.lightGreen.shade700),
-    // floatActionButton 颜色
+        cursorColor: kAccentGreen.light,
+        selectionColor: kAccentGreen.base.withValues(alpha: 0.28),
+        selectionHandleColor: kAccentGreen.light),
+    // floatActionButton 颜色（与 MyFloatActionButton 保持一致）
     floatingActionButtonTheme: FloatingActionButtonThemeData(
-      backgroundColor: Colors.lightGreen.shade300,
+      backgroundColor: kAccentGreen.light,
+      foregroundColor: kAccentOnLight,
     ),
     checkboxTheme: const CheckboxThemeData(
       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
       visualDensity: VisualDensity.compact,
     ),
     // TextButton（弹窗的取消/确定等）默认取 colorScheme.primary，而 primary 被用作浅灰卡片底色，
-    // 在浅色弹窗上会几乎不可见，这里统一改成对比度足够的绿色
+    // 在浅色弹窗上会几乎不可见，这里统一改成对比度足够的绿墨色
     textButtonTheme: TextButtonThemeData(
-      style: TextButton.styleFrom(foregroundColor: Colors.lightGreen.shade800),
+      style: TextButton.styleFrom(foregroundColor: kAccentGreen.light),
     ),
     datePickerTheme: DatePickerThemeData(
-      cancelButtonStyle: TextButton.styleFrom(
-          foregroundColor: Colors.lightGreen.shade800),
+      cancelButtonStyle:
+          TextButton.styleFrom(foregroundColor: kAccentGreen.light),
       confirmButtonStyle: TextButton.styleFrom(
-        foregroundColor: Colors.lightGreen.shade800,
+        foregroundColor: kAccentGreen.light,
         textStyle: const TextStyle(fontWeight: FontWeight.w600),
       ),
     ),
     timePickerTheme: TimePickerThemeData(
-      cancelButtonStyle: TextButton.styleFrom(
-          foregroundColor: Colors.lightGreen.shade800),
+      cancelButtonStyle:
+          TextButton.styleFrom(foregroundColor: kAccentGreen.light),
       confirmButtonStyle: TextButton.styleFrom(
-        foregroundColor: Colors.lightGreen.shade800,
+        foregroundColor: kAccentGreen.light,
         textStyle: const TextStyle(fontWeight: FontWeight.w600),
       ),
     ),
-    // TextField 聚焦颜色
-    focusColor: Colors.lightGreen,
-    // 按钮点击喷溅 颜色
-    splashColor: Colors.lightGreen);
+    // TextField 聚焦颜色（同时作为各页面选中胶囊的强调色）
+    focusColor: kAccentGreen.light,
+    // 按钮点击喷溅颜色
+    splashColor: kAccentGreen.base.withValues(alpha: 0.16));
 
 ThemeData darkMode = ThemeData(
     brightness: Brightness.dark,
@@ -121,53 +111,53 @@ ThemeData darkMode = ThemeData(
         const DividerThemeData(color: Colors.transparent), // 去除底部分隔线颜色
     scaffoldBackgroundColor: Colors.transparent,
     colorScheme: ColorScheme.dark(
-      surface: blackBg,
-      primary: const Color.fromARGB(255, 50, 50, 50),
+      surface: _darkSurface,
+      primary: _darkNeutral,
       onPrimary: Colors.white38,
-      secondary: Colors.grey.shade800,
-      tertiary: Colors.grey.shade500,
-      // list tile 背景色
-      primaryContainer: const Color.fromARGB(255, 33, 48, 18),
-      onPrimaryContainer: Colors.lightGreen.shade900,
-      inversePrimary: const Color.fromARGB(255, 229, 229, 229),
-      outline: const Color.fromARGB(255, 70, 70, 70),
-      shadow: const Color.fromARGB(255, 12, 12, 12),
-      error: const Color.fromARGB(255, 75, 16, 16),
-      onError: const Color.fromARGB(255, 114, 25, 25),
-      surfaceTint: const Color.fromARGB(255, 69, 64, 16), // note 画线文字背景
+      secondary: kAccentGrey.base,
+      tertiary: kAccentGrey.dark, // 次要文字：深色底对比度 ≥ 7:1
+      primaryContainer: kAccentGreen.base.withValues(alpha: 0.22),
+      onPrimaryContainer: kAccentGreen.dark,
+      inversePrimary: _darkInk, // 主要文字
+      outline: _darkOutline,
+      shadow: const Color(0xFF0C0C0C),
+      error: kAccentRed.base,
+      onError: Colors.white,
+      surfaceTint: kAccentGreen.base.withValues(alpha: 0.18),
     ),
     textSelectionTheme: TextSelectionThemeData(
-        cursorColor: Colors.lightGreen.shade700,
-        selectionColor: Colors.lightGreen.shade200,
-        selectionHandleColor: Colors.lightGreen.shade700),
+        cursorColor: kAccentGreen.dark,
+        selectionColor: kAccentGreen.base.withValues(alpha: 0.35),
+        selectionHandleColor: kAccentGreen.dark),
     checkboxTheme: const CheckboxThemeData(
       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
       visualDensity: VisualDensity.compact,
     ),
-    // floatActionButton 颜色
-    floatingActionButtonTheme: const FloatingActionButtonThemeData(
-      backgroundColor: Color.fromARGB(255, 60, 84, 32),
+    // floatActionButton 颜色（与 MyFloatActionButton 保持一致）
+    floatingActionButtonTheme: FloatingActionButtonThemeData(
+      backgroundColor: kAccentGreen.base,
+      foregroundColor: kAccentOnDark,
     ),
     textButtonTheme: TextButtonThemeData(
-      style: TextButton.styleFrom(foregroundColor: Colors.lightGreen.shade300),
+      style: TextButton.styleFrom(foregroundColor: kAccentGreen.dark),
     ),
     datePickerTheme: DatePickerThemeData(
-      cancelButtonStyle: TextButton.styleFrom(
-          foregroundColor: Colors.lightGreen.shade300),
+      cancelButtonStyle:
+          TextButton.styleFrom(foregroundColor: kAccentGreen.dark),
       confirmButtonStyle: TextButton.styleFrom(
-        foregroundColor: Colors.lightGreen.shade300,
+        foregroundColor: kAccentGreen.dark,
         textStyle: const TextStyle(fontWeight: FontWeight.w600),
       ),
     ),
     timePickerTheme: TimePickerThemeData(
-      cancelButtonStyle: TextButton.styleFrom(
-          foregroundColor: Colors.lightGreen.shade300),
+      cancelButtonStyle:
+          TextButton.styleFrom(foregroundColor: kAccentGreen.dark),
       confirmButtonStyle: TextButton.styleFrom(
-        foregroundColor: Colors.lightGreen.shade300,
+        foregroundColor: kAccentGreen.dark,
         textStyle: const TextStyle(fontWeight: FontWeight.w600),
       ),
     ),
-    // TextField 聚焦颜色
-    focusColor: Colors.lightGreen.shade900,
-    // 按钮点击喷溅 颜色
-    splashColor: Colors.lightGreen.shade700);
+    // TextField 聚焦颜色（同时作为各页面选中胶囊的强调色）
+    focusColor: kAccentGreen.dark,
+    // 按钮点击喷溅颜色
+    splashColor: kAccentGreen.base.withValues(alpha: 0.22));

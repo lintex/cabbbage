@@ -10,6 +10,7 @@ import 'package:cabbbage/models/note.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:get/get.dart';
+import 'package:cabbbage/theme/app_colors.dart';
 import 'package:cabbbage/theme/glass.dart';
 
 /// 待办：添加 / 点击文字编辑 / 勾选完成 / 左滑删除（二次确认）。
@@ -112,8 +113,8 @@ class _TodoPageState extends State<TodoPage> {
                           SlidableAction(
                             onPressed: (_) => _confirmDelete(context, todo),
                             icon: Icons.close_rounded,
-                            backgroundColor: Colors.red.shade400,
-                            foregroundColor: Colors.white,
+                            backgroundColor: kAccentRed.fill(context),
+                            foregroundColor: kAccentRed.on(context),
                             borderRadius: BorderRadius.circular(14),
                             label: '删除',
                           ),

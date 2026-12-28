@@ -65,7 +65,7 @@ class _RaceDetailPageState extends State<RaceDetailPage> {
             child: const Text('取消'),
           ),
           TextButton(
-            style: TextButton.styleFrom(foregroundColor: kRaceRed),
+            style: TextButton.styleFrom(foregroundColor: kRaceRed.ink(context)),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('删除'),
           ),
@@ -131,8 +131,7 @@ class _RaceDetailPageState extends State<RaceDetailPage> {
 
   Widget _heroCard(
       BuildContext context, Marathon m, RaceExtra ex, String status) {
-    final dark = raceDark(context);
-    final statusColor = raceStatusColor(status);
+    final statusAccent = raceStatusAccent(status);
     final cd = raceCountdown(m.time);
     final lotteryText = raceLotteryDateTimeText(ex);
     final lotteryHint = status == '待抽签' ? raceLotteryHint(ex) : '';
@@ -147,8 +146,8 @@ class _RaceDetailPageState extends State<RaceDetailPage> {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            kRaceAccent.withValues(alpha: dark ? 0.24 : 0.16),
-            kRaceAccent.withValues(alpha: dark ? 0.10 : 0.05),
+            kRaceAccent.tint(context, lightAlpha: 0.16, darkAlpha: 0.24),
+            kRaceAccent.tint(context, lightAlpha: 0.05, darkAlpha: 0.10),
           ],
         ),
         borderRadius: BorderRadius.circular(18),
@@ -160,9 +159,9 @@ class _RaceDetailPageState extends State<RaceDetailPage> {
             spacing: 6,
             runSpacing: 6,
             children: [
-              RacePill(text: status, color: statusColor),
+              RacePill(text: status, accent: statusAccent),
               if (ex.events.isNotEmpty)
-                RacePill(text: ex.events, color: kRaceAccent),
+                RacePill(text: ex.events, accent: kRaceAccent),
             ],
           ),
           const SizedBox(height: 10),
@@ -226,7 +225,7 @@ class _RaceDetailPageState extends State<RaceDetailPage> {
                               height: 1.0,
                               color: countdownMuted
                                   ? raceSub(context)
-                                  : kRaceAccent,
+                                  : kRaceAccent.ink(context),
                               fontFeatures: const [
                                 FontFeature.tabularFigures()
                               ],
@@ -280,7 +279,7 @@ class _RaceDetailPageState extends State<RaceDetailPage> {
                               style: TextStyle(
                                 fontSize: 10.5,
                                 fontWeight: FontWeight.w600,
-                                color: statusColor,
+                                color: statusAccent.ink(context),
                               ),
                             ),
                           ),
@@ -325,7 +324,7 @@ class _RaceDetailPageState extends State<RaceDetailPage> {
             icon: Icons.flag_outlined,
             label: '比赛状态',
             value: status,
-            valueColor: raceStatusColor(status),
+            valueAccent: raceStatusAccent(status),
           ),
           if (lotteryText.isNotEmpty)
             RaceInfoTile(
@@ -406,8 +405,8 @@ class _RaceDetailPageState extends State<RaceDetailPage> {
               child: ElevatedButton(
                 onPressed: () => _openEdit(m),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: kRaceAccent,
-                  foregroundColor: Colors.white,
+                  backgroundColor: kRaceAccent.fill(context),
+                  foregroundColor: kRaceAccent.on(context),
                   elevation: 0,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(13),
@@ -432,8 +431,9 @@ class _RaceDetailPageState extends State<RaceDetailPage> {
                 style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
               ),
               style: OutlinedButton.styleFrom(
-                foregroundColor: kRaceRed,
-                side: BorderSide(color: kRaceRed.withValues(alpha: 0.45)),
+                foregroundColor: kRaceRed.ink(context),
+                side: BorderSide(
+                    color: kRaceRed.base.withValues(alpha: 0.45)),
                 padding: const EdgeInsets.symmetric(horizontal: 4),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(13),

@@ -1,6 +1,7 @@
 import 'package:cabbbage/components/my_button.dart';
 import 'package:cabbbage/components/my_textfield.dart';
 import 'package:cabbbage/theme/glass.dart';
+import 'package:cabbbage/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -47,8 +48,8 @@ class MyBottomSheet extends StatelessWidget {
               Expanded(
                   child: MyButton(
                       text: "确定",
-                      color: Colors.lightGreen[700],
-                      textColor: Colors.white,
+                      color: kAccentGreen.fill(context),
+                      textColor: kAccentGreen.on(context),
                       onPressed: onPressed)),
             ],
           ),

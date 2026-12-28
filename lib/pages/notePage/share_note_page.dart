@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:cabbbage/components/my_app_bar.dart';
 import 'package:cabbbage/models/note.dart';
 import 'package:cabbbage/pages/notePage/note_share_templates.dart';
+import 'package:cabbbage/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:gal/gal.dart';
@@ -116,8 +117,7 @@ class _ShareNotePageState extends State<ShareNotePage> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final accent =
-        isDark ? Colors.lightGreen.shade300 : Colors.lightGreen.shade700;
+    final accent = kAccentGreen.ink(context);
     final current = noteShareTemplates[_selected];
 
     return Scaffold(
@@ -194,9 +194,8 @@ class _ShareNotePageState extends State<ShareNotePage> {
               child: ElevatedButton(
                 onPressed: _saving ? null : _saveToGallery,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor:
-                      Theme.of(context).floatingActionButtonTheme.backgroundColor,
-                  foregroundColor: scheme.inversePrimary,
+                  backgroundColor: kAccentGreen.fill(context),
+                  foregroundColor: kAccentGreen.on(context),
                   disabledBackgroundColor: scheme.primary,
                   disabledForegroundColor: scheme.tertiary,
                   elevation: 0,
@@ -310,14 +309,14 @@ class _ShareNotePageState extends State<ShareNotePage> {
                       color: accent,
                       shape: BoxShape.circle,
                       border: Border.all(
-                        color: isDark ? const Color(0xFF242424) : Colors.white,
+                        color: isDark ? scheme.surface : Colors.white,
                         width: 1.5,
                       ),
                     ),
                     child: Icon(
                       Icons.check_rounded,
                       size: 12,
-                      color: isDark ? const Color(0xFF1B2E10) : Colors.white,
+                      color: kAccentGreen.on(context),
                     ),
                   ),
                 ),

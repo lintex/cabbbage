@@ -1,3 +1,4 @@
+import 'package:cabbbage/theme/app_colors.dart';
 import 'package:cabbbage/tools/tools.dart';
 import 'package:cabbbage/theme/glass.dart';
 import 'package:flutter/material.dart';
@@ -18,7 +19,8 @@ class MyDateSelector extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final accent = Theme.of(context).focusColor;
+    final accentFill = kAccentGreen.fill(context);
+    final accentOn = kAccentGreen.on(context);
     return Row(
       children: List<Widget>.generate(4, (i) {
         final date = Tools.dateStr(-i);
@@ -31,7 +33,7 @@ class MyDateSelector extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 decoration: BoxDecoration(
-                  color: selected ? accent : glassFill(context),
+                  color: selected ? accentFill : glassFill(context),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Column(
@@ -42,7 +44,7 @@ class MyDateSelector extends StatelessWidget {
                         fontSize: 12,
                         fontWeight:
                             selected ? FontWeight.bold : FontWeight.normal,
-                        color: selected ? Colors.white : scheme.inversePrimary,
+                        color: selected ? accentOn : scheme.inversePrimary,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -51,7 +53,7 @@ class MyDateSelector extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 10,
                         color: selected
-                            ? Colors.white70
+                            ? accentOn.withValues(alpha: 0.75)
                             : scheme.tertiary,
                       ),
                     ),

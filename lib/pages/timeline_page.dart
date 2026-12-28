@@ -12,6 +12,7 @@ import 'package:cabbbage/models/note.dart';
 import 'package:cabbbage/services/ai_summary_service.dart';
 import 'package:cabbbage/services/cloud/cloud_api.dart';
 import 'package:cabbbage/tools/tools.dart';
+import 'package:cabbbage/theme/app_colors.dart';
 import 'package:cabbbage/theme/glass.dart';
 import 'package:flutter/material.dart';
 import 'package:cabbbage/components/my_app_bar.dart';
@@ -25,10 +26,6 @@ class TimelinePage extends StatefulWidget {
 }
 
 class _TimelinePageState extends State<TimelinePage> {
-  static const Color _kNoteColor = Color(0xFF4A90D9);
-  static const Color _kWeightColor = Color(0xFF08C160);
-  static const Color _kExerciseColor = Color(0xFFE8736A);
-  static const Color _kDietColor = Color(0xFFF0A44A);
 
   late final Database _db;
   late final AiSummaryService _aiSummaryService;
@@ -127,10 +124,7 @@ class _TimelinePageState extends State<TimelinePage> {
   bool get _isToday =>
       Tools.isSameDay(_selectedDay, Tools.dateOnly(DateTime.now()));
 
-  Color _accent(BuildContext context) =>
-      Theme.of(context).brightness == Brightness.dark
-          ? Colors.lightGreen.shade300
-          : Colors.lightGreen.shade700;
+  Color _accent(BuildContext context) => kAccentGreen.ink(context);
 
   /// 默认添加时间：今天用当前时刻；历史日期则补记在所选日期下的当前时分
   DateTime _defaultAddTime() {
@@ -301,7 +295,7 @@ class _TimelinePageState extends State<TimelinePage> {
         tag: '体重',
         text: '${weight.value.toStringAsFixed(2)} 斤',
         icon: Icons.monitor_weight_outlined,
-        color: _kWeightColor,
+        color: kAccentGreen.ink(context),
         time: weight.recordedAt,
       ));
     }
@@ -312,7 +306,7 @@ class _TimelinePageState extends State<TimelinePage> {
         text: _exerciseText(exercise),
         note: exercise.note.trim(),
         icon: Icons.fitness_center_rounded,
-        color: _kExerciseColor,
+        color: kAccentOrange.ink(context),
         time: exercise.recordedAt,
       ));
     }
@@ -323,7 +317,7 @@ class _TimelinePageState extends State<TimelinePage> {
         text: '早 ${diet.breakfast} · 午 ${diet.lunch} · 晚 ${diet.dinner}（饱腹度）',
         note: diet.note.trim(),
         icon: Icons.restaurant_rounded,
-        color: _kDietColor,
+        color: kAccentAmber.ink(context),
         time: diet.recordedAt,
       ));
     }
@@ -365,7 +359,7 @@ class _TimelinePageState extends State<TimelinePage> {
         timeLabel: created == null ? '全天' : Tools.fmtTime(created),
         tag: isDraft ? '草稿' : '笔记',
         icon: isDraft ? Icons.edit_note_rounded : Icons.article_outlined,
-        color: isDraft ? accent : _kNoteColor,
+        color: isDraft ? accent : kAccentPurple.ink(context),
         child: MyCardContent(note: note, textCollapsed: false),
         onTap: () => Get.toNamed('/editNote', arguments: note),
         order: order++,
@@ -431,7 +425,7 @@ class _TimelinePageState extends State<TimelinePage> {
         timeLabel: timeLabel,
         tag: isDraft ? '草稿' : '笔记',
         tagIcon: isDraft ? Icons.edit_note_rounded : Icons.article_outlined,
-        tagColor: isDraft ? accent : _kNoteColor,
+        tagColor: isDraft ? accent : kAccentPurple.ink(context),
         isFirst: isFirst,
         isLast: isLast,
       ),
@@ -595,11 +589,9 @@ class _TimelinePageState extends State<TimelinePage> {
   /// 日记列表顶部的 AI 总结卡片
   Widget _aiSummaryCard(ColorScheme scheme) {
     final accent = _accent(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final hasSummary = (_aiSummary ?? '').isNotEmpty;
     final error = _aiSummaryError;
-    final errorColor =
-        isDark ? Colors.redAccent.shade100 : Colors.red.shade600;
+    final errorColor = appDanger(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 0, 8),
       child: GlassPanel(
@@ -1066,10 +1058,8 @@ class _AddTimeSheetState extends State<_AddTimeSheet> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final accent =
-        isDark ? Colors.lightGreen.shade300 : Colors.lightGreen.shade700;
-    final onAccent = isDark ? const Color(0xFF1B260F) : Colors.white;
+    final accent = kAccentGreen.ink(context);
+    final onAccent = kAccentGreen.on(context);
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1181,9 +1171,7 @@ class _AddTimeField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final accent = Theme.of(context).brightness == Brightness.dark
-        ? Colors.lightGreen.shade300
-        : Colors.lightGreen.shade700;
+    final accent = kAccentGreen.ink(context);
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,

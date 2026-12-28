@@ -2,29 +2,29 @@ import 'dart:math' as math;
 
 import 'package:clipboard/clipboard.dart';
 import 'package:cabbbage/components/note_image.dart';
+import 'package:cabbbage/theme/app_colors.dart';
 import 'package:cabbbage/theme/glass.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-/// 笔记编辑页统一视觉：强调色与仪表盘「笔记」模块保持一致（紫）。
-const Color kNoteAccent = Color(0xFF8E7CF0);
-const Color kNoteRose = Color(0xFFE86A8A);
-const Color kNoteAmber = Color(0xFFF0A44A);
-const Color kNoteBlue = Color(0xFF4A90D9);
-const Color kNoteGreen = Color(0xFF08C160);
-const Color kNoteRed = Color(0xFFE05252);
+/// 笔记编辑页统一视觉：全部取色自统一调色板（见 theme/app_colors.dart）。
+/// 强调色与仪表盘「笔记」模块保持一致（紫）。
+const AppAccent kNoteAccent = kAccentPurple;
+const AppAccent kNoteRose = kAccentPink;
+const AppAccent kNoteAmber = kAccentAmber;
+const AppAccent kNoteBlue = kAccentBlue;
+const AppAccent kNoteGreen = kAccentGreen;
+const AppAccent kNoteRed = kAccentRed;
 
-bool noteDark(BuildContext context) =>
-    Theme.of(context).brightness == Brightness.dark;
+bool noteDark(BuildContext context) => appIsDark(context);
 
-Color noteInk(BuildContext context) =>
-    Theme.of(context).colorScheme.inversePrimary;
+Color noteInk(BuildContext context) => appInk(context);
 
-Color noteSub(BuildContext context) => Theme.of(context).colorScheme.tertiary;
+Color noteSub(BuildContext context) => appSub(context);
 
 /// 强调色浅底（日间 11% / 暗黑 20%）。
-Color noteTint(BuildContext context, Color color) =>
-    color.withValues(alpha: noteDark(context) ? 0.20 : 0.11);
+Color noteTint(BuildContext context, AppAccent accent) =>
+    accent.tint(context, lightAlpha: 0.11, darkAlpha: 0.20);
 
 // ---------------------------------------------------------------------------
 // 轻量 Markdown 解析（与分享模板的 normalizeShareText 保持同一套语法）：
@@ -150,10 +150,11 @@ bool _segmentCoversToken(int segStart, int segEnd, _InlineToken t) {
 class NoteEditingController extends TextEditingController {
   NoteEditingController({super.text});
 
-  final Color _codeLight = const Color(0xFFC7436B);
-  final Color _codeDark = const Color(0xFFFF9DB8);
-  final Color _quoteLight = const Color(0xFF6557C8);
-  final Color _quoteDark = const Color(0xFFB9AEFF);
+  // 行内代码 / 引用配色：统一取调色板的粉 / 紫（日间加深、夜间提亮）。
+  Color get _codeLight => kAccentPink.light;
+  Color get _codeDark => kAccentPink.dark;
+  Color get _quoteLight => kAccentPurple.light;
+  Color get _quoteDark => kAccentPurple.dark;
 
   @override
   TextSpan buildTextSpan({
@@ -691,27 +692,28 @@ class NoteStatusPill extends StatelessWidget {
   const NoteStatusPill({
     super.key,
     required this.text,
-    this.color = kNoteAccent,
+    this.accent = kNoteAccent,
     this.icon,
   });
 
   final String text;
-  final Color color;
+  final AppAccent accent;
   final IconData? icon;
 
   @override
   Widget build(BuildContext context) {
+    final fg = accent.ink(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
       decoration: BoxDecoration(
-        color: noteTint(context, color),
+        color: noteTint(context, accent),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            Icon(icon, size: 11, color: color),
+            Icon(icon, size: 11, color: fg),
             const SizedBox(width: 3),
           ],
           Text(
@@ -719,7 +721,7 @@ class NoteStatusPill extends StatelessWidget {
             style: TextStyle(
               fontSize: 10.5,
               fontWeight: FontWeight.w600,
-              color: color,
+              color: fg,
               height: 1.2,
             ),
           ),
@@ -738,8 +740,9 @@ class NoteSavePill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final fg = kNoteAccent.on(context);
     return Material(
-      color: kNoteAccent,
+      color: kNoteAccent.fill(context),
       borderRadius: BorderRadius.circular(18),
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
@@ -749,14 +752,14 @@ class NoteSavePill extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.check_rounded, size: 16, color: Colors.white),
+              Icon(Icons.check_rounded, size: 16, color: fg),
               const SizedBox(width: 3),
               Text(
                 label,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w600,
-                  color: Colors.white,
+                  color: fg,
                 ),
               ),
             ],
@@ -839,6 +842,7 @@ class _NoteEditorCardState extends State<NoteEditorCard> {
   Widget build(BuildContext context) {
     final dark = noteDark(context);
     const accent = kNoteAccent;
+    final accentInk = accent.ink(context);
 
     return GlassPanel(
       width: double.infinity,
@@ -856,8 +860,8 @@ class _NoteEditorCardState extends State<NoteEditorCard> {
                   color: noteTint(context, accent),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Icon(Icons.notes_rounded,
-                    size: 18, color: kNoteAccent),
+                child: Icon(Icons.notes_rounded,
+                    size: 18, color: kNoteAccent.ink(context)),
               ),
               const SizedBox(width: 9),
               Text(
@@ -883,7 +887,7 @@ class _NoteEditorCardState extends State<NoteEditorCard> {
                 animation: widget.controller,
                 builder: (context, _) => NoteStatusPill(
                   text: '$_charCount 字',
-                  color: noteSub(context),
+                  accent: kAccentGrey,
                 ),
               ),
             ],
@@ -897,16 +901,17 @@ class _NoteEditorCardState extends State<NoteEditorCard> {
               borderRadius: BorderRadius.circular(14),
               border: Border.all(
                 color: _focused
-                    ? accent.withValues(alpha: dark ? 0.70 : 0.55)
-                    : accent.withValues(alpha: dark ? 0.12 : 0.10),
+                    ? accent.base.withValues(alpha: dark ? 0.70 : 0.55)
+                    : accent.base.withValues(alpha: dark ? 0.12 : 0.10),
                 width: _focused ? 1.5 : 1,
               ),
             ),
             child: TextSelectionTheme(
               data: TextSelectionThemeData(
-                cursorColor: accent,
-                selectionColor: accent.withValues(alpha: dark ? 0.42 : 0.26),
-                selectionHandleColor: accent,
+                cursorColor: accentInk,
+                selectionColor:
+                    accent.base.withValues(alpha: dark ? 0.42 : 0.26),
+                selectionHandleColor: accentInk,
               ),
               child: TextField(
                 controller: widget.controller,
@@ -965,8 +970,8 @@ class _NoteEditorCardState extends State<NoteEditorCard> {
                 ),
               ),
               if (widget.saveState != null) ...[
-                const Icon(Icons.cloud_done_rounded,
-                    size: 13, color: kNoteAccent),
+                Icon(Icons.cloud_done_rounded,
+                    size: 13, color: kNoteAccent.ink(context)),
                 const SizedBox(width: 3),
                 Text(
                   widget.saveState!,
@@ -1069,7 +1074,7 @@ class NoteFormatBar extends StatelessWidget {
     required bool active,
     required VoidCallback onTap,
   }) {
-    final color = active ? kNoteAccent : noteSub(context);
+    final color = active ? kNoteAccent.ink(context) : noteSub(context);
     return Expanded(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 2),

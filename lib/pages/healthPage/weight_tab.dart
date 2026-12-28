@@ -4,6 +4,7 @@ import 'package:cabbbage/components/my_section_card.dart';
 import 'package:cabbbage/controllers/health_controller.dart';
 import 'package:cabbbage/models/health_models.dart';
 import 'package:cabbbage/pages/healthPage/health_style.dart';
+import 'package:cabbbage/theme/app_colors.dart';
 import 'package:cabbbage/tools/tools.dart';
 import 'package:cabbbage/theme/glass.dart';
 import 'package:flutter/material.dart';
@@ -106,7 +107,7 @@ class _WeightTabState extends State<WeightTab> {
                 title: '记录体重',
                 trailing: HealthPill(
                   text: hasRecord ? '已记录' : '未记录',
-                  color: hasRecord ? kHealthAccent : healthSub(context),
+                  accent: hasRecord ? kHealthAccent : kAccentGrey,
                   icon: hasRecord ? Icons.check_circle_rounded : null,
                 ),
               ),
@@ -169,10 +170,10 @@ class _WeightTabState extends State<WeightTab> {
                     SliderTheme(
                       data: SliderTheme.of(context).copyWith(
                         trackHeight: 5,
-                        activeTrackColor: kWeightColor,
-                        inactiveTrackColor: kWeightColor.withValues(alpha: 0.16),
-                        thumbColor: kWeightColor,
-                        overlayColor: kWeightColor.withValues(alpha: 0.14),
+                        activeTrackColor: kWeightColor.ink(context),
+                        inactiveTrackColor: kWeightColor.tint(context),
+                        thumbColor: kWeightColor.ink(context),
+                        overlayColor: kWeightColor.tint(context, lightAlpha: 0.14, darkAlpha: 0.22),
                         thumbShape: const RoundSliderThumbShape(
                             enabledThumbRadius: 8),
                         overlayShape: const RoundSliderOverlayShape(
@@ -241,8 +242,10 @@ class _WeightTabState extends State<WeightTab> {
                 final changeColor = change == null
                     ? null
                     : (change < 0
-                        ? kHealthDown
-                        : (change > 0 ? kHealthUp : healthSub(context)));
+                        ? kHealthDown.ink(context)
+                        : (change > 0
+                            ? kHealthUp.ink(context)
+                            : healthSub(context)));
                 final changeText = change == null
                     ? '—'
                     : '${change > 0 ? '+' : ''}${change.toStringAsFixed(2)} 斤';
@@ -280,7 +283,7 @@ class _WeightTabState extends State<WeightTab> {
                         series: [
                           LineSeries(
                             name: '体重',
-                            color: kWeightColor,
+                            color: kWeightColor.ink(context),
                             values: values,
                           ),
                         ],
@@ -301,7 +304,7 @@ class _WeightTabState extends State<WeightTab> {
                     title: '历史记录',
                     trailing: HealthPill(
                       text: '${c.weights.length} 条',
-                      color: healthSub(context),
+                      accent: kAccentGrey,
                     ),
                   )),
               const SizedBox(height: 8),
@@ -323,10 +326,10 @@ class _WeightTabState extends State<WeightTab> {
                         ((rec.value - list[i - 1].value) * 100).round() / 100;
                     if (delta > 0) {
                       deltaText = '较上次 +${delta.toStringAsFixed(2)} 斤';
-                      deltaColor = kHealthUp;
+                      deltaColor = kHealthUp.ink(context);
                     } else if (delta < 0) {
                       deltaText = '较上次 ${delta.toStringAsFixed(2)} 斤';
-                      deltaColor = kHealthDown;
+                      deltaColor = kHealthDown.ink(context);
                     } else {
                       deltaText = '较上次 持平';
                     }
@@ -336,7 +339,7 @@ class _WeightTabState extends State<WeightTab> {
                     padding: const EdgeInsets.symmetric(vertical: 7),
                     child: Row(
                       children: [
-                        HealthDateBadge(date: rec.date, color: kWeightColor),
+                        HealthDateBadge(date: rec.date, accent: kWeightColor),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Column(
@@ -356,10 +359,10 @@ class _WeightTabState extends State<WeightTab> {
                                     const SizedBox(width: 5),
                                     Text(
                                       rel,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 10.5,
                                         fontWeight: FontWeight.w600,
-                                        color: kHealthAccent,
+                                        color: kHealthAccent.ink(context),
                                       ),
                                     ),
                                   ],
@@ -425,7 +428,7 @@ class _StepButton extends StatelessWidget {
         child: SizedBox(
           width: 36,
           height: 36,
-          child: Icon(icon, size: 20, color: kHealthAccent),
+          child: Icon(icon, size: 20, color: kHealthAccent.ink(context)),
         ),
       ),
     );
@@ -452,8 +455,8 @@ class _DeltaLine extends StatelessWidget {
     }
     final d = delta!;
     final color = d > 0
-        ? kHealthUp
-        : (d < 0 ? kHealthDown : healthSub(context));
+        ? kHealthUp.ink(context)
+        : (d < 0 ? kHealthDown.ink(context) : healthSub(context));
     final text = d == 0
         ? '较上次 持平'
         : '较上次 ${d > 0 ? '+' : ''}${d.toStringAsFixed(2)} 斤';

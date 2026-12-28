@@ -7,6 +7,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:get/get.dart';
 import 'models/database.dart';
 import 'components/my_quote_footer.dart';
+import 'theme/app_colors.dart';
 import 'theme/theme.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
@@ -35,7 +36,7 @@ Future<void> main() async {
   ErrorWidget.builder = (FlutterErrorDetails details) {
     return Material(
       child: Container(
-        color: Colors.lightGreen,
+        color: kAccentGreen.light,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 30),
           child: Column(
@@ -46,7 +47,7 @@ Future<void> main() async {
                 style: const TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
-                    color: Colors.white70),
+                    color: Colors.white),
               )
             ],
           ),

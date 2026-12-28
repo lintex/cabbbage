@@ -1,6 +1,7 @@
 import 'package:cabbbage/components/my_app_bar.dart';
 import 'package:cabbbage/components/my_button.dart';
 import 'package:cabbbage/components/my_quote_footer.dart';
+import 'package:cabbbage/theme/app_colors.dart';
 import 'package:cabbbage/tools/app_version.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -42,7 +43,7 @@ class _ManagePageState extends State<ManagePage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final greyStyle =
-        theme.textTheme.bodyMedium?.copyWith(color: Colors.grey);
+        theme.textTheme.bodyMedium?.copyWith(color: appSub(context));
 
     return Scaffold(
         appBar: const MyAppBar(title: "管理页面"),

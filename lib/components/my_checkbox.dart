@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:cabbbage/models/database.dart';
+import 'package:cabbbage/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -68,16 +69,17 @@ class MyCheckbox extends StatelessWidget {
             // 主题没配时会退回 48×48，选择框中心比文字低 8dp 变成不对齐。
             materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
             visualDensity: VisualDensity.compact,
-            activeColor: Colors.lightGreen.shade400,
+            activeColor: kAccentGreen.fill(context),
+            checkColor: kAccentGreen.on(context),
             side: WidgetStateBorderSide.resolveWith(
               (Set<WidgetState> states) {
                 if (states.contains(WidgetState.selected)) {
                   //修改勾选时边框颜色
                   return BorderSide(
-                      width: 2, color: Colors.lightGreen.shade400);
+                      width: 2, color: kAccentGreen.fill(context));
                 }
                 //修改默认边框颜色
-                return const BorderSide(width: 2, color: Colors.grey);
+                return BorderSide(width: 2, color: appSub(context));
               },
             ),
             value: taskCompleted,

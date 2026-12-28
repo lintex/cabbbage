@@ -1,3 +1,4 @@
+import 'package:cabbbage/theme/app_colors.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
@@ -9,10 +10,10 @@ import 'package:flutter/material.dart';
 ///   行内代码 `` `代码` `` → 反引号隐藏，等宽 + 底色
 /// 这样列表和日记里看到的笔记与编辑页的所见即所得样式保持一致，
 /// 不会露出 `##`、`**`、反引号等原始 Markdown 标记。
-const Color _kMdCodeLight = Color(0xFFC7436B);
-const Color _kMdCodeDark = Color(0xFFFF9DB8);
-const Color _kMdQuoteLight = Color(0xFF6557C8);
-const Color _kMdQuoteDark = Color(0xFFB9AEFF);
+final Color _kMdCodeLight = kAccentPink.light;
+final Color _kMdCodeDark = kAccentPink.dark;
+final Color _kMdQuoteLight = kAccentPurple.light;
+final Color _kMdQuoteDark = kAccentPurple.dark;
 
 final RegExp _mdHeadingPrefixRe = RegExp(r'^#{1,6}[ \t]+');
 final RegExp _mdQuotePrefixRe = RegExp(r'^[ \t]*>[ \t]?');
@@ -219,8 +220,8 @@ class _MyMarkdownTextState extends State<MyMarkdownText> {
       baseStyle: base,
       dark: dark,
     );
-    final linkColor = widget.colorClickableText ??
-        (dark ? Colors.lightGreen.shade300 : Colors.lightGreen.shade800);
+    final linkColor =
+        widget.colorClickableText ?? kAccentGreen.ink(context);
     final linkStyle = base.copyWith(color: linkColor, fontWeight: FontWeight.w600);
 
     final trimLines = widget.trimLines;

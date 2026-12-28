@@ -1,5 +1,6 @@
 import 'package:clipboard/clipboard.dart';
 import 'package:cabbbage/theme/glass.dart';
+import 'package:cabbbage/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -45,7 +46,7 @@ class MyInputTextField extends StatelessWidget {
       // autofocus: true,
       minLines: 1,
       maxLines: 5,
-      cursorColor: Colors.lightGreen.shade700,
+      cursorColor: kAccentGreen.ink(context),
       // enableInteractiveSelection: false, //不允许复制粘贴，避免安卓出现水滴状图标
 
       decoration: InputDecoration(

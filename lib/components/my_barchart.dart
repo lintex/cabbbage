@@ -1,3 +1,4 @@
+import 'package:cabbbage/theme/app_colors.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
@@ -39,11 +40,11 @@ class MyBarChart extends StatelessWidget {
         barGroups: myBarData.asMap().keys.map((index) {
           return BarChartGroupData(x: index, barRods: [
             BarChartRodData(
-                color: Colors.lightGreen.shade600,
+                color: kAccentGreen.ink(context),
                 toY: myBarData[index],
                 width: 10,
                 backDrawRodData: BackgroundBarChartRodData(
-                    show: true, toY: 100, color: Colors.lightGreen.shade200))
+                    show: true, toY: 100, color: kAccentGreen.tint(context, lightAlpha: 0.22, darkAlpha: 0.20)))
           ]);
         }).toList(),
       ),

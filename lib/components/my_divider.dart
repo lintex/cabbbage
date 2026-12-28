@@ -1,3 +1,4 @@
+import 'package:cabbbage/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 
 class MyDivider extends StatelessWidget {
@@ -9,7 +10,7 @@ class MyDivider extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(5, 5, 5, 5),
       child: Divider(
         thickness: 0.5,
-        color: Colors.grey[400],
+        color: appLine(context),
       ),
     );
   }

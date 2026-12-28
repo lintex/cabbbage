@@ -36,7 +36,7 @@
 - 云端同步（可选）：Cloudflare Worker + D1 提供注册 / 登录 / 登出与增量同步接口，按 `user_id` 严格隔离；Cloudflare R2 存放笔记图片附件（同样按账号前缀隔离，未开通 R2 时自动降级为只同步文字）；本地读写不依赖网络，断网照常使用，网络恢复后自动同步。
 
 - 当前版本：`26.1228.0845`（`pubspec.yaml` 写作 `26.12.28+26122808`，构建时用 `--build-name=26.1228.0845 --build-number=26122808`）
-- 视觉风格：全项目已改为 **iOS 26 风格「液态玻璃」（Liquid Glass）**，基于社区标准包 `liquid_glass_widgets`（详见下文「液态玻璃视觉」）
+- 视觉风格：全项目已改为 **iOS 26 风格「液态玻璃」（Liquid Glass）**，基于社区标准包 `liquid_glass_widgets`（详见下文「液态玻璃视觉」）；界面配色统一收敛到 `lib/theme/app_colors.dart` 的 8 个标准色系（详见「统一调色板」）
 - 版本规则：统一使用「两位年份.月日.时分」三段式，如 `26.1223.1958`（月日四位、24 小时制两位时分）；Android `versionCode` 取 `YYMMDDHH`（如 `26122319`，不超过 2100000000）
 - 状态管理：**GetX**（路由、依赖注入、响应式）
 - 融合自「小西跑步助手」微信小程序（XiaoxiTools）的全部实用功能，并修复了原 cabbbage 的多处缺陷
@@ -72,7 +72,7 @@
 
 其他细节：
 
-- **主题**：日间 / 夜间双主题（`lib/theme/theme.dart`）；设置页可选「跟随系统」或手动切换，通过 `themeMode` 生效。
+- **主题**：日间 / 夜间双主题（`lib/theme/theme.dart` + 统一调色板 `lib/theme/app_colors.dart`）；设置页可选「跟随系统」或手动切换，通过 `themeMode` 生效。
 - **字体**：内置 `霞鹜文楷`、`字语相思体`、`干就完事了`、`方正大标宋`、`DigitalNumbers`；设置页字体档位通过 `MediaQuery.textScaler` 全局缩放。
 - **图片**：仪表盘的图片快捷按钮调用 `image_picker` 选图，复制到应用文档目录 `note_images/` 后以 `cabId = 8` 存入 `Note.text`，笔记页可查看。
 - **反馈**：抽屉里的「反馈」使用 `feedback` 截图并通过系统邮件发送给 `cabbbage@qq.com`（需设备已配置邮件客户端）。
@@ -156,7 +156,9 @@ cabbbage/
 │   │       ├── cloud_adapters.dart    # 本地数据（Isar/GetStorage）↔ 云端记录 适配与映射（含图片附件）
 │   │       └── cloud_sync_service.dart# 同步引擎：快照差分、增量拉取、冲突合并、离线重试
 │   ├── components/                  # 自定义 UI 组件（MyAppBar、MyLineChart、MyInputField、MySectionCard…）
-│   ├── theme/theme.dart             # lightMode / darkMode 与调色板变量
+│   ├── theme/app_colors.dart        # 统一调色板：8 个标准色系（AppAccent）+ 语义取色函数
+│   ├── theme/theme.dart             # lightMode / darkMode（全部取色自 app_colors.dart）
+│   ├── theme/glass.dart             # 液态玻璃组件层（GlassPanel / GlassBar / GlassAlertDialog…）
 │   └── tools/
 │       ├── tools.dart               # 日期、倒计时、UUID、图片落盘等
 │       └── pace_math.dart           # 配速/分段纯计算函数（可单测）
@@ -294,7 +296,8 @@ Isar 的 `Marathon` 模型字段保持不变（避免手改生成代码），赛
 
 ### 5. 主题与字体
 
-- `theme/theme.dart` 导出 `lightMode`、`darkMode` 与调色板常量；页面使用 `Theme.of(context).colorScheme.primary / inversePrimary / tertiary` 等语义色，改配色优先改 `theme.dart`。
+- `theme/theme.dart` 导出 `lightMode`、`darkMode`；页面语义文字色用 `Theme.of(context).colorScheme.inversePrimary / tertiary`（或 `appInk(context)` / `appSub(context)`），改主题角色映射优先改 `theme.dart`，改具体色值只改 `theme/app_colors.dart`。
+- 新增界面不要再写新的 hex：一律从 `theme/app_colors.dart` 的 8 个标准色系取色（规则见下文「统一调色板」）。
 - 字体档位由 `FontScaleController` + `GetMaterialApp.builder` 里的 `MediaQuery(textScaler)` 实现，设置页切换后全应用即时生效并持久化。
 - 主题模式由 `themeMode` 控制：自动模式 = `ThemeMode.system`；手动模式 = 浅色/深色。
 
@@ -341,7 +344,35 @@ dart run build_runner build --delete-conflicting-outputs
 flutter test
 ```
 
-`test/` 下 43 项测试覆盖配速换算、配速员分段表、田协等级边界、Markdown 渲染、列表分页、更新说明排版与安装包摘要解析、云同步推送分批等；Worker 端测试见 `cloudflare/test/worker.test.mjs`（`cd cloudflare && node --test test/*.test.mjs`）。
+`test/` 下 47 项测试覆盖配速换算、配速员分段表、田协等级边界、Markdown 渲染、列表分页、更新说明排版与安装包摘要解析、云同步推送分批、统一调色板对比度守护（`color_palette_test.dart`）等；Worker 端测试见 `cloudflare/test/worker.test.mjs`（`cd cloudflare && node --test test/*.test.mjs`）。
+
+### 统一调色板（界面配色规范）
+
+全 App 的界面颜色统一由 **`lib/theme/app_colors.dart`** 定义，每个色系只有一个标准色（`AppAccent`），页面 / 组件不再各自写近似 hex，也不再使用 Material 自带色阶（`Colors.lightGreen.shade300` 这类写法已全部清理）。
+
+| 色系 | 标准色 `base` | 日间文字色 `light` | 夜间文字色 `dark` | 主要用途 |
+| --- | --- | --- | --- | --- |
+| `kAccentGreen` 品牌绿 | `#08C160` | `#14804A` | `#4FE39B` | 主操作、健康记录、参赛清单、课程表、通用选中态 |
+| `kAccentBlue` 蓝 | `#4A90E2` | `#2563B8` | `#8CC1FF` | 待办、日记时间线、步数 / 深蹲 / 早餐等数据项 |
+| `kAccentPurple` 紫 | `#8E7CF0` | `#5B4AD9` | `#B9AEFF` | 笔记模块、Markdown 引用、排卵期 |
+| `kAccentOrange` 橙 | `#E07A3F` | `#B0551F` | `#F5A36B` | 比赛助手（马拉松）、跑步、晚餐 |
+| `kAccentAmber` 琥珀 | `#F0A44A` | `#9A6210` | `#F7BE74` | 快捷记录、喝酒记录、饮食 / 评分 / 星级 |
+| `kAccentPink` 粉 | `#E45C86` | `#B02E5A` | `#F58FB2` | 性生活记录、图片入口、Markdown 行内代码 |
+| `kAccentRed` 红 | `#E05252` | `#B62D2D` | `#F58F8F` | 删除 / 错误 / 经期 / 体重上升 |
+| `kAccentGrey` 灰 | `#9AA0A6` | `#5F656B` | `#B4BAC0` | 未达标等中性强调、次要标签 |
+
+取色约定（改界面时照这个来）：
+
+- **文字 / 图标 / 曲线**：`accent.ink(context)` —— 日间自动取 `light`（加深）、夜间自动取 `dark`（提亮），两种主题下对背景对比度均 ≥ 4.5:1；不要直接拿 `base` 当文字色。
+- **实心填充（主按钮、选中块、徽标）**：底色 `accent.fill(context)` + 前景 `accent.on(context)`（日间深色底配白字、夜间标准色底配深色字）；`kAccentOnDark = #0B1A11`。
+- **浅色底（选中态背景、胶囊标签）**：`accent.tint(context)`（日间 10% / 夜间 18%，可调）；**表格里的小色点 / 装饰图形** 用 `accent.base`。
+- **中性色**：主要文字 `appInk(context)`、次要文字 `appSub(context)`、卡片半透明底 `appSurface(context)`、内嵌底 `appInset(context)`、分割线 `appLine(context)`、危险色 `appDanger(context)`。
+- `theme.dart` 的 `colorScheme` 映射：`inversePrimary` = 主要文字、`tertiary` = 次要文字、`focusColor` = 主强调色（输入框聚焦 / 选中胶囊）、`error` = 危险色。
+- 分享笔记的图片模板（`note_share_templates.dart`）保留各自的画报配色（属于导出素材而非界面 chrome），不参与统一调色。
+
+历史遗留的散色已收拢：绿色从 6 种（`#08C160` / `#3CB371` / `#8BC34A` / `#A8D86B` / `#4E7D22` / `Colors.lightGreen.*`）收敛为 1 个色系；橙色 / 琥珀 / 蓝 / 紫 / 粉 / 红各自也只保留 1 个色系；`my_drawer.dart` 的一整排 Material 随机色改为按模块取色（工具类入口用中性灰）；`my_card.dart`、`about_page.dart`、`unknown_route_page.dart`、`welcome_page.dart`、`main.dart` 错误页等残留的 `Colors.lightGreen` / `Colors.grey.shade300` 等全部替换。
+
+`test/color_palette_test.dart` 会校验 8 个色系的 `light` / `dark` / `on` 组合对比度均 ≥ 4.5:1，防止后续改色把可读性改坏。
 
 ### 液态玻璃视觉（Liquid Glass）
 
@@ -422,7 +453,7 @@ flutter pub cache clean  # 清 Flutter 包缓存（谨慎，会影响其他项�
 | 尺子刻度绘制 | `lib/pages/ruler_page.dart` |
 | 设置页 / 字体档位 / 主题切换 | `lib/pages/settings_page.dart`、`lib/controllers/font_scale_controller.dart` |
 | 新增页面 | `lib/pages/` 新建 + `lib/routes.dart` 注册路由 + 在 `my_drawer.dart` 或 `grid_page.dart` 加入口 |
-| 全局配色 / 日夜主题 | `lib/theme/theme.dart` |
+| 全局配色 / 日夜主题 | `lib/theme/app_colors.dart`（统一调色板）、`lib/theme/theme.dart`（Material 主题映射） |
 | 通用组件 | `lib/components/my_*.dart` |
 | 日期/倒计时/UUID/图片落盘 | `lib/tools/tools.dart` |
 | 版本号与检查更新 | `lib/pages/about_page.dart`（关于页与更新弹窗）、`lib/services/update_service.dart`（GitHub Releases 查询/下载/安装），原生安装通道见 `MainActivity.kt`（`canInstallPackages` / `openInstallPermissionSettings` / `installApk`）、`AndroidManifest.xml` 的 `FileProvider` 与 `REQUEST_INSTALL_PACKAGES`、`res/xml/file_paths.xml` |

@@ -1,66 +1,68 @@
 import 'package:cabbbage/components/app_delete_button.dart';
+import 'package:cabbbage/theme/app_colors.dart';
 import 'package:cabbbage/tools/tools.dart';
 import 'package:flutter/material.dart';
 import 'package:cabbbage/theme/glass.dart';
 
-/// 健康记录页统一视觉：强调色与仪表盘「健康」模块保持一致。
-const Color kHealthAccent = Color(0xFF3CB371);
-const Color kHealthUp = Color(0xFFE8736A);
-const Color kHealthDown = Color(0xFF08C160);
+/// 健康记录页统一视觉：全部取色自统一调色板（见 theme/app_colors.dart）。
+/// 强调色与仪表盘「健康」模块一致（品牌绿）。
+const AppAccent kHealthAccent = kAccentGreen;
+/// 体重上升 / 数值变高：红。
+const AppAccent kHealthUp = kAccentRed;
+/// 体重下降：绿。
+const AppAccent kHealthDown = kAccentGreen;
 
-/// 体重 / 锻炼 / 饮食三个 Tab 的分类色。
-const Color kWeightColor = Color(0xFF08C160);
-const Color kExercisePush = Color(0xFFE8736A);
-const Color kExerciseSit = Color(0xFFF0A44A);
-const Color kExerciseSquat = Color(0xFF4A90D9);
-const Color kExerciseCurl = Color(0xFF9B59B6);
-const Color kExerciseRun = Color(0xFFE74C3C);
-const Color kExerciseRide = Color(0xFF08C160);
-const Color kStepColor = Color(0xFF2F9BFF);
-const Color kDietBreakfast = Color(0xFF5B8FF9);
-const Color kDietLunch = Color(0xFFF6BD16);
-const Color kDietDinner = Color(0xFFE8684A);
+/// 体重 / 锻炼 / 饮食三个 Tab 的分类色（仅使用调色板的 8 个标准色系）。
+const AppAccent kWeightColor = kAccentGreen;
+const AppAccent kExercisePush = kAccentOrange;
+const AppAccent kExerciseSit = kAccentAmber;
+const AppAccent kExerciseSquat = kAccentBlue;
+const AppAccent kExerciseCurl = kAccentPurple;
+const AppAccent kExerciseRun = kAccentRed;
+const AppAccent kExerciseRide = kAccentGreen;
+const AppAccent kStepColor = kAccentBlue;
+const AppAccent kDietBreakfast = kAccentBlue;
+const AppAccent kDietLunch = kAccentAmber;
+const AppAccent kDietDinner = kAccentOrange;
 
-bool healthDark(BuildContext context) =>
-    Theme.of(context).brightness == Brightness.dark;
+bool healthDark(BuildContext context) => appIsDark(context);
 
-Color healthInk(BuildContext context) =>
-    Theme.of(context).colorScheme.inversePrimary;
+Color healthInk(BuildContext context) => appInk(context);
 
-Color healthSub(BuildContext context) => Theme.of(context).colorScheme.tertiary;
+Color healthSub(BuildContext context) => appSub(context);
 
-Color healthSurface(BuildContext context) => glassFill(context);
+Color healthSurface(BuildContext context) => appSurface(context);
 
 /// 强调色的浅色底（日间 10% / 暗黑 18%）。
-Color healthTint(BuildContext context, Color color) =>
-    color.withValues(alpha: healthDark(context) ? 0.18 : 0.10);
+Color healthTint(BuildContext context, AppAccent accent) => accent.tint(context);
 
 /// 胶囊小标签，用于「已记录 / 条数 / 变化值」等状态展示。
 class HealthPill extends StatelessWidget {
   const HealthPill({
     super.key,
     required this.text,
-    this.color = kHealthAccent,
+    this.accent = kHealthAccent,
     this.icon,
   });
 
   final String text;
-  final Color color;
+  final AppAccent accent;
   final IconData? icon;
 
   @override
   Widget build(BuildContext context) {
+    final fg = accent.ink(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: healthTint(context, color),
+        color: accent.tint(context),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            Icon(icon, size: 11, color: color),
+            Icon(icon, size: 11, color: fg),
             const SizedBox(width: 3),
           ],
           Text(
@@ -68,7 +70,7 @@ class HealthPill extends StatelessWidget {
             style: TextStyle(
               fontSize: 10.5,
               fontWeight: FontWeight.w600,
-              color: color,
+              color: fg,
               height: 1.2,
             ),
           ),
@@ -84,13 +86,13 @@ class HealthCardHeader extends StatelessWidget {
     super.key,
     required this.icon,
     required this.title,
-    this.color = kHealthAccent,
+    this.accent = kHealthAccent,
     this.trailing,
   });
 
   final IconData icon;
   final String title;
-  final Color color;
+  final AppAccent accent;
   final Widget? trailing;
 
   @override
@@ -101,10 +103,10 @@ class HealthCardHeader extends StatelessWidget {
           width: 30,
           height: 30,
           decoration: BoxDecoration(
-            color: healthTint(context, color),
+            color: accent.tint(context),
             borderRadius: BorderRadius.circular(10),
           ),
-          child: Icon(icon, size: 17, color: color),
+          child: Icon(icon, size: 17, color: accent.ink(context)),
         ),
         const SizedBox(width: 9),
         Text(
@@ -149,8 +151,8 @@ class HealthPrimaryButton extends StatelessWidget {
           style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
         ),
         style: ElevatedButton.styleFrom(
-          backgroundColor: kHealthAccent,
-          foregroundColor: Colors.white,
+          backgroundColor: kHealthAccent.fill(context),
+          foregroundColor: kHealthAccent.on(context),
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(13),
@@ -186,6 +188,7 @@ class HealthDateBar extends StatelessWidget {
         children: List<Widget>.generate(4, (i) {
           final date = Tools.dateStr(-i);
           final selected = date == value;
+          final onColor = kHealthAccent.on(context);
           return Expanded(
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
@@ -194,7 +197,9 @@ class HealthDateBar extends StatelessWidget {
                 duration: const Duration(milliseconds: 180),
                 padding: const EdgeInsets.symmetric(vertical: 7),
                 decoration: BoxDecoration(
-                  color: selected ? kHealthAccent : Colors.transparent,
+                  color: selected
+                      ? kHealthAccent.fill(context)
+                      : Colors.transparent,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Column(
@@ -205,7 +210,7 @@ class HealthDateBar extends StatelessWidget {
                         fontSize: 12,
                         fontWeight:
                             selected ? FontWeight.w700 : FontWeight.w500,
-                        color: selected ? Colors.white : healthInk(context),
+                        color: selected ? onColor : healthInk(context),
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -213,7 +218,9 @@ class HealthDateBar extends StatelessWidget {
                       Tools.fmtMD(date),
                       style: TextStyle(
                         fontSize: 10,
-                        color: selected ? Colors.white70 : healthSub(context),
+                        color: selected
+                            ? onColor.withValues(alpha: 0.78)
+                            : healthSub(context),
                       ),
                     ),
                   ],
@@ -232,11 +239,11 @@ class HealthDateBadge extends StatelessWidget {
   const HealthDateBadge({
     super.key,
     required this.date,
-    this.color = kHealthAccent,
+    this.accent = kHealthAccent,
   });
 
   final String date;
-  final Color color;
+  final AppAccent accent;
 
   @override
   Widget build(BuildContext context) {
@@ -245,7 +252,7 @@ class HealthDateBadge extends StatelessWidget {
       width: 42,
       height: 42,
       decoration: BoxDecoration(
-        color: healthTint(context, color),
+        color: accent.tint(context),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Column(
@@ -308,10 +315,10 @@ class HealthEmpty extends StatelessWidget {
             width: 42,
             height: 42,
             decoration: BoxDecoration(
-              color: healthTint(context, kHealthAccent),
+              color: kHealthAccent.tint(context),
               shape: BoxShape.circle,
             ),
-            child: Icon(icon, size: 20, color: kHealthAccent),
+            child: Icon(icon, size: 20, color: kHealthAccent.ink(context)),
           ),
           const SizedBox(height: 8),
           Text(
@@ -355,12 +362,12 @@ class HealthLegendChip extends StatelessWidget {
   const HealthLegendChip({
     super.key,
     required this.label,
-    required this.color,
+    required this.accent,
     this.value,
   });
 
   final String label;
-  final Color color;
+  final AppAccent accent;
   final String? value;
 
   @override
@@ -368,7 +375,7 @@ class HealthLegendChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: healthTint(context, color),
+        color: accent.tint(context),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Row(
@@ -377,7 +384,8 @@ class HealthLegendChip extends StatelessWidget {
           Container(
             width: 7,
             height: 7,
-            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+            decoration:
+                BoxDecoration(color: accent.base, shape: BoxShape.circle),
           ),
           const SizedBox(width: 5),
           Text(
@@ -427,7 +435,9 @@ class HealthMiniToggle extends StatelessWidget {
               duration: const Duration(milliseconds: 160),
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
-                color: selected ? kHealthAccent : Colors.transparent,
+                color: selected
+                    ? kHealthAccent.fill(context)
+                    : Colors.transparent,
                 borderRadius: BorderRadius.circular(7),
               ),
               child: Text(
@@ -435,7 +445,9 @@ class HealthMiniToggle extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
-                  color: selected ? Colors.white : healthSub(context),
+                  color: selected
+                      ? kHealthAccent.on(context)
+                      : healthSub(context),
                 ),
               ),
             ),
@@ -539,14 +551,14 @@ class HealthMetricField extends StatelessWidget {
     super.key,
     required this.controller,
     required this.label,
-    required this.color,
+    required this.accent,
     this.unit = '次',
     this.decimal = false,
   });
 
   final TextEditingController controller;
   final String label;
-  final Color color;
+  final AppAccent accent;
   final String unit;
   final bool decimal;
 
@@ -566,7 +578,8 @@ class HealthMetricField extends StatelessWidget {
               Container(
                 width: 7,
                 height: 7,
-                decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+                decoration: BoxDecoration(
+                    color: accent.base, shape: BoxShape.circle),
               ),
               const SizedBox(width: 5),
               Expanded(
@@ -591,7 +604,7 @@ class HealthMetricField extends StatelessWidget {
           TextField(
             controller: controller,
             keyboardType: TextInputType.numberWithOptions(decimal: decimal),
-            cursorColor: kHealthAccent,
+            cursorColor: kHealthAccent.ink(context),
             style: TextStyle(
               fontSize: 19,
               fontWeight: FontWeight.w700,

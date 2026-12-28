@@ -8,6 +8,7 @@ import 'package:cabbbage/models/race_extra.dart';
 import 'package:cabbbage/tools/tools.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:cabbbage/theme/app_colors.dart';
 import 'package:cabbbage/theme/glass.dart';
 
 /// 马拉松赛事新建 / 编辑页（全字段）。
@@ -222,22 +223,24 @@ class _RaceEditPageState extends State<RaceEditPage> {
 
   Widget _chip(String label, bool selected, VoidCallback onTap) {
     final scheme = Theme.of(context).colorScheme;
-    final accent = Theme.of(context).focusColor;
+    final accentFill = kAccentGreen.fill(context);
+    final accentOn = kAccentGreen.on(context);
     return GestureDetector(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
-          color: selected ? accent : scheme.surface,
+          color: selected ? accentFill : scheme.surface,
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: selected ? accent : scheme.outline),
+          border: Border.all(
+              color: selected ? kAccentGreen.base : scheme.outline),
         ),
         child: Text(
           label,
           style: TextStyle(
             fontSize: 12,
             fontWeight: selected ? FontWeight.bold : FontWeight.normal,
-            color: selected ? Colors.white : scheme.inversePrimary,
+            color: selected ? accentOn : scheme.inversePrimary,
           ),
         ),
       ),
@@ -288,7 +291,7 @@ class _RaceEditPageState extends State<RaceEditPage> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final accent = Theme.of(context).focusColor;
+    final accent = kAccentGreen.ink(context);
     return Scaffold(
       appBar: GlassBar(
         title: Text(_editing != null ? '编辑比赛' : '添加比赛',
@@ -459,8 +462,8 @@ class _RaceEditPageState extends State<RaceEditPage> {
               height: 50,
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: accent,
-                  foregroundColor: Colors.white,
+                  backgroundColor: kAccentGreen.fill(context),
+                  foregroundColor: kAccentGreen.on(context),
                   elevation: 0,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),

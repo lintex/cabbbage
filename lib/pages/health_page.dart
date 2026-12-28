@@ -97,8 +97,8 @@ class _HealthOverview extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            kHealthAccent.withValues(alpha: healthDark(context) ? 0.24 : 0.16),
-            kHealthAccent.withValues(alpha: healthDark(context) ? 0.10 : 0.06),
+            kHealthAccent.tint(context, lightAlpha: 0.16, darkAlpha: 0.24),
+            kHealthAccent.tint(context, lightAlpha: 0.06, darkAlpha: 0.10),
           ],
         ),
         borderRadius: BorderRadius.circular(16),
@@ -224,7 +224,8 @@ class _OverviewItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final subColor = highlightSub ? kHealthAccent : healthSub(context);
+    final subColor =
+        highlightSub ? kHealthAccent.ink(context) : healthSub(context);
     return Expanded(
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
@@ -237,7 +238,7 @@ class _OverviewItem extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(icon, size: 13, color: kHealthAccent),
+                  Icon(icon, size: 13, color: kHealthAccent.ink(context)),
                   const SizedBox(width: 4),
                   Text(
                     label,
@@ -334,7 +335,9 @@ class _HealthTabBar extends StatelessWidget {
                 duration: const Duration(milliseconds: 180),
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 decoration: BoxDecoration(
-                  color: selected ? kHealthAccent : Colors.transparent,
+                  color: selected
+                      ? kHealthAccent.fill(context)
+                      : Colors.transparent,
                   borderRadius: BorderRadius.circular(11),
                 ),
                 child: Row(
@@ -343,7 +346,9 @@ class _HealthTabBar extends StatelessWidget {
                     Icon(
                       tab.icon,
                       size: 16,
-                      color: selected ? Colors.white : healthSub(context),
+                      color: selected
+                          ? kHealthAccent.on(context)
+                          : healthSub(context),
                     ),
                     const SizedBox(width: 5),
                     Text(
@@ -352,7 +357,9 @@ class _HealthTabBar extends StatelessWidget {
                         fontSize: 13.5,
                         fontWeight:
                             selected ? FontWeight.w700 : FontWeight.w500,
-                        color: selected ? Colors.white : healthInk(context),
+                        color: selected
+                            ? kHealthAccent.on(context)
+                            : healthInk(context),
                       ),
                     ),
                   ],

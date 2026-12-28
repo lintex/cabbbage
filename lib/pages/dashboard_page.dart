@@ -15,15 +15,16 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:cabbbage/theme/app_colors.dart';
 import 'package:cabbbage/theme/glass.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
-// 仪表盘四个模块的主题色（与桌面小组件的强调色保持一致）
-const Color _accentRace = Color(0xFFE07A3F); // 马拉松：暖橙
-const Color _accentHealth = Color(0xFF3CB371); // 健康：绿
-const Color _accentTodo = Color(0xFF4A90E2); // 待办：蓝
-const Color _accentNote = Color(0xFF8E7CF0); // 笔记：紫
-const Color _accentQuick = Color(0xFFF0A93B); // 快捷记录：琥珀
+// 仪表盘模块的主题色：统一取色调色板（见 theme/app_colors.dart）
+const AppAccent _accentRace = kAccentOrange; // 马拉松：橙
+const AppAccent _accentHealth = kAccentGreen; // 健康：绿
+const AppAccent _accentTodo = kAccentBlue; // 待办：蓝
+const AppAccent _accentNote = kAccentPurple; // 笔记：紫
+const AppAccent _accentQuick = kAccentAmber; // 快捷记录：琥珀
 
 class DashboardPage extends StatefulWidget {
   const DashboardPage({super.key});
@@ -100,8 +101,6 @@ class _DashboardPageState extends State<DashboardPage> {
     return parts.isEmpty ? '已记录' : parts.join(' ');
   }
 
-  bool get _isDark => Theme.of(context).brightness == Brightness.dark;
-
   Color get _ink => Theme.of(context).colorScheme.inversePrimary;
 
   // ---------------------------------------------------------------- 通用小件
@@ -110,7 +109,7 @@ class _DashboardPageState extends State<DashboardPage> {
   Widget _tileHeader({
     required String title,
     required IconData icon,
-    required Color accent,
+    required AppAccent accent,
     String? action,
     Widget? trailing,
   }) {
@@ -120,10 +119,10 @@ class _DashboardPageState extends State<DashboardPage> {
           width: 30,
           height: 30,
           decoration: BoxDecoration(
-            color: accent.withValues(alpha: _isDark ? 0.20 : 0.12),
+            color: accent.tint(context, lightAlpha: 0.12, darkAlpha: 0.20),
             borderRadius: BorderRadius.circular(10),
           ),
-          child: Icon(icon, size: 17, color: accent),
+          child: Icon(icon, size: 17, color: accent.ink(context)),
         ),
         const SizedBox(width: 9),
         Text(
@@ -148,12 +147,12 @@ class _DashboardPageState extends State<DashboardPage> {
   /// 圆形小图标按钮（新增待办等）
   Widget _roundIconButton({
     required IconData icon,
-    required Color accent,
+    required AppAccent accent,
     required VoidCallback onTap,
     double size = 30,
   }) {
     return Material(
-      color: accent.withValues(alpha: _isDark ? 0.22 : 0.13),
+      color: accent.tint(context, lightAlpha: 0.13, darkAlpha: 0.22),
       shape: const CircleBorder(),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -161,7 +160,7 @@ class _DashboardPageState extends State<DashboardPage> {
         child: SizedBox(
           width: size,
           height: size,
-          child: Icon(icon, size: size * 0.55, color: accent),
+          child: Icon(icon, size: size * 0.55, color: accent.ink(context)),
         ),
       ),
     );
@@ -249,8 +248,8 @@ class _DashboardPageState extends State<DashboardPage> {
                               margin: const EdgeInsets.only(top: 12),
                               padding: const EdgeInsets.fromLTRB(13, 11, 13, 12),
                               decoration: BoxDecoration(
-                                color: _accentRace.withValues(alpha: 
-                                    _isDark ? 0.18 : 0.10),
+                                color: _accentRace.tint(context,
+                                    lightAlpha: 0.10, darkAlpha: 0.18),
                                 borderRadius: BorderRadius.circular(14),
                               ),
                               child: Row(
@@ -260,14 +259,14 @@ class _DashboardPageState extends State<DashboardPage> {
                                       crossAxisAlignment:
                                           CrossAxisAlignment.start,
                                       children: [
-                                        const Text(
+                                        Text(
                                           '最近一场',
                                           style: TextStyle(
                                             fontSize: 10,
                                             height: 1.2,
                                             fontWeight: FontWeight.w600,
                                             letterSpacing: 0.6,
-                                            color: _accentRace,
+                                            color: _accentRace.ink(context),
                                           ),
                                         ),
                                         const SizedBox(height: 4),
@@ -304,20 +303,20 @@ class _DashboardPageState extends State<DashboardPage> {
                                       children: [
                                         Text(
                                           days,
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontSize: 30,
                                             height: 1.0,
                                             fontWeight: FontWeight.w800,
-                                            color: _accentRace,
+                                            color: _accentRace.ink(context),
                                           ),
                                         ),
                                         const SizedBox(width: 2),
-                                        const Text(
+                                        Text(
                                           '天',
                                           style: TextStyle(
                                             fontSize: 11,
                                             height: 1.4,
-                                            color: _accentRace,
+                                            color: _accentRace.ink(context),
                                           ),
                                         ),
                                       ],
@@ -333,9 +332,7 @@ class _DashboardPageState extends State<DashboardPage> {
                               Divider(
                                 height: 1,
                                 thickness: 0.6,
-                                color: _isDark
-                                    ? Colors.white.withValues(alpha: 0.07)
-                                    : const Color(0xFFF0F1F3),
+                                color: appLine(context),
                               ),
                               Padding(
                                 padding:
@@ -346,7 +343,8 @@ class _DashboardPageState extends State<DashboardPage> {
                                       width: 6,
                                       height: 6,
                                       decoration: BoxDecoration(
-                                        color: _accentRace.withValues(alpha: 0.55),
+                                        color: _accentRace.base
+                                            .withValues(alpha: 0.55),
                                         shape: BoxShape.circle,
                                       ),
                                     ),
@@ -472,7 +470,7 @@ class _DashboardPageState extends State<DashboardPage> {
                       _quickAction(
                         icon: Icons.image_outlined,
                         label: '存图片',
-                        accent: const Color(0xFFE86A8A),
+                        accent: kAccentPink,
                         onTap: _pickImage,
                       ),
                       _quickAction(
@@ -515,10 +513,10 @@ class _DashboardPageState extends State<DashboardPage> {
                           if (todos.isNotEmpty) ...[
                             Text(
                               '${todos.length}',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
-                                color: _accentTodo,
+                                color: _accentTodo.ink(context),
                               ),
                             ),
                             const SizedBox(width: 8),
@@ -586,9 +584,7 @@ class _DashboardPageState extends State<DashboardPage> {
                             padding:
                                 const EdgeInsets.fromLTRB(10, 9, 10, 9),
                             decoration: BoxDecoration(
-                              color: _isDark
-                                  ? Colors.white.withValues(alpha: 0.05)
-                                  : const Color(0xFFF7F8FA),
+                              color: appInset(context),
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Row(
@@ -600,7 +596,7 @@ class _DashboardPageState extends State<DashboardPage> {
                                     width: 6,
                                     height: 6,
                                     decoration: BoxDecoration(
-                                      color: _accentNote.withValues(alpha: 0.7),
+                                      color: _accentNote.base.withValues(alpha: 0.7),
                                       shape: BoxShape.circle,
                                     ),
                                   ),
@@ -645,12 +641,12 @@ class _DashboardPageState extends State<DashboardPage> {
     required String label,
     required String value,
     required String sub,
-    required Color accent,
+    required AppAccent accent,
   }) {
     return Container(
       padding: const EdgeInsets.fromLTRB(10, 9, 10, 10),
       decoration: BoxDecoration(
-        color: accent.withValues(alpha: _isDark ? 0.16 : 0.07),
+        color: accent.tint(context, lightAlpha: 0.07, darkAlpha: 0.16),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Column(
@@ -693,7 +689,7 @@ class _DashboardPageState extends State<DashboardPage> {
   Widget _quickAction({
     required IconData icon,
     required String label,
-    required Color accent,
+    required AppAccent accent,
     required VoidCallback onTap,
   }) {
     return Expanded(
@@ -708,10 +704,10 @@ class _DashboardPageState extends State<DashboardPage> {
                 width: 46,
                 height: 46,
                 decoration: BoxDecoration(
-                  color: accent.withValues(alpha: _isDark ? 0.20 : 0.12),
+                  color: accent.tint(context, lightAlpha: 0.12, darkAlpha: 0.20),
                   borderRadius: BorderRadius.circular(15),
                 ),
-                child: Icon(icon, size: 22, color: accent),
+                child: Icon(icon, size: 22, color: accent.ink(context)),
               ),
               const SizedBox(height: 6),
               Text(

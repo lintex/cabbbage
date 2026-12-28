@@ -11,6 +11,7 @@ import 'package:cabbbage/tools/tools.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
+import 'package:cabbbage/theme/app_colors.dart';
 import 'package:cabbbage/theme/glass.dart';
 
 /// 云端同步页：登录 / 注册 / 登出、同步状态展示、手动同步与自动同步开关。
@@ -177,7 +178,7 @@ class _CloudSyncPageState extends State<CloudSyncPage> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, pwdCtrl.text),
-            child: const Text('永久注销', style: TextStyle(color: Colors.red)),
+            child: Text('永久注销', style: TextStyle(color: appDanger(ctx))),
           ),
         ],
       ),
@@ -340,7 +341,7 @@ class _CloudSyncPageState extends State<CloudSyncPage> {
               const SizedBox(height: 8),
               Text(
                 _formError,
-                style: TextStyle(fontSize: 13, color: scheme.error),
+                style: TextStyle(fontSize: 13, color: appDanger(context)),
               ),
             ],
             if (_hint.isNotEmpty) ...[
@@ -359,8 +360,8 @@ class _CloudSyncPageState extends State<CloudSyncPage> {
                     onPressed: () {
                       if (!_busy) _submit();
                     },
-                    color: Theme.of(context).focusColor,
-                    textColor: Colors.white,
+                    color: kAccentGreen.fill(context),
+                    textColor: kAccentGreen.on(context),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -420,7 +421,7 @@ class _CloudSyncPageState extends State<CloudSyncPage> {
                 padding: const EdgeInsets.only(top: 6),
                 child: Text(
                   '提示：${_sync.lastError.value}',
-                  style: TextStyle(fontSize: 13, color: scheme.error),
+                  style: TextStyle(fontSize: 13, color: appDanger(context)),
                 ),
               ),
             if (_sync.notice.value.isNotEmpty)
@@ -440,8 +441,8 @@ class _CloudSyncPageState extends State<CloudSyncPage> {
                     onPressed: () {
                       if (!_sync.syncing.value) _syncNow();
                     },
-                    color: Theme.of(context).focusColor,
-                    textColor: Colors.white,
+                    color: kAccentGreen.fill(context),
+                    textColor: kAccentGreen.on(context),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -466,7 +467,7 @@ class _CloudSyncPageState extends State<CloudSyncPage> {
                 ),
                 Switch(
                   value: _sync.autoSync.value,
-                  activeColor: Colors.lightGreen,
+                  activeColor: kAccentGreen.base,
                   onChanged: (v) => _sync.setAutoSync(v),
                 ),
               ],
@@ -482,7 +483,7 @@ class _CloudSyncPageState extends State<CloudSyncPage> {
                 const Spacer(),
                 TextButton.icon(
                   onPressed: syncing || _busy ? null : _deleteAccount,
-                  style: TextButton.styleFrom(foregroundColor: scheme.error),
+                  style: TextButton.styleFrom(foregroundColor: appDanger(context)),
                   icon: const Icon(Icons.person_off_outlined, size: 18),
                   label: const Text('注销账号'),
                 ),

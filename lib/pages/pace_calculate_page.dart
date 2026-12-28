@@ -6,6 +6,7 @@ import 'package:cabbbage/components/my_segmented_tabs.dart';
 import 'package:cabbbage/tools/pace_math.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:cabbbage/theme/app_colors.dart';
 import 'package:cabbbage/theme/glass.dart';
 
 /// 配速工具：Tab1 配速计算器（时间 ↔ 配速 ↔ 时速），Tab2 配速员分段表。
@@ -224,22 +225,24 @@ class _PaceCalculatorTabState extends State<_PaceCalculatorTab> {
 
   Widget _chip(String label, bool selected, VoidCallback onTap) {
     final scheme = Theme.of(context).colorScheme;
-    final accent = Theme.of(context).focusColor;
+    final accentFill = kAccentGreen.fill(context);
+    final accentOn = kAccentGreen.on(context);
     return GestureDetector(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
-          color: selected ? accent : scheme.surface,
+          color: selected ? accentFill : scheme.surface,
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: selected ? accent : scheme.outline),
+          border: Border.all(
+              color: selected ? kAccentGreen.base : scheme.outline),
         ),
         child: Text(
           label,
           style: TextStyle(
             fontSize: 12,
             fontWeight: selected ? FontWeight.bold : FontWeight.normal,
-            color: selected ? Colors.white : scheme.inversePrimary,
+            color: selected ? accentOn : scheme.inversePrimary,
           ),
         ),
       ),
@@ -475,22 +478,24 @@ class _PacerTabState extends State<_PacerTab> {
 
   Widget _chip(String label, bool selected, VoidCallback onTap) {
     final scheme = Theme.of(context).colorScheme;
-    final accent = Theme.of(context).focusColor;
+    final accentFill = kAccentGreen.fill(context);
+    final accentOn = kAccentGreen.on(context);
     return GestureDetector(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
         decoration: BoxDecoration(
-          color: selected ? accent : scheme.surface,
+          color: selected ? accentFill : scheme.surface,
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: selected ? accent : scheme.outline),
+          border: Border.all(
+              color: selected ? kAccentGreen.base : scheme.outline),
         ),
         child: Text(
           label,
           style: TextStyle(
             fontSize: 13,
             fontWeight: selected ? FontWeight.bold : FontWeight.normal,
-            color: selected ? Colors.white : scheme.inversePrimary,
+            color: selected ? accentOn : scheme.inversePrimary,
           ),
         ),
       ),
@@ -539,7 +544,7 @@ class _PacerTabState extends State<_PacerTab> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final accent = Theme.of(context).focusColor;
+    final accent = kAccentGreen.ink(context);
     final finishSeconds = _finishHour * 3600 + _finishMin * 60;
     final startSeconds = _startHour * 3600 + _startMin * 60;
     final splits = buildPacerSplits(

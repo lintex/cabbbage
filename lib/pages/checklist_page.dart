@@ -1016,7 +1016,7 @@ class _CheckListPageState extends State<CheckListPage> {
         borderRadius: BorderRadius.circular(99),
         boxShadow: [
           BoxShadow(
-            color: kKitGreen.withValues(alpha: 0.45),
+            color: kKitAccent.base.withValues(alpha: 0.45),
             blurRadius: 6,
             spreadRadius: 1,
           ),
@@ -1250,8 +1250,8 @@ class _CheckListPageState extends State<CheckListPage> {
                 child: Checkbox(
                   value: item.checked,
                   onChanged: (_) => c.toggleItem(panelIndex, itemIndex),
-                  activeColor: kKitGreen,
-                  checkColor: const Color(0xFF1F2912),
+                  activeColor: kKitAccent.fill(context),
+                  checkColor: kKitAccent.on(context),
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(6)),
                   side: BorderSide(

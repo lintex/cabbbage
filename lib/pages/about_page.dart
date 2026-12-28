@@ -7,6 +7,7 @@ import 'package:cabbbage/tools/app_version.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:cabbbage/theme/app_colors.dart';
 import 'package:cabbbage/theme/glass.dart';
 
 String currentVersion = '';
@@ -101,7 +102,7 @@ class _AboutPageState extends State<AboutPage> {
         actions: [
           MyButton(
             text: '确定',
-            color: Colors.lightGreen.shade300,
+            color: kAccentGreen.light,
             onPressed: () => Get.back(),
           ),
         ],
@@ -152,7 +153,7 @@ class _AboutPageState extends State<AboutPage> {
                 Expanded(
                   child: MyButton(
                     text: '立即更新',
-                    color: Colors.lightGreen,
+                    color: kAccentGreen.light,
                     onPressed: () {
                       Get.back();
                       Future.delayed(const Duration(milliseconds: 200), () {
@@ -183,7 +184,7 @@ class _AboutPageState extends State<AboutPage> {
         actions: [
           MyButton(
             text: '确定',
-            color: Colors.lightGreen.shade300,
+            color: kAccentGreen.light,
             onPressed: () => Get.back(),
           ),
         ],
@@ -247,7 +248,7 @@ class _AboutPageState extends State<AboutPage> {
                       ),
                       MyButton(
                           text: _checking ? "检查中..." : "检查更新",
-                          color: Colors.lightGreen,
+                          color: kAccentGreen.light,
                           onPressed: _checkUpdate),
                     ],
                   ),
@@ -446,7 +447,8 @@ class _UpdateDownloadDialogState extends State<_UpdateDownloadDialog>
         return Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.security_rounded, size: 36, color: Colors.orange),
+            Icon(Icons.security_rounded,
+                size: 36, color: kAccentAmber.ink(context)),
             const SizedBox(height: 10),
             const Text(
               '请允许「开笔记」安装未知应用，授权后返回本页面会自动继续安装。',
@@ -470,18 +472,20 @@ class _UpdateDownloadDialogState extends State<_UpdateDownloadDialog>
       case _UpdatePhase.launched:
         return Column(
           mainAxisSize: MainAxisSize.min,
-          children: const [
-            Icon(Icons.check_circle_rounded, size: 36, color: Colors.green),
-            SizedBox(height: 10),
-            Text('安装包已下载完成\n请在系统安装界面完成安装', textAlign: TextAlign.center),
+          children: [
+            Icon(Icons.check_circle_rounded,
+                size: 36, color: kAccentGreen.ink(context)),
+            const SizedBox(height: 10),
+            const Text('安装包已下载完成\n请在系统安装界面完成安装',
+                textAlign: TextAlign.center),
           ],
         );
       case _UpdatePhase.failed:
         return Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.error_outline_rounded,
-                size: 36, color: Colors.redAccent),
+            Icon(Icons.error_outline_rounded,
+                size: 36, color: appDanger(context)),
             const SizedBox(height: 10),
             Text(
               _error ?? '未知错误',
@@ -499,7 +503,7 @@ class _UpdateDownloadDialogState extends State<_UpdateDownloadDialog>
         return [
           MyButton(
             text: '取消下载',
-            color: Colors.grey.shade300,
+            color: Theme.of(context).colorScheme.primary,
             onPressed: () {
               _canceled = true;
               Get.back();
@@ -510,12 +514,12 @@ class _UpdateDownloadDialogState extends State<_UpdateDownloadDialog>
         return [
           MyButton(
             text: '去设置',
-            color: Colors.lightGreen,
+            color: kAccentGreen.light,
             onPressed: _openPermissionSettings,
           ),
           MyButton(
             text: '继续安装',
-            color: Colors.grey.shade300,
+            color: Theme.of(context).colorScheme.primary,
             onPressed: () => _launchInstall(),
           ),
         ];
@@ -523,7 +527,7 @@ class _UpdateDownloadDialogState extends State<_UpdateDownloadDialog>
         return [
           MyButton(
             text: '请稍候',
-            color: Colors.grey.shade300,
+            color: Theme.of(context).colorScheme.primary,
             onPressed: () {},
           ),
         ];
@@ -531,12 +535,12 @@ class _UpdateDownloadDialogState extends State<_UpdateDownloadDialog>
         return [
           MyButton(
             text: '重新安装',
-            color: Colors.grey.shade300,
+            color: Theme.of(context).colorScheme.primary,
             onPressed: () => _launchInstall(requestPermission: true),
           ),
           MyButton(
             text: '关闭',
-            color: Colors.lightGreen.shade300,
+            color: kAccentGreen.light,
             onPressed: () => Get.back(),
           ),
         ];
@@ -544,12 +548,12 @@ class _UpdateDownloadDialogState extends State<_UpdateDownloadDialog>
         return [
           MyButton(
             text: '关闭',
-            color: Colors.grey.shade300,
+            color: Theme.of(context).colorScheme.primary,
             onPressed: () => Get.back(),
           ),
           MyButton(
             text: '重试',
-            color: Colors.lightGreen,
+            color: kAccentGreen.light,
             onPressed: _apkPath != null
                 ? () => _launchInstall(requestPermission: true)
                 : _startDownload,

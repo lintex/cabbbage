@@ -3,6 +3,7 @@ import 'package:cabbbage/tools/tools.dart';
 import 'package:feedback/feedback.dart';
 import 'package:flutter/material.dart';
 import 'package:cabbbage/components/my_app_bar.dart';
+import 'package:cabbbage/theme/app_colors.dart';
 import 'package:flutter_email_sender/flutter_email_sender.dart';
 import 'package:get/get.dart';
 
@@ -20,7 +21,7 @@ class UnknownRoutePage extends StatelessWidget {
               Icon(
                 Icons.remove_circle_outline_rounded,
                 size: 80,
-                color: Colors.lightGreen.shade700,
+                color: kAccentGreen.ink(context),
               ),
               const SizedBox(
                 height: 15,
@@ -32,7 +33,7 @@ class UnknownRoutePage extends StatelessWidget {
               TextButton(
                   child: Text(
                     "点击反馈",
-                    style: TextStyle(color: Colors.lightGreen.shade900),
+                    style: TextStyle(color: kAccentGreen.ink(context)),
                   ),
                   onPressed: () {
                     BetterFeedback.of(context)
@@ -67,7 +68,7 @@ class UnknownRoutePage extends StatelessWidget {
               MyButton(
                 text: "返回",
                 onPressed: () => Get.back(),
-                color: Colors.lightGreen.shade200,
+                color: kAccentGreen.light,
               ),
             ],
           ),

@@ -1,4 +1,5 @@
 import 'package:cabbbage/components/my_button.dart';
+import 'package:cabbbage/theme/app_colors.dart';
 import 'package:cabbbage/models/database.dart';
 import 'package:cabbbage/models/seed_data.dart';
 import 'package:cabbbage/tools/tools.dart';
@@ -30,7 +31,7 @@ class WelcomePage extends StatelessWidget {
               ),
               MyButton(
                   text: "进入程序",
-                  color: Colors.lightGreen[300],
+                  color: kAccentGreen.light,
                   onPressed: () async {
                     GetStorage box = GetStorage();
                     box.write('isFirstRun', false);

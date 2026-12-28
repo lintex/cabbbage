@@ -1,5 +1,6 @@
 import 'package:cabbbage/components/my_icon.dart';
 import 'package:cabbbage/controllers/settings_controller.dart';
+import 'package:cabbbage/theme/app_colors.dart';
 import 'package:cabbbage/theme/glass.dart';
 import 'package:cabbbage/tools/app_version.dart';
 import 'package:cabbbage/tools/tools.dart';
@@ -12,6 +13,22 @@ import 'package:get_storage/get_storage.dart';
 
 class MyDrawer extends StatelessWidget {
   const MyDrawer({super.key});
+
+  /// 抽屉菜单项：模块入口用统一调色板的强调色，工具类入口用中性灰，
+  /// 不再出现 Material 自带的一整排随机颜色（蓝/绿/粉/青/靛…）。
+  Widget _item(
+    BuildContext context, {
+    required IconData icon,
+    required String title,
+    required VoidCallback onTap,
+    AppAccent? accent,
+  }) {
+    return ListTile(
+      leading: MyIcon(icon, color: (accent ?? kAccentGrey).ink(context)),
+      title: Text(title),
+      onTap: onTap,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -50,121 +67,85 @@ class MyDrawer extends StatelessWidget {
               child: ListView(
                 padding: EdgeInsets.zero,
                 children: [
-                  ListTile(
-                    leading: const MyIcon(
-                      Icons.space_dashboard_outlined,
-                      color: Colors.lightBlue,
-                    ),
-                    title: const Text("仪表盘"),
-                    onTap: () => Get.back(),
-                  ),
-                  ListTile(
-                    leading: const MyIcon(
-                      Icons.insights_outlined,
-                      color: Colors.blue,
-                    ),
-                    title: const Text("日记"),
-                    onTap: () => Get.toNamed('/timeline'),
-                  ),
-                  ListTile(
-                    leading: const MyIcon(
-                      CupertinoIcons.doc_text,
-                      color: Colors.green,
-                    ),
-                    title: const Text("笔记"),
-                    onTap: () => Get.toNamed('/note'),
-                  ),
-                  ListTile(
-                    leading: const MyIcon(
-                      Icons.check_box_outlined,
-                      color: Colors.lightGreen,
-                    ),
-                    title: const Text("待办"),
-                    onTap: () => Get.toNamed('/todo'),
-                  ),
-                  ListTile(
-                    leading: const MyIcon(
-                      Icons.monitor_heart_outlined,
-                      color: Colors.pinkAccent,
-                    ),
-                    title: const Text("健康记录"),
-                    onTap: () => Get.toNamed('/health'),
-                  ),
-                  ListTile(
-                    leading: const MyIcon(
-                      Icons.favorite_outline_rounded,
-                      color: Color(0xFFE45C86),
-                    ),
-                    title: const Text("性生活记录"),
-                    onTap: () => Get.toNamed('/sexlife'),
-                  ),
-                  ListTile(
-                    leading: const MyIcon(
-                      Icons.local_bar_outlined,
-                      color: Color(0xFFD4882A),
-                    ),
-                    title: const Text("喝酒记录"),
-                    onTap: () => Get.toNamed('/drink'),
-                  ),
-                  ListTile(
-                    leading: const MyIcon(
-                      Icons.run_circle_outlined,
-                      color: Colors.orange,
-                    ),
-                    title: const Text("比赛助手"),
-                    onTap: () => Get.toNamed('/marathon'),
-                  ),
-                  ListTile(
-                    leading: const MyIcon(
-                      Icons.apps_rounded,
-                      color: Colors.indigo,
-                    ),
-                    title: const Text("全部功能"),
-                    onTap: () => Get.toNamed('/grid'),
-                  ),
-                  ListTile(
-                    leading: const MyIcon(
-                      CupertinoIcons.gear_alt,
-                      color: Colors.teal,
-                    ),
-                    title: const Text("设置"),
-                    onTap: () => Get.toNamed('/settings'),
-                  ),
-                  ListTile(
-                    leading: const MyIcon(
-                      CupertinoIcons.ellipses_bubble,
-                      color: Colors.cyan,
-                    ),
-                    title: const Text("反馈"),
-                    onTap: () {
-                      BetterFeedback.of(context)
-                          .show((UserFeedback feedback) async {
-                        final screenshotFilePath =
-                            await Tools.writeImageToStorage(
-                                feedback.screenshot);
+                  _item(context,
+                      icon: Icons.space_dashboard_outlined,
+                      title: '仪表盘',
+                      accent: kAccentGreen,
+                      onTap: () => Get.back()),
+                  _item(context,
+                      icon: Icons.insights_outlined,
+                      title: '日记',
+                      accent: kAccentBlue,
+                      onTap: () => Get.toNamed('/timeline')),
+                  _item(context,
+                      icon: CupertinoIcons.doc_text,
+                      title: '笔记',
+                      accent: kAccentPurple,
+                      onTap: () => Get.toNamed('/note')),
+                  _item(context,
+                      icon: Icons.check_box_outlined,
+                      title: '待办',
+                      accent: kAccentBlue,
+                      onTap: () => Get.toNamed('/todo')),
+                  _item(context,
+                      icon: Icons.monitor_heart_outlined,
+                      title: '健康记录',
+                      accent: kAccentGreen,
+                      onTap: () => Get.toNamed('/health')),
+                  _item(context,
+                      icon: Icons.favorite_outline_rounded,
+                      title: '性生活记录',
+                      accent: kAccentPink,
+                      onTap: () => Get.toNamed('/sexlife')),
+                  _item(context,
+                      icon: Icons.local_bar_outlined,
+                      title: '喝酒记录',
+                      accent: kAccentAmber,
+                      onTap: () => Get.toNamed('/drink')),
+                  _item(context,
+                      icon: Icons.run_circle_outlined,
+                      title: '比赛助手',
+                      accent: kAccentOrange,
+                      onTap: () => Get.toNamed('/marathon')),
+                  _item(context,
+                      icon: Icons.apps_rounded,
+                      title: '全部功能',
+                      onTap: () => Get.toNamed('/grid')),
+                  _item(context,
+                      icon: CupertinoIcons.gear_alt,
+                      title: '设置',
+                      onTap: () => Get.toNamed('/settings')),
+                  _item(context,
+                      icon: CupertinoIcons.ellipses_bubble,
+                      title: '反馈',
+                      onTap: () {
+                        BetterFeedback.of(context)
+                            .show((UserFeedback feedback) async {
+                          final screenshotFilePath =
+                              await Tools.writeImageToStorage(
+                                  feedback.screenshot);
 
-                        final Email email = Email(
-                          body: feedback.text,
-                          subject: 'Cabbbage Feedback',
-                          recipients: ['cabbbage@qq.com'],
-                          attachmentPaths: [screenshotFilePath],
-                          isHTML: false,
-                        );
+                          final Email email = Email(
+                            body: feedback.text,
+                            subject: 'Cabbbage Feedback',
+                            recipients: ['cabbbage@qq.com'],
+                            attachmentPaths: [screenshotFilePath],
+                            isHTML: false,
+                          );
 
-                        String platformResponse;
-                        try {
-                          await FlutterEmailSender.send(email);
-                          platformResponse = 'success';
-                        } catch (error) {
-                          debugPrint(error.toString());
-                          platformResponse = error.toString();
-                        }
-                        if (platformResponse == 'success') {
-                          Get.snackbar("Thanks", "感谢你的反馈!");
-                        }
-                      });
-                    },
-                  ),
+                          String platformResponse;
+                          try {
+                            await FlutterEmailSender.send(email);
+                            platformResponse = 'success';
+                          } catch (error) {
+                            debugPrint(error.toString());
+                            platformResponse = error.toString();
+                          }
+                          if (platformResponse == 'success') {
+                            Get.snackbar("Thanks", "感谢你的反馈!");
+                          }
+                        });
+                      }),
                 ],
               ),
             ),

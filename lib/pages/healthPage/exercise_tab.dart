@@ -5,6 +5,7 @@ import 'package:cabbbage/components/my_section_card.dart';
 import 'package:cabbbage/controllers/health_controller.dart';
 import 'package:cabbbage/models/health_models.dart';
 import 'package:cabbbage/pages/healthPage/health_style.dart';
+import 'package:cabbbage/theme/app_colors.dart';
 import 'package:cabbbage/services/step_counter_service.dart';
 import 'package:cabbbage/theme/glass.dart';
 import 'package:cabbbage/tools/tools.dart';
@@ -138,29 +139,29 @@ class _ExerciseTabState extends State<ExerciseTab> {
     final chips = <HealthLegendChip>[];
     if (rec.pushups > 0) {
       chips.add(HealthLegendChip(
-          label: '俯卧撑 ${rec.pushups}', color: kExercisePush));
+          label: '俯卧撑 ${rec.pushups}', accent: kExercisePush));
     }
     if (rec.situps > 0) {
       chips.add(HealthLegendChip(
-          label: '仰卧起坐 ${rec.situps}', color: kExerciseSit));
+          label: '仰卧起坐 ${rec.situps}', accent: kExerciseSit));
     }
     if (rec.squats > 0) {
-      chips.add(HealthLegendChip(label: '深蹲 ${rec.squats}', color: kExerciseSquat));
+      chips.add(HealthLegendChip(label: '深蹲 ${rec.squats}', accent: kExerciseSquat));
     }
     if (rec.curl > 0) {
-      chips.add(HealthLegendChip(label: '弯举 ${rec.curl}', color: kExerciseCurl));
+      chips.add(HealthLegendChip(label: '弯举 ${rec.curl}', accent: kExerciseCurl));
     }
     if (rec.run > 0) {
       chips.add(HealthLegendChip(
-          label: '跑步 ${healthTrimNum(rec.run)}km', color: kExerciseRun));
+          label: '跑步 ${healthTrimNum(rec.run)}km', accent: kExerciseRun));
     }
     if (rec.ride > 0) {
       chips.add(HealthLegendChip(
-          label: '骑行 ${healthTrimNum(rec.ride)}km', color: kExerciseRide));
+          label: '骑行 ${healthTrimNum(rec.ride)}km', accent: kExerciseRide));
     }
     if (rec.steps > 0) {
       chips.add(
-          HealthLegendChip(label: '步数 ${rec.steps}', color: kStepColor));
+          HealthLegendChip(label: '步数 ${rec.steps}', accent: kStepColor));
     }
     return chips;
   }
@@ -192,19 +193,19 @@ class _ExerciseTabState extends State<ExerciseTab> {
             children: [
               HealthLegendChip(
                   label: '俯卧撑',
-                  color: kExercisePush,
+                  accent: kExercisePush,
                   value: '均 ${_avg(pushVals).toStringAsFixed(1)}'),
               HealthLegendChip(
                   label: '仰卧起坐',
-                  color: kExerciseSit,
+                  accent: kExerciseSit,
                   value: '均 ${_avg(sitVals).toStringAsFixed(1)}'),
               HealthLegendChip(
                   label: '深蹲',
-                  color: kExerciseSquat,
+                  accent: kExerciseSquat,
                   value: '均 ${_avg(squatVals).toStringAsFixed(1)}'),
               HealthLegendChip(
                   label: '哑铃弯举',
-                  color: kExerciseCurl,
+                  accent: kExerciseCurl,
                   value: '均 ${_avg(curlVals).toStringAsFixed(1)}'),
             ],
           ),
@@ -218,10 +219,10 @@ class _ExerciseTabState extends State<ExerciseTab> {
               showDots: false,
               showYAxis: false,
               series: [
-                LineSeries(name: '俯卧撑', color: kExercisePush, values: pushVals),
-                LineSeries(name: '仰卧起坐', color: kExerciseSit, values: sitVals),
-                LineSeries(name: '深蹲', color: kExerciseSquat, values: squatVals),
-                LineSeries(name: '哑铃弯举', color: kExerciseCurl, values: curlVals),
+                LineSeries(name: '俯卧撑', color: kExercisePush.ink(context), values: pushVals),
+                LineSeries(name: '仰卧起坐', color: kExerciseSit.ink(context), values: sitVals),
+                LineSeries(name: '深蹲', color: kExerciseSquat.ink(context), values: squatVals),
+                LineSeries(name: '哑铃弯举', color: kExerciseCurl.ink(context), values: curlVals),
               ],
             ),
           ),
@@ -246,7 +247,7 @@ class _ExerciseTabState extends State<ExerciseTab> {
             children: [
               HealthLegendChip(
                   label: '每日步数',
-                  color: kStepColor,
+                  accent: kStepColor,
                   value: '均 ${_avg(stepVals).toStringAsFixed(0)} 步'),
             ],
           ),
@@ -259,7 +260,7 @@ class _ExerciseTabState extends State<ExerciseTab> {
               showDots: false,
               showYAxis: false,
               series: [
-                LineSeries(name: '步数', color: kStepColor, values: stepVals),
+                LineSeries(name: '步数', color: kStepColor.ink(context), values: stepVals),
               ],
             ),
           ),
@@ -280,11 +281,11 @@ class _ExerciseTabState extends State<ExerciseTab> {
           children: [
             HealthLegendChip(
                 label: '跑步',
-                color: kExerciseRun,
+                accent: kExerciseRun,
                 value: '均 ${_avg(runVals).toStringAsFixed(1)} km'),
             HealthLegendChip(
                 label: '骑行',
-                color: kExerciseRide,
+                accent: kExerciseRide,
                 value: '均 ${_avg(rideVals).toStringAsFixed(1)} km'),
           ],
         ),
@@ -298,8 +299,8 @@ class _ExerciseTabState extends State<ExerciseTab> {
             showDots: false,
             showYAxis: false,
             series: [
-              LineSeries(name: '跑步', color: kExerciseRun, values: runVals),
-              LineSeries(name: '骑行', color: kExerciseRide, values: rideVals),
+              LineSeries(name: '跑步', color: kExerciseRun.ink(context), values: runVals),
+              LineSeries(name: '骑行', color: kExerciseRide.ink(context), values: rideVals),
             ],
           ),
         ),
@@ -328,7 +329,7 @@ class _ExerciseTabState extends State<ExerciseTab> {
                 title: '记录锻炼',
                 trailing: HealthPill(
                   text: '${Tools.fmtMD(_date)} ${hasRecord ? '已记录' : '未记录'}',
-                  color: hasRecord ? kHealthAccent : healthSub(context),
+                  accent: hasRecord ? kHealthAccent : kAccentGrey,
                   icon: hasRecord ? Icons.check_circle_rounded : null,
                 ),
               ),
@@ -343,7 +344,7 @@ class _ExerciseTabState extends State<ExerciseTab> {
                     child: HealthMetricField(
                       controller: _pushups,
                       label: '俯卧撑',
-                      color: kExercisePush,
+                      accent: kExercisePush,
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -351,7 +352,7 @@ class _ExerciseTabState extends State<ExerciseTab> {
                     child: HealthMetricField(
                       controller: _situps,
                       label: '仰卧起坐',
-                      color: kExerciseSit,
+                      accent: kExerciseSit,
                     ),
                   ),
                 ],
@@ -363,7 +364,7 @@ class _ExerciseTabState extends State<ExerciseTab> {
                     child: HealthMetricField(
                       controller: _squats,
                       label: '深蹲',
-                      color: kExerciseSquat,
+                      accent: kExerciseSquat,
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -371,7 +372,7 @@ class _ExerciseTabState extends State<ExerciseTab> {
                     child: HealthMetricField(
                       controller: _curl,
                       label: '哑铃弯举',
-                      color: kExerciseCurl,
+                      accent: kExerciseCurl,
                     ),
                   ),
                 ],
@@ -385,7 +386,7 @@ class _ExerciseTabState extends State<ExerciseTab> {
                     child: HealthMetricField(
                       controller: _run,
                       label: '跑步',
-                      color: kExerciseRun,
+                      accent: kExerciseRun,
                       unit: 'km',
                       decimal: true,
                     ),
@@ -395,7 +396,7 @@ class _ExerciseTabState extends State<ExerciseTab> {
                     child: HealthMetricField(
                       controller: _ride,
                       label: '骑行',
-                      color: kExerciseRide,
+                      accent: kExerciseRide,
                       unit: 'km',
                       decimal: true,
                     ),
@@ -475,7 +476,7 @@ class _ExerciseTabState extends State<ExerciseTab> {
                     title: '历史记录',
                     trailing: HealthPill(
                       text: '${c.exercises.length} 条',
-                      color: healthSub(context),
+                      accent: kAccentGrey,
                     ),
                   )),
               const SizedBox(height: 8),
@@ -505,7 +506,7 @@ class _ExerciseTabState extends State<ExerciseTab> {
                           vertical: 7, horizontal: 4),
                       decoration: BoxDecoration(
                         color: selected
-                            ? healthTint(context, kHealthAccent)
+                            ? kHealthAccent.tint(context)
                             : Colors.transparent,
                         borderRadius: BorderRadius.circular(12),
                       ),
@@ -532,10 +533,10 @@ class _ExerciseTabState extends State<ExerciseTab> {
                                       const SizedBox(width: 5),
                                       Text(
                                         rel,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 10.5,
                                           fontWeight: FontWeight.w600,
-                                          color: kHealthAccent,
+                                          color: kHealthAccent.ink(context),
                                         ),
                                       ),
                                     ],
@@ -674,10 +675,10 @@ class _DailyStepsCard extends StatelessWidget {
             const HealthCardHeader(
               icon: Icons.directions_walk_rounded,
               title: '每日步数',
-              color: kStepColor,
+              accent: kStepColor,
               trailing: HealthPill(
                 text: '手机步数',
-                color: kStepColor,
+                accent: kStepColor,
                 icon: Icons.phone_android_rounded,
               ),
             ),
@@ -704,14 +705,15 @@ class _DailyStepsCard extends StatelessWidget {
                 ),
                 const Spacer(),
                 if (controller.stepSyncing.value)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  Padding(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     child: SizedBox(
                       width: 16,
                       height: 16,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: kHealthAccent,
+                        color: kHealthAccent.fill(context),
                       ),
                     ),
                   )
@@ -724,7 +726,7 @@ class _DailyStepsCard extends StatelessWidget {
                     icon: const Icon(Icons.refresh_rounded, size: 16),
                     label: const Text('刷新步数'),
                     style: TextButton.styleFrom(
-                      foregroundColor: kHealthAccent,
+                      foregroundColor: kHealthAccent.ink(context),
                       visualDensity: VisualDensity.compact,
                       padding: const EdgeInsets.symmetric(horizontal: 8),
                     ),
@@ -748,9 +750,10 @@ class _DailyStepsCard extends StatelessWidget {
                     minimumSize: const Size(0, 28),
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
-                  child: const Text(
+                  child: Text(
                     '校准今日步数',
-                    style: TextStyle(fontSize: 11.5, color: kHealthAccent),
+                    style: TextStyle(
+                        fontSize: 11.5, color: kHealthAccent.ink(context)),
                   ),
                 ),
               ),
@@ -764,9 +767,10 @@ class _DailyStepsCard extends StatelessWidget {
                     minimumSize: const Size(0, 28),
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
-                  child: const Text(
+                  child: Text(
                     '去系统设置开启「运动与健身」权限',
-                    style: TextStyle(fontSize: 11.5, color: kHealthAccent),
+                    style: TextStyle(
+                        fontSize: 11.5, color: kHealthAccent.ink(context)),
                   ),
                 ),
               ),

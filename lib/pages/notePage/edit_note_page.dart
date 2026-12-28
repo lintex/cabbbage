@@ -5,6 +5,7 @@ import 'package:cabbbage/components/note_image.dart';
 import 'package:cabbbage/models/database.dart';
 import 'package:cabbbage/models/note.dart';
 import 'package:cabbbage/pages/notePage/note_editor.dart';
+import 'package:cabbbage/theme/app_colors.dart';
 import 'package:cabbbage/tools/tools.dart';
 import 'package:clipboard/clipboard.dart';
 import 'package:flutter/material.dart';
@@ -228,7 +229,7 @@ class _EditNotePageState extends State<EditNotePage> {
             child: const Text('取消'),
           ),
           TextButton(
-            style: TextButton.styleFrom(foregroundColor: kNoteRed),
+            style: TextButton.styleFrom(foregroundColor: kNoteRed.ink(context)),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('删除'),
           ),
@@ -246,27 +247,27 @@ class _EditNotePageState extends State<EditNotePage> {
     if (_cabId == 255) {
       pills.add(const NoteStatusPill(
         text: '置顶',
-        color: kNoteAccent,
+        accent: kNoteAccent,
         icon: Icons.push_pin_rounded,
       ));
     }
     if (_isLiked) {
       pills.add(const NoteStatusPill(
         text: '喜欢',
-        color: kNoteRose,
+        accent: kNoteRose,
         icon: Icons.favorite_rounded,
       ));
     }
     if (_cabId == 0 || _cabId == 1) {
       pills.add(const NoteStatusPill(
         text: '待办',
-        color: kNoteBlue,
+        accent: kNoteBlue,
         icon: Icons.check_box_rounded,
       ));
     } else if (_cabId == 10) {
       pills.add(const NoteStatusPill(
         text: '草稿',
-        color: kNoteAmber,
+        accent: kNoteAmber,
         icon: Icons.description_outlined,
       ));
     }
@@ -278,9 +279,9 @@ class _EditNotePageState extends State<EditNotePage> {
     required IconData icon,
     required String label,
     bool enabled = true,
-    Color? color,
+    AppAccent? accent,
   }) {
-    final fg = enabled ? (color ?? noteInk(context)) : noteSub(context);
+    final fg = enabled ? (accent?.ink(context) ?? noteInk(context)) : noteSub(context);
     return PopupMenuItem<String>(
       value: value,
       enabled: enabled,
@@ -366,7 +367,7 @@ class _EditNotePageState extends State<EditNotePage> {
                       ? Icons.favorite_rounded
                       : Icons.favorite_border_rounded,
                   label: _isLiked ? '取消喜欢' : '标记喜欢',
-                  color: _isLiked ? kNoteRose : null,
+                  accent: _isLiked ? kNoteRose : null,
                 ),
                 _menuItem(
                   value: 'share',
@@ -387,7 +388,7 @@ class _EditNotePageState extends State<EditNotePage> {
                   value: 'delete',
                   icon: Icons.close_rounded,
                   label: '删除',
-                  color: kNoteRed,
+                  accent: kNoteRed,
                 ),
               ];
             },

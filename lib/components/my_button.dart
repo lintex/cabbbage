@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:cabbbage/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
@@ -51,7 +52,8 @@ class MyButton extends StatelessWidget {
     } else if (isNeutral) {
       fg = isDark ? Colors.white : Colors.black87;
     } else {
-      fg = bg.computeLuminance() > 0.45 ? Colors.black87 : Colors.white;
+      // 亮底用深色字（与统一调色板的 kAccentOnDark 一致），暗底用白字
+      fg = bg.computeLuminance() > 0.45 ? kAccentOnDark : Colors.white;
     }
     // GlassButton.custom 不带内置内边距，会紧贴文字裁成按钮；这里自己补上
     // 水平内边距和最小宽度（与原 ElevatedButton 的 100×48 下限一致），

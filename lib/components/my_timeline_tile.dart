@@ -1,3 +1,4 @@
+import 'package:cabbbage/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 
 /// 日记时间线单条记录：左侧时间 + 中间细线圆点 + 右侧内容直接平铺（无卡片）。
@@ -26,10 +27,8 @@ class MyTimelineTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final accent =
-        isDark ? Colors.lightGreen.shade300 : Colors.lightGreen.shade700;
-    final lineColor = scheme.onSurface.withValues(alpha: 0.10);
+    final accent = kAccentGreen.ink(context);
+    final lineColor = appLine(context);
     final dotColor = tagColor ?? accent;
 
     return IntrinsicHeight(

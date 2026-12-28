@@ -1,3 +1,4 @@
+import 'package:cabbbage/theme/app_colors.dart';
 import 'package:cabbbage/theme/glass.dart';
 import 'package:flutter/material.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
@@ -66,24 +67,16 @@ class _TodoEditorDialogState extends State<_TodoEditorDialog> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final dark = theme.brightness == Brightness.dark;
 
-    // 强调色：与全局清爽绿一致；深色模式浅绿底深色字，保证对比度。
-    final saveBg = dark
-        ? const Color(0xFFA8D86B)
-        : const Color(0xFF4E7D22);
-    final saveFg = dark ? const Color(0xFF1D2910) : Colors.white;
-    // 取消按钮：灰色、低存在感
-    final cancelBg = dark
-        ? const Color(0xFF3A3A3A)
-        : const Color(0xFFEEEEEE);
-    final cancelFg = dark
-        ? const Color(0xFF9E9E9E)
-        : const Color(0xFF7A7A7A);
+    // 强调色统一取调色板的品牌绿：日间深绿底白字、夜间标准绿底深色字
+    final saveBg = kAccentGreen.fill(context);
+    final saveFg = kAccentGreen.on(context);
+    // 取消按钮：中性灰、低存在感
+    final cancelBg = scheme.primary;
+    final cancelFg = appSub(context);
     final inputBg = glassFill(context);
     final borderGrey = glassStroke(context);
-    final errorColor =
-        dark ? const Color(0xFFEF8B82) : const Color(0xFFC24A3F);
+    final errorColor = appDanger(context);
     final ink = scheme.inversePrimary;
 
     final inputBorder = OutlineInputBorder(

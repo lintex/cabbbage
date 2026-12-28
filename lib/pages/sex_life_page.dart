@@ -3,26 +3,24 @@ import 'package:cabbbage/components/my_quote_footer.dart';
 import 'package:cabbbage/components/my_section_card.dart';
 import 'package:cabbbage/controllers/sex_life_controller.dart';
 import 'package:cabbbage/models/sex_life_models.dart';
+import 'package:cabbbage/theme/app_colors.dart';
 import 'package:cabbbage/theme/glass.dart';
 import 'package:cabbbage/tools/tools.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-// 页面配色：玫瑰粉为主色，经期为玫红，排卵期为紫色，评分为金色。
-const Color kSexAccent = Color(0xFFE45C86);
-const Color kPeriodColor = Color(0xFFE05268);
-const Color kOvulationColor = Color(0xFF8A6FD1);
-const Color kStarColor = Color(0xFFF4B740);
+// 页面配色：统一取色调色板 —— 粉为主色，经期红，排卵期紫，评分为琥珀。
+const AppAccent kSexAccent = kAccentPink;
+const AppAccent kPeriodColor = kAccentRed;
+const AppAccent kOvulationColor = kAccentPurple;
+const AppAccent kStarColor = kAccentAmber;
 
-bool _isDark(BuildContext context) =>
-    Theme.of(context).brightness == Brightness.dark;
+Color _ink(BuildContext context) => appInk(context);
 
-Color _ink(BuildContext context) => Theme.of(context).colorScheme.onSurface;
+Color _sub(BuildContext context) => appSub(context);
 
-Color _sub(BuildContext context) => Theme.of(context).colorScheme.tertiary;
-
-Color _tint(BuildContext context, Color color) =>
-    color.withValues(alpha: _isDark(context) ? 0.24 : 0.12);
+Color _tint(BuildContext context, AppAccent accent) =>
+    accent.tint(context, lightAlpha: 0.12, darkAlpha: 0.24);
 
 /// 性生活记录：月历展示性生活记录 / 经期 / 推算排卵期。
 class SexLifePage extends StatefulWidget {
@@ -202,7 +200,7 @@ class _SexLifePageState extends State<SexLifePage> {
               const _SectionTitle(
                 icon: Icons.calendar_month_rounded,
                 title: '月度日历',
-                color: kSexAccent,
+                accent: kSexAccent,
               ),
               const Spacer(),
               _MonthArrow(
@@ -229,12 +227,12 @@ class _SexLifePageState extends State<SexLifePage> {
                         ),
                       ),
                       if (!_isCurrentMonth())
-                        const Text(
+                        Text(
                           '回到本月',
                           style: TextStyle(
                             fontSize: 8.5,
                             fontWeight: FontWeight.w600,
-                            color: kSexAccent,
+                            color: kSexAccent.ink(context),
                           ),
                         ),
                     ],
@@ -293,15 +291,15 @@ class _SexLifePageState extends State<SexLifePage> {
             spacing: 12,
             runSpacing: 6,
             children: [
-              _LegendDot(color: kPeriodColor, label: '经期'),
-              _LegendDot(color: kOvulationColor, label: '易孕期'),
+              _LegendDot(accent: kPeriodColor, label: '经期'),
+              _LegendDot(accent: kOvulationColor, label: '易孕期'),
               _LegendDot(
-                color: Color(0xFF6D50C2),
+                accent: kOvulationColor,
                 label: '排卵日',
                 badgeText: '卵',
               ),
               _LegendDot(
-                color: kSexAccent,
+                accent: kSexAccent,
                 label: '性生活',
                 heart: true,
               ),
@@ -324,14 +322,15 @@ class _SexLifePageState extends State<SexLifePage> {
 
     Color background;
     if (isPeriod) {
-      background = kPeriodColor.withValues(alpha: _isDark(context) ? 0.30 : 0.20);
+      background =
+          kPeriodColor.tint(context, lightAlpha: 0.20, darkAlpha: 0.30);
     } else if (isFertile) {
       background =
-          kOvulationColor.withValues(alpha: _isDark(context) ? 0.24 : 0.13);
+          kOvulationColor.tint(context, lightAlpha: 0.13, darkAlpha: 0.24);
     } else if (hasSex) {
-      background = kSexAccent.withValues(alpha: _isDark(context) ? 0.18 : 0.10);
+      background = kSexAccent.tint(context, lightAlpha: 0.10, darkAlpha: 0.18);
     } else if (selected) {
-      background = kSexAccent.withValues(alpha: _isDark(context) ? 0.14 : 0.07);
+      background = kSexAccent.tint(context, lightAlpha: 0.07, darkAlpha: 0.14);
     } else {
       background = glassFill(context);
     }
@@ -346,9 +345,9 @@ class _SexLifePageState extends State<SexLifePage> {
           borderRadius: BorderRadius.circular(11),
           border: Border.all(
             color: selected
-                ? kSexAccent
+                ? kSexAccent.ink(context)
                 : (isToday
-                    ? kSexAccent.withValues(alpha: 0.60)
+                    ? kSexAccent.base.withValues(alpha: 0.60)
                     : glassStroke(context).withValues(alpha: 0.55)),
             width: selected ? 1.6 : (isToday ? 1.1 : 0.7),
           ),
@@ -368,11 +367,11 @@ class _SexLifePageState extends State<SexLifePage> {
                     fontWeight:
                         (isToday || selected) ? FontWeight.w800 : FontWeight.w500,
                     color: isPeriod
-                        ? kPeriodColor
+                        ? kPeriodColor.ink(context)
                         : (isOvulation
-                            ? kOvulationColor
+                            ? kOvulationColor.ink(context)
                             : ((isToday || selected)
-                                ? kSexAccent
+                                ? kSexAccent.ink(context)
                                 : _sub(context))),
                     fontFeatures: const [FontFeature.tabularFigures()],
                   ),
@@ -384,7 +383,7 @@ class _SexLifePageState extends State<SexLifePage> {
                   top: 4,
                   child: _CellBadge(
                     text: isPeriod ? '经' : '卵',
-                    color: isPeriod ? kPeriodColor : kOvulationColor,
+                    accent: isPeriod ? kPeriodColor : kOvulationColor,
                   ),
                 ),
               if (hasSex)
@@ -411,15 +410,16 @@ class _SexLifePageState extends State<SexLifePage> {
       alignment: WrapAlignment.center,
       children: [
         for (var i = 0; i < show; i++)
-          const Icon(Icons.favorite_rounded, size: 9, color: kSexAccent),
+          Icon(Icons.favorite_rounded,
+              size: 9, color: kSexAccent.ink(context)),
         if (extra > 0)
           Text(
             '+$extra',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 7,
               height: 1.0,
               fontWeight: FontWeight.w700,
-              color: kSexAccent,
+              color: kSexAccent.ink(context),
             ),
           ),
       ],
@@ -461,13 +461,13 @@ class _SexLifePageState extends State<SexLifePage> {
                         runSpacing: 4,
                         children: [
                           if (isPeriod)
-                            const _StatusPill(text: '月经期', color: kPeriodColor),
+                            const _StatusPill(text: '月经期', accent: kPeriodColor),
                           if (isOvulation)
                             const _StatusPill(
-                                text: '预测排卵日', color: kOvulationColor)
+                                text: '预测排卵日', accent: kOvulationColor)
                           else if (isFertile)
                             const _StatusPill(
-                                text: '易孕期', color: kOvulationColor),
+                                text: '易孕期', accent: kOvulationColor),
                         ],
                       ),
                     ],
@@ -477,7 +477,7 @@ class _SexLifePageState extends State<SexLifePage> {
               _SmallActionButton(
                 label: '记录一次',
                 icon: Icons.add_rounded,
-                color: kSexAccent,
+                accent: kSexAccent,
                 onTap: () => _openRecordSheet(date: _selectedDate),
               ),
             ],
@@ -541,11 +541,13 @@ class _SexLifePageState extends State<SexLifePage> {
                           ),
                           child: Text(
                             record.timeLabel,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w700,
-                              color: kSexAccent,
-                              fontFeatures: [FontFeature.tabularFigures()],
+                              color: kSexAccent.ink(context),
+                              fontFeatures: const [
+                                FontFeature.tabularFigures()
+                              ],
                             ),
                           ),
                         ),
@@ -632,13 +634,13 @@ class _SexLifePageState extends State<SexLifePage> {
                 child: _SectionTitle(
                   icon: Icons.water_drop_rounded,
                   title: '月经周期',
-                  color: kPeriodColor,
+                  accent: kPeriodColor,
                 ),
               ),
               _SmallActionButton(
                 label: '添加',
                 icon: Icons.add_rounded,
-                color: kPeriodColor,
+                accent: kPeriodColor,
                 onTap: () => _openPeriodSheet(),
               ),
             ],
@@ -657,10 +659,10 @@ class _SexLifePageState extends State<SexLifePage> {
                 children: [
                   Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.auto_awesome_rounded,
                         size: 14,
-                        color: kOvulationColor,
+                        color: kOvulationColor.ink(context),
                       ),
                       const SizedBox(width: 5),
                       Text(
@@ -682,14 +684,14 @@ class _SexLifePageState extends State<SexLifePage> {
                           label: '排卵日',
                           value:
                               '${pred.ovulationDate.month}月${pred.ovulationDate.day}日',
-                          color: kOvulationColor,
+                          accent: kOvulationColor,
                         ),
                       ),
                       Container(
                         width: 1,
                         height: 28,
                         margin: const EdgeInsets.symmetric(horizontal: 10),
-                        color: kOvulationColor.withValues(alpha: 0.22),
+                        color: kOvulationColor.base.withValues(alpha: 0.22),
                       ),
                       Expanded(
                         flex: 3,
@@ -698,7 +700,7 @@ class _SexLifePageState extends State<SexLifePage> {
                           value:
                               '${pred.fertileStart.month}月${pred.fertileStart.day}日 - '
                               '${pred.fertileEnd.month}月${pred.fertileEnd.day}日',
-                          color: kOvulationColor,
+                          accent: kOvulationColor,
                         ),
                       ),
                     ],
@@ -775,10 +777,10 @@ class _SexLifePageState extends State<SexLifePage> {
                         color: _tint(context, kPeriodColor),
                         borderRadius: BorderRadius.circular(9),
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.water_drop_rounded,
                         size: 16,
-                        color: kPeriodColor,
+                        color: kPeriodColor.ink(context),
                       ),
                     ),
                     const SizedBox(width: 9),
@@ -976,7 +978,7 @@ class _RecordEditSheetState extends State<_RecordEditSheet> {
                   _OptionChip(
                     label: m,
                     selected: _selectedMethods.contains(m),
-                    color: kSexAccent,
+                    accent: kSexAccent,
                     onTap: () {
                       setState(() {
                         if (_selectedMethods.contains(m)) {
@@ -1018,7 +1020,7 @@ class _RecordEditSheetState extends State<_RecordEditSheet> {
                   flex: 2,
                   child: _AccentButton(
                     label: '保存记录',
-                    color: kSexAccent,
+                    accent: kSexAccent,
                     onTap: _save,
                   ),
                 ),
@@ -1178,7 +1180,7 @@ class _PeriodEditSheetState extends State<_PeriodEditSheet> {
                 flex: 2,
                 child: _AccentButton(
                   label: '保存',
-                  color: kPeriodColor,
+                  accent: kPeriodColor,
                   onTap: _save,
                 ),
               ),
@@ -1196,12 +1198,12 @@ class _SectionTitle extends StatelessWidget {
   const _SectionTitle({
     required this.icon,
     required this.title,
-    required this.color,
+    required this.accent,
   });
 
   final IconData icon;
   final String title;
-  final Color color;
+  final AppAccent accent;
 
   @override
   Widget build(BuildContext context) {
@@ -1211,10 +1213,10 @@ class _SectionTitle extends StatelessWidget {
           width: 30,
           height: 30,
           decoration: BoxDecoration(
-            color: _tint(context, color),
+            color: _tint(context, accent),
             borderRadius: BorderRadius.circular(10),
           ),
-          child: Icon(icon, size: 17, color: color),
+          child: Icon(icon, size: 17, color: accent.ink(context)),
         ),
         const SizedBox(width: 9),
         Text(
@@ -1266,17 +1268,17 @@ class _MonthArrow extends StatelessWidget {
 }
 
 class _CellBadge extends StatelessWidget {
-  const _CellBadge({required this.text, required this.color});
+  const _CellBadge({required this.text, required this.accent});
 
   final String text;
-  final Color color;
+  final AppAccent accent;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 2.5, vertical: 1),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.18),
+        color: accent.tint(context, lightAlpha: 0.18, darkAlpha: 0.22),
         borderRadius: BorderRadius.circular(4),
       ),
       child: Text(
@@ -1285,7 +1287,7 @@ class _CellBadge extends StatelessWidget {
           fontSize: 7.5,
           height: 1.0,
           fontWeight: FontWeight.w700,
-          color: color,
+          color: accent.ink(context),
         ),
       ),
     );
@@ -1294,13 +1296,13 @@ class _CellBadge extends StatelessWidget {
 
 class _LegendDot extends StatelessWidget {
   const _LegendDot({
-    required this.color,
+    required this.accent,
     required this.label,
     this.badgeText,
     this.heart = false,
   });
 
-  final Color color;
+  final AppAccent accent;
   final String label;
   final String? badgeText;
   final bool heart;
@@ -1311,14 +1313,15 @@ class _LegendDot extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (heart)
-          Icon(Icons.favorite_rounded, size: 10, color: color)
+          Icon(Icons.favorite_rounded, size: 10, color: accent.ink(context))
         else if (badgeText != null)
-          _CellBadge(text: badgeText!, color: color)
+          _CellBadge(text: badgeText!, accent: accent)
         else
           Container(
             width: 8,
             height: 8,
-            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+            decoration: BoxDecoration(
+                color: accent.ink(context), shape: BoxShape.circle),
           ),
         const SizedBox(width: 4),
         Text(
@@ -1335,17 +1338,17 @@ class _LegendDot extends StatelessWidget {
 }
 
 class _StatusPill extends StatelessWidget {
-  const _StatusPill({required this.text, required this.color});
+  const _StatusPill({required this.text, required this.accent});
 
   final String text;
-  final Color color;
+  final AppAccent accent;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
       decoration: BoxDecoration(
-        color: _tint(context, color),
+        color: _tint(context, accent),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
@@ -1353,7 +1356,7 @@ class _StatusPill extends StatelessWidget {
         style: TextStyle(
           fontSize: 10,
           fontWeight: FontWeight.w600,
-          color: color,
+          color: accent.ink(context),
           height: 1.2,
         ),
       ),
@@ -1365,37 +1368,38 @@ class _SmallActionButton extends StatelessWidget {
   const _SmallActionButton({
     required this.label,
     required this.icon,
-    required this.color,
+    required this.accent,
     required this.onTap,
   });
 
   final String label;
   final IconData icon;
-  final Color color;
+  final AppAccent accent;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final fg = accent.ink(context);
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
         decoration: BoxDecoration(
-          color: _tint(context, color),
+          color: _tint(context, accent),
           borderRadius: BorderRadius.circular(20),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 14, color: color),
+            Icon(icon, size: 14, color: fg),
             const SizedBox(width: 2),
             Text(
               label,
               style: TextStyle(
                 fontSize: 11.5,
                 fontWeight: FontWeight.w600,
-                color: color,
+                color: fg,
                 height: 1.1,
               ),
             ),
@@ -1410,12 +1414,12 @@ class _CycleMetric extends StatelessWidget {
   const _CycleMetric({
     required this.label,
     required this.value,
-    required this.color,
+    required this.accent,
   });
 
   final String label;
   final String value;
-  final Color color;
+  final AppAccent accent;
 
   @override
   Widget build(BuildContext context) {
@@ -1427,7 +1431,7 @@ class _CycleMetric extends StatelessWidget {
           style: TextStyle(
             fontSize: 10,
             fontWeight: FontWeight.w600,
-            color: color.withValues(alpha: 0.85),
+            color: accent.ink(context).withValues(alpha: 0.85),
           ),
         ),
         const SizedBox(height: 2),
@@ -1468,7 +1472,7 @@ class _StarLine extends StatelessWidget {
             i <= value ? Icons.star_rounded : Icons.star_outline_rounded,
             size: 12,
             color: i <= value
-                ? kStarColor
+                ? kStarColor.ink(context)
                 : _sub(context).withValues(alpha: 0.35),
           ),
       ],
@@ -1512,7 +1516,7 @@ class _StarRatingRow extends StatelessWidget {
                 i <= value ? Icons.star_rounded : Icons.star_outline_rounded,
                 size: 30,
                 color: i <= value
-                    ? kStarColor
+                    ? kStarColor.ink(context)
                     : _sub(context).withValues(alpha: 0.35),
               ),
             ),
@@ -1549,7 +1553,7 @@ class _SheetField extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Icon(icon, size: 16, color: kSexAccent),
+            Icon(icon, size: 16, color: kSexAccent.ink(context)),
             const SizedBox(width: 7),
             Expanded(
               child: Column(
@@ -1583,13 +1587,13 @@ class _OptionChip extends StatelessWidget {
   const _OptionChip({
     required this.label,
     required this.selected,
-    required this.color,
+    required this.accent,
     required this.onTap,
   });
 
   final String label;
   final bool selected;
-  final Color color;
+  final AppAccent accent;
   final VoidCallback onTap;
 
   @override
@@ -1601,11 +1605,11 @@ class _OptionChip extends StatelessWidget {
         duration: const Duration(milliseconds: 150),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
-          color: selected ? color : glassFill(context),
+          color: selected ? accent.fill(context) : glassFill(context),
           borderRadius: BorderRadius.circular(18),
           border: Border.all(
             color: selected
-                ? color
+                ? accent.base
                 : glassStroke(context).withValues(alpha: 0.8),
           ),
         ),
@@ -1614,7 +1618,7 @@ class _OptionChip extends StatelessWidget {
           style: TextStyle(
             fontSize: 12,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-            color: selected ? Colors.white : _ink(context),
+            color: selected ? accent.on(context) : _ink(context),
             height: 1.2,
           ),
         ),
@@ -1626,12 +1630,12 @@ class _OptionChip extends StatelessWidget {
 class _AccentButton extends StatelessWidget {
   const _AccentButton({
     required this.label,
-    required this.color,
+    required this.accent,
     required this.onTap,
   });
 
   final String label;
-  final Color color;
+  final AppAccent accent;
   final VoidCallback onTap;
 
   @override
@@ -1641,8 +1645,8 @@ class _AccentButton extends StatelessWidget {
       child: ElevatedButton(
         onPressed: onTap,
         style: ElevatedButton.styleFrom(
-          backgroundColor: color,
-          foregroundColor: Colors.white,
+          backgroundColor: accent.fill(context),
+          foregroundColor: accent.on(context),
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(13),

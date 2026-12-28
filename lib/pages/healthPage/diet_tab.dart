@@ -5,6 +5,7 @@ import 'package:cabbbage/components/my_section_card.dart';
 import 'package:cabbbage/controllers/health_controller.dart';
 import 'package:cabbbage/models/health_models.dart';
 import 'package:cabbbage/pages/healthPage/health_style.dart';
+import 'package:cabbbage/theme/app_colors.dart';
 import 'package:cabbbage/tools/tools.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -52,9 +53,9 @@ class _DietTabState extends State<DietTab> {
     });
   }
 
-  Color _satColor(int v) {
+  AppAccent _satAccent(int v) {
     if (v >= 9) return kHealthUp;
-    if (v >= 7) return const Color(0xFFF0A44A);
+    if (v >= 7) return kAccentAmber;
     return kHealthDown;
   }
 
@@ -108,11 +109,12 @@ class _DietTabState extends State<DietTab> {
     required BuildContext context,
     required String label,
     required IconData icon,
-    required Color mealColor,
+    required AppAccent mealAccent,
     required int value,
     required ValueChanged<int> onChanged,
   }) {
-    final satColor = _satColor(value);
+    final satAccent = _satAccent(value);
+    final satColor = satAccent.ink(context);
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.fromLTRB(12, 10, 10, 2),
@@ -128,10 +130,10 @@ class _DietTabState extends State<DietTab> {
                 width: 30,
                 height: 30,
                 decoration: BoxDecoration(
-                  color: healthTint(context, mealColor),
+                  color: mealAccent.tint(context),
                   borderRadius: BorderRadius.circular(9),
                 ),
-                child: Icon(icon, size: 17, color: mealColor),
+                child: Icon(icon, size: 17, color: mealAccent.ink(context)),
               ),
               const SizedBox(width: 9),
               Text(
@@ -146,7 +148,7 @@ class _DietTabState extends State<DietTab> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
-                  color: healthTint(context, satColor),
+                  color: satAccent.tint(context),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
@@ -179,9 +181,9 @@ class _DietTabState extends State<DietTab> {
             data: SliderTheme.of(context).copyWith(
               trackHeight: 5,
               activeTrackColor: satColor,
-              inactiveTrackColor: satColor.withValues(alpha: 0.16),
+              inactiveTrackColor: satAccent.tint(context),
               thumbColor: satColor,
-              overlayColor: satColor.withValues(alpha: 0.14),
+              overlayColor: satAccent.tint(context, lightAlpha: 0.14, darkAlpha: 0.22),
               thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 8),
               overlayShape: const RoundSliderOverlayShape(overlayRadius: 16),
               tickMarkShape: SliderTickMarkShape.noTickMark,
@@ -216,7 +218,7 @@ class _DietTabState extends State<DietTab> {
                 title: '记录饮食',
                 trailing: HealthPill(
                   text: '${Tools.fmtMD(_date)} ${hasRecord ? '已记录' : '未记录'}',
-                  color: hasRecord ? kHealthAccent : healthSub(context),
+                  accent: hasRecord ? kHealthAccent : kAccentGrey,
                   icon: hasRecord ? Icons.check_circle_rounded : null,
                 ),
               ),
@@ -232,7 +234,7 @@ class _DietTabState extends State<DietTab> {
                 context: context,
                 label: '早餐',
                 icon: Icons.free_breakfast_rounded,
-                mealColor: kDietBreakfast,
+                mealAccent: kDietBreakfast,
                 value: _breakfast,
                 onChanged: (v) => setState(() => _breakfast = v),
               ),
@@ -240,7 +242,7 @@ class _DietTabState extends State<DietTab> {
                 context: context,
                 label: '午餐',
                 icon: Icons.lunch_dining_rounded,
-                mealColor: kDietLunch,
+                mealAccent: kDietLunch,
                 value: _lunch,
                 onChanged: (v) => setState(() => _lunch = v),
               ),
@@ -248,7 +250,7 @@ class _DietTabState extends State<DietTab> {
                 context: context,
                 label: '晚餐',
                 icon: Icons.dinner_dining_rounded,
-                mealColor: kDietDinner,
+                mealAccent: kDietDinner,
                 value: _dinner,
                 onChanged: (v) => setState(() => _dinner = v),
               ),
@@ -287,7 +289,7 @@ class _DietTabState extends State<DietTab> {
                       ? null
                       : HealthPill(
                           text: '均值 ${overall.toStringAsFixed(1)}',
-                          color: kHealthAccent,
+                          accent: kHealthAccent,
                         ),
                 ),
                 const SizedBox(height: 10),
@@ -303,15 +305,15 @@ class _DietTabState extends State<DietTab> {
                     children: [
                       HealthLegendChip(
                           label: '早餐',
-                          color: kDietBreakfast,
+                          accent: kDietBreakfast,
                           value: '均 ${_avg(bVals).toStringAsFixed(1)}'),
                       HealthLegendChip(
                           label: '午餐',
-                          color: kDietLunch,
+                          accent: kDietLunch,
                           value: '均 ${_avg(lVals).toStringAsFixed(1)}'),
                       HealthLegendChip(
                           label: '晚餐',
-                          color: kDietDinner,
+                          accent: kDietDinner,
                           value: '均 ${_avg(dVals).toStringAsFixed(1)}'),
                     ],
                   ),
@@ -326,17 +328,17 @@ class _DietTabState extends State<DietTab> {
                       series: [
                         LineSeries(
                           name: '早餐',
-                          color: kDietBreakfast,
+                          color: kDietBreakfast.ink(context),
                           values: bVals.map((v) => v.toDouble()).toList(),
                         ),
                         LineSeries(
                           name: '午餐',
-                          color: kDietLunch,
+                          color: kDietLunch.ink(context),
                           values: lVals.map((v) => v.toDouble()).toList(),
                         ),
                         LineSeries(
                           name: '晚餐',
-                          color: kDietDinner,
+                          color: kDietDinner.ink(context),
                           values: dVals.map((v) => v.toDouble()).toList(),
                         ),
                       ],
@@ -356,7 +358,7 @@ class _DietTabState extends State<DietTab> {
                     title: '历史记录',
                     trailing: HealthPill(
                       text: '${c.diets.length} 条',
-                      color: healthSub(context),
+                      accent: kAccentGrey,
                     ),
                   )),
               const SizedBox(height: 8),
@@ -386,7 +388,7 @@ class _DietTabState extends State<DietTab> {
                           vertical: 7, horizontal: 4),
                       decoration: BoxDecoration(
                         color: selected
-                            ? healthTint(context, kHealthAccent)
+                            ? kHealthAccent.tint(context)
                             : Colors.transparent,
                         borderRadius: BorderRadius.circular(12),
                       ),
@@ -413,10 +415,10 @@ class _DietTabState extends State<DietTab> {
                                       const SizedBox(width: 5),
                                       Text(
                                         rel,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 10.5,
                                           fontWeight: FontWeight.w600,
-                                          color: kHealthAccent,
+                                          color: kHealthAccent.ink(context),
                                         ),
                                       ),
                                     ],
@@ -429,13 +431,13 @@ class _DietTabState extends State<DietTab> {
                                   children: [
                                     HealthLegendChip(
                                         label: '早餐 ${rec.breakfast}',
-                                        color: kDietBreakfast),
+                                        accent: kDietBreakfast),
                                     HealthLegendChip(
                                         label: '午餐 ${rec.lunch}',
-                                        color: kDietLunch),
+                                        accent: kDietLunch),
                                     HealthLegendChip(
                                         label: '晚餐 ${rec.dinner}',
-                                        color: kDietDinner),
+                                        accent: kDietDinner),
                                   ],
                                 ),
                                 if (rec.note.isNotEmpty) ...[

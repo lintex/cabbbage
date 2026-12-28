@@ -1,3 +1,4 @@
+import 'package:cabbbage/theme/app_colors.dart';
 import 'package:cabbbage/tools/tools.dart';
 import 'package:cabbbage/theme/glass.dart';
 import 'package:flutter/material.dart';
@@ -114,9 +115,7 @@ class _MyCalendarBarState extends State<MyCalendarBar> {
     final dates = _buildDates();
     final today = Tools.dateOnly(DateTime.now());
     final scheme = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final accent =
-        isDark ? Colors.lightGreen.shade300 : Colors.lightGreen.shade800;
+    final accent = kAccentGreen.ink(context);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
@@ -144,7 +143,6 @@ class _MyCalendarBarState extends State<MyCalendarBar> {
                     height: _tileHeight,
                     accent: accent,
                     scheme: scheme,
-                    isDark: isDark,
                   );
                 },
               ),
@@ -197,7 +195,6 @@ class MyCalendarBarTile extends StatelessWidget {
     this.height = 72,
     this.accent,
     this.scheme,
-    this.isDark = false,
   });
 
   final DateTime date;
@@ -209,17 +206,14 @@ class MyCalendarBarTile extends StatelessWidget {
   final double height;
   final Color? accent;
   final ColorScheme? scheme;
-  final bool isDark;
 
   static const List<String> _weekdays = ['', '一', '二', '三', '四', '五', '六', '日'];
 
   @override
   Widget build(BuildContext context) {
     final cs = scheme ?? Theme.of(context).colorScheme;
-    final dark = isDark || Theme.of(context).brightness == Brightness.dark;
-    final accentColor = accent ??
-        (dark ? Colors.lightGreen.shade300 : Colors.lightGreen.shade800);
-    final onAccent = dark ? const Color(0xFF1B260F) : Colors.white;
+    final accentColor = accent ?? kAccentGreen.ink(context);
+    final onAccent = kAccentGreen.on(context);
     final label = isToday ? '今天' : _weekdays[date.weekday];
 
     return GestureDetector(

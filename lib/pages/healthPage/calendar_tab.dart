@@ -5,6 +5,7 @@ import 'package:cabbbage/components/my_section_card.dart';
 import 'package:cabbbage/controllers/health_controller.dart';
 import 'package:cabbbage/models/health_models.dart';
 import 'package:cabbbage/pages/healthPage/health_style.dart';
+import 'package:cabbbage/theme/app_colors.dart';
 import 'package:cabbbage/theme/glass.dart';
 import 'package:cabbbage/tools/tools.dart';
 import 'package:flutter/material.dart';
@@ -70,10 +71,8 @@ class _HealthCalendarTabState extends State<HealthCalendarTab> {
                 const HealthCardHeader(
                   icon: Icons.calendar_month_rounded,
                   title: '健康日历',
-                  color: kHealthAccent,
                   trailing: HealthPill(
                     text: '三环视图',
-                    color: kHealthAccent,
                     icon: Icons.donut_large_rounded,
                   ),
                 ),
@@ -182,9 +181,9 @@ class _HealthCalendarTabState extends State<HealthCalendarTab> {
                   spacing: 12,
                   runSpacing: 6,
                   children: [
-                    _RingLegend(color: kWeightColor, label: '体重'),
-                    _RingLegend(color: kStepColor, label: '步数 / 锻炼'),
-                    _RingLegend(color: kDietLunch, label: '饮食'),
+                    _RingLegend(accent: kWeightColor, label: '体重'),
+                    _RingLegend(accent: kStepColor, label: '步数 / 锻炼'),
+                    _RingLegend(accent: kDietLunch, label: '饮食'),
                   ],
                 ),
                 const SizedBox(height: 6),
@@ -225,12 +224,12 @@ class _HealthCalendarTabState extends State<HealthCalendarTab> {
     return Container(
       decoration: BoxDecoration(
         color: isToday
-            ? healthTint(context, kHealthAccent)
+            ? kHealthAccent.tint(context)
             : (hasData ? glassFill(context) : Colors.transparent),
         borderRadius: BorderRadius.circular(11),
         border: isToday
             ? Border.all(
-                color: kHealthAccent.withValues(alpha: 0.55),
+                color: kHealthAccent.base.withValues(alpha: 0.55),
                 width: 1,
               )
             : (hasData
@@ -249,7 +248,7 @@ class _HealthCalendarTabState extends State<HealthCalendarTab> {
                 height: 1.0,
                 fontWeight: isToday ? FontWeight.w800 : FontWeight.w500,
                 color: isToday
-                    ? kHealthAccent
+                    ? kHealthAccent.ink(context)
                     : (inFuture
                         ? healthSub(context).withValues(alpha: 0.45)
                         : healthSub(context)),
@@ -268,6 +267,9 @@ class _HealthCalendarTabState extends State<HealthCalendarTab> {
                     weightProgress: weightProgress,
                     exerciseProgress: exerciseProgress,
                     dietProgress: dietProgress,
+                    weightColor: kWeightColor.ink(context),
+                    stepColor: kStepColor.ink(context),
+                    dietColor: kDietLunch.ink(context),
                     trackColor: healthSub(context).withValues(alpha: 0.16),
                   ),
                 ),
@@ -297,9 +299,9 @@ class _HealthCalendarTabState extends State<HealthCalendarTab> {
 }
 
 class _RingLegend extends StatelessWidget {
-  const _RingLegend({required this.color, required this.label});
+  const _RingLegend({required this.accent, required this.label});
 
-  final Color color;
+  final AppAccent accent;
   final String label;
 
   @override
@@ -310,7 +312,8 @@ class _RingLegend extends StatelessWidget {
         Container(
           width: 8,
           height: 8,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          decoration: BoxDecoration(
+              color: accent.ink(context), shape: BoxShape.circle),
         ),
         const SizedBox(width: 4),
         Text(
@@ -332,12 +335,18 @@ class _HealthRingsPainter extends CustomPainter {
     required this.weightProgress,
     required this.exerciseProgress,
     required this.dietProgress,
+    required this.weightColor,
+    required this.stepColor,
+    required this.dietColor,
     required this.trackColor,
   });
 
   final double weightProgress;
   final double exerciseProgress;
   final double dietProgress;
+  final Color weightColor;
+  final Color stepColor;
+  final Color dietColor;
   final Color trackColor;
 
   @override
@@ -350,17 +359,17 @@ class _HealthRingsPainter extends CustomPainter {
     final rings = <({double radius, Color color, double progress})>[
       (
         radius: maxRadius - stroke / 2,
-        color: kWeightColor,
+        color: weightColor,
         progress: weightProgress
       ),
       (
         radius: maxRadius - stroke - gap - stroke / 2,
-        color: kStepColor,
+        color: stepColor,
         progress: exerciseProgress
       ),
       (
         radius: maxRadius - 2 * (stroke + gap) - stroke / 2,
-        color: kDietLunch,
+        color: dietColor,
         progress: dietProgress
       ),
     ];
@@ -398,6 +407,9 @@ class _HealthRingsPainter extends CustomPainter {
     return oldDelegate.weightProgress != weightProgress ||
         oldDelegate.exerciseProgress != exerciseProgress ||
         oldDelegate.dietProgress != dietProgress ||
+        oldDelegate.weightColor != weightColor ||
+        oldDelegate.stepColor != stepColor ||
+        oldDelegate.dietColor != dietColor ||
         oldDelegate.trackColor != trackColor;
   }
 }
