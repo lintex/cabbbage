@@ -364,7 +364,10 @@ void main() {
       await pumpPages(tester, marathons: const []);
 
       expect(find.text('共 66 场'), findsOneWidget);
-      expect(find.text('第 1 场'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel(RegExp('^第 1 场，2017襄阳马拉松')),
+        findsOneWidget,
+      );
       expect(find.text('2017襄阳马拉松'), findsOneWidget);
 
       // 滚动到最后一场（ID 66）
@@ -375,7 +378,10 @@ void main() {
         scrollable: scrollable,
         maxScrolls: 80,
       );
-      expect(find.text('第 66 场'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel(RegExp('^第 66 场，2026福州马拉松')),
+        findsOneWidget,
+      );
       expect(find.text('49%'), findsWidgets);
 
       // 进入详情（共用的机票式比赛详情页）
