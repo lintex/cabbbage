@@ -17,7 +17,7 @@ class MyTimelineTile extends StatelessWidget {
   final Widget child;
   final String? timeLabel;
 
-  /// 内容顶部的小标签，例如「草稿」「体重」「锻炼」。
+  /// 内容顶部的小标签，例如「日记」「体重」「锻炼」。
   final String? tag;
   final IconData? tagIcon;
   final Color? tagColor;

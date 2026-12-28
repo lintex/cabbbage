@@ -58,7 +58,8 @@ String raceDateTimeText(
 }) {
   if (t == null) return '未设置时间';
   final parts = <String>[];
-  parts.add(withYear ? '${t.year}年${t.month}月${t.day}日' : '${t.month}月${t.day}日');
+  parts.add(
+      withYear ? '${t.year}年${t.month}月${t.day}日' : '${t.month}月${t.day}日');
   if (withWeek) parts.add(raceWeekday(t));
   if (withTime) parts.add('${Tools.pad2(t.hour)}:${Tools.pad2(t.minute)}');
   return parts.join(' ');
@@ -138,6 +139,25 @@ String raceLotteryHint(RaceExtra ex) {
   if (days <= 0) return '今天抽签';
   return '距抽签 $days 天';
 }
+
+/// 详情页「机票式」票面顶部渐变：两种主题下都压得足够深，保证白色文字对比度 ≥ 4.5:1。
+List<Color> raceBandColors(BuildContext context) {
+  final base = kRaceAccent.light;
+  if (raceDark(context)) {
+    return [
+      Color.lerp(base, Colors.black, 0.18)!,
+      Color.lerp(base, Colors.black, 0.42)!,
+    ];
+  }
+  return [
+    base,
+    Color.lerp(base, Colors.black, 0.22)!,
+  ];
+}
+
+/// 票面卡片底色：日间纯白（贴近实体机票），夜间用主题卡片面。
+Color raceTicketSurface(BuildContext context) =>
+    raceDark(context) ? Theme.of(context).colorScheme.surface : Colors.white;
 
 /// 胶囊小标签（状态 / 类型 / 场次等）。
 class RacePill extends StatelessWidget {

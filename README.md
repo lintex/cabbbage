@@ -5,7 +5,7 @@
 ![Dart](https://img.shields.io/badge/Dart-%3E%3D3.2.2-0175C2?logo=dart&logoColor=white)
 ![License](https://img.shields.io/badge/License-未声明-lightgrey)
 
-> 一个用 Flutter 写的「又卷又菜」的个人效率 + 跑步助手 App：**笔记 · 待办 · 日记 · 健康记录（体重/锻炼/饮食） · 比赛助手 · 配速工具 · 田协等级 · 参赛清单 · 课程表 · 小西语录 · 尺子**，一个都不少。
+> 一个用 Flutter 写的「又卷又菜」的个人效率 + 跑步助手 App：**笔记 · 待办 · 日记 · 健康记录（体重/锻炼/饮食） · 比赛助手 · 参赛记录 · 配速工具 · 田协等级 · 参赛清单 · 课程表 · 小西语录 · 尺子**，一个都不少。
 
 项目主页：<https://github.com/lintex/cabbbage>
 
@@ -47,16 +47,18 @@
 
 | 模块 | 入口路由 | 说明 |
 | --- | --- | --- |
-| 仪表盘 | `/dashboard` | 首页：赛事倒计时列表、**健康记录概览**（最新体重 / 今日锻炼 / 今日饮食）、最近待办（可直接新建）、笔记横滑卡片、快捷输入（相册图片 / 新建待办 / 剪贴板一键记录 / 新建笔记）、随机语录页脚 |
-| 日记时间线 | `/timeline` | 顶部日期选择条（最近 14 天 + 日历按钮任选历史日期，圆点标记有记录的日期）；点选日期后按创建时间倒序展示当天记录（含草稿，最新在上），**每页 20 条、滚动到底部自动加载更早的记录**，顶部显示当天真实总条数，显示时间轴与时刻；记录正文按编辑页同款所见即所得样式渲染 Markdown（标题 / 加粗 / 引用 / 行内代码）；底部输入框左上角以纯文本显示添加时间（仅 `HH:mm`，点击可修改），发送后生成草稿（`cabId = 10`）；内容每行开头写 `HH:mm` 会自动识别为该条日记的添加时间（时间后为正文，支持多行多条；不带时间的行并入上一条，没有时间的整段默认当前时间），历史日期下补记自动归入所选日期，双击进入编辑；当天体重 / 锻炼 / 饮食记录按添加时间混入时间线；列表顶部为「AI 总结」卡片（经云同步 Worker 调用智谱 GLM Flash，按天缓存在本机，日记内容更新后提示刷新重新生成） |
-| 笔记 | `/note` | 笔记列表（置顶优先、创建时间倒序，含图片记录），**每页 20 条，滚动到底部自动加载下一页**（取消原来的 50 条上限）。卡片正文按编辑页同款所见即所得样式渲染 Markdown（标题 / 加粗 / 引用 / 行内代码），超过 5 行折叠为「… 展开 / 收起」；点击看详情、双击编辑、长按复制/删除，右上角菜单可置顶 |
-| 笔记详情 / 新建 / 编辑 | `/noteDetail`、`/newNote`、`/editNote` | 编辑页：**300ms 防抖自动保存**、菜单支持 置顶 / 复制 / 保存 / 删除 / **笔记↔待办↔草稿 互转**；工具栏支持加粗、行内代码、引用、粘贴；新建保存前校验非空；图片笔记详情直接显示图片 |
-| 待办 | `/todo` | 勾选切换完成、点击文字进入编辑弹窗（小标题 + 大输入框，灰色取消按钮 / 绿色保存按钮）、左滑删除（二次确认）或长按弹出编辑 / 删除面板、未完成优先排序；**每页 20 条，滚动到底部自动加载下一页**（取消原来的 50 条上限）；右下角浮动按钮新增 |
+| 仪表盘 | `/dashboard` | 首页：赛事倒计时列表、**健康记录概览**（最新体重 / 今日锻炼 / 今日饮食）、最近待办（可直接新建）、笔记横滑卡片、快捷输入（相册图片 / 新建待办 / 剪贴板一键记录 / 新建日记弹窗）、随机语录页脚 |
+| 日记时间线 | `/timeline` | 顶部日期选择条（最近 14 天 + 日历按钮任选历史日期，圆点标记有记录的日期）；点选日期后按创建时间倒序展示当天记录（含日记，最新在上），**每页 20 条、滚动到底部自动加载更早的记录**，顶部显示当天真实总条数，显示时间轴与时刻；记录正文按编辑页同款所见即所得样式渲染 Markdown（标题 / 加粗 / 引用 / 行内代码）；底部输入框左上角以纯文本显示添加时间（仅 `HH:mm`，点击可修改），发送后生成日记（`cabId = 10`）；内容每行开头写 `HH:mm` 会自动识别为该条日记的添加时间（时间后为正文，支持多行多条；不带时间的行并入上一条，没有时间的整段默认当前时间），历史日期下补记自动归入所选日期，双击进入编辑；当天体重 / 锻炼 / 饮食记录按添加时间混入时间线；列表顶部为「AI 总结」卡片（经云同步 Worker 调用智谱 GLM Flash，按天缓存在本机，日记内容更新后提示刷新重新生成） |
+| 笔记 | `/note` | 笔记列表（置顶优先、创建时间倒序，含图片记录），**每页 20 条，滚动到底部自动加载下一页**（取消原来的 50 条上限）。卡片为平铺半透明样式（不用液态玻璃边框，仅保留半透明底色 `glassFlatFill`）；卡片正文按编辑页同款所见即所得样式渲染 Markdown（标题 / 加粗 / 引用 / 行内代码），超过 5 行折叠为「… 展开 / 收起」；点击看详情、双击编辑、长按复制/删除，右上角菜单可置顶 |
+| 笔记详情 / 新建 / 编辑 | `/noteDetail`、`/newNote`、`/editNote` | 编辑页：**300ms 防抖自动保存**、菜单支持 置顶 / 复制 / 保存 / 删除 / **笔记↔待办↔日记 互转**；工具栏支持加粗、行内代码、引用、粘贴；新建保存前校验非空；图片笔记详情直接显示图片 |
+| 待办 | `/todo` | 待办项为平铺半透明卡片（不用液态玻璃边框，仅保留半透明底色）、勾选切换完成、点击文字进入编辑弹窗（小标题 + 大输入框，灰色取消按钮 / 绿色保存按钮）、左滑删除（红色按钮内图标与「删除」一行显示，二次确认）或长按弹出编辑 / 删除面板、未完成优先排序；**每页 20 条，滚动到底部自动加载下一页**（取消原来的 50 条上限）；右下角浮动按钮新增 |
 | 健康记录 | `/health` | 四 Tab：**体重**（滑块记录 ±5 斤区间、可补录前 3 天、近 30 天曲线、历史日增减、删除）；**锻炼**（俯卧撑/仰卧起坐/深蹲/哑铃弯举/跑步 km/骑行 km + 每日步数 + 备注，力量与有氧两张归一化曲线，含均值虚线）；**饮食**（三餐饱腹度 0-10 + 备注，30 天三色曲线）；**日历**（按日格展示三环健康数据）。每天一条，按日期覆盖 |
 | 性生活记录 | `/sexlife` | 日历视图记录每次性生活时间、方式多选（17 项）、硬度五星、愉悦度五星；支持记录月经开始/结束日期，并在日历中标记经期、推算排卵日与易孕期；已接入云同步 |
 | 喝酒记录 | `/drink` | 列表 / 日历双视图；记录日期、主人家、跟谁喝（多选，可搜索新增并保存常用人名）、地点、白酒(两)、白酒牌子、几瓶啤酒、啤酒品牌、醉酒程度五星、花费、备注；已接入云同步 |
 | 马拉松比赛助手 | `/marathon` | 升级版：**列表 / 月历双视图**；三组折叠（已确定 / 未确定 / 已过期）；**11 种比赛状态**（未开始/已中签/执裁/待抽签/已完赛/报名中/候补中签/未报名/未中签/弃赛/退赛）；抽签日期 + 「距抽签 N 天」提示；列表视图**每页 20 条，滚动到底部自动加载下一批**（日历视图仍用全量赛事）；新增 / 编辑 / 删除；点击日历里的周日空档可直接按该日期新建 |
 | 比赛新建 / 编辑 | `/raceEdit` | 全字段表单：赛事名称、比赛时间（日期+时间）、比赛类型（马拉松/半程马拉松/越野赛/健康跑/其他）、比赛状态、抽签日期/时间、起点、终点、酒店、领物点、参赛号 |
+| 参赛记录 | `/raceRecords` | 比赛参赛记录（详情走共用的 `/raceDetail`、编辑 `/raceRecordEdit`）：内置用户表格的 **66 场**参赛记录种子（`rr_seed_001`–`rr_seed_066`），按表格 ID（参加的第几次比赛）升序排列；字段含赛事名称、比赛日期/起跑时间、比赛项目（**单选**）、省份 / 城市（**单选**，城市可搜索或手动输入）、赛事类型（原「赛事级别」，**多选**）、参赛号、完赛成绩、排名（当前项目排名）、完赛人数、项目人数、总人数、全马个数、起点、终点、酒店、领物点、跑鞋、备注；**完赛比例自动计算**：排名 ÷ 当前项目完赛人数，没有完赛人数时 ÷ 项目人数，再没有则 ÷ 总人数（四舍五入到整数，与表格「比例」列一致）；支持新增 / 编辑 / 删除；**比赛助手里标记为「已完赛」的赛事自动添加到这里**（按赛事名称 + 日期去重，赛事名称/时间/参赛号/起终点/酒店/领物点自动带入，比赛类型映射为比赛项目）；已接入云同步 |
+| 比赛详情（参赛凭证） | `/raceDetail` | **比赛助手与参赛记录共用**的机票 / 登机牌式详情页：顶部橙色票面区展示赛事名称与「起点 → 终点」航线（起终点同时存在时），票面卡片含状态/场次/项目/级别标签、起跑时间 + 完赛成绩（或倒计时）、撕票虚线 + 侧边半圆缺口、条码与编号；**两边数据自动合并**（比赛助手按名称 + 日期匹配参赛记录，反之亦然）：排名与人数合并成「完赛比例」进度条 + 「排名 ÷ 完赛人数/项目人数/总人数」口径说明，其余人数、参赛号、地点、全马个数、跑鞋、酒店、领物点、抽签时间、备注成对排布，空字段不显示；底部主按钮按入口编辑「赛事」或「参赛记录」（两边都有时提供切换编辑的另一入口），删除只删当前主体、保留另一条；日/夜主题自适应 |
 | 配速工具 | `/pace` | 两个 Tab：**配速计算**（全马/半马/10公里/5公里/自定义距离；完赛时间 ↔ 配速 ↔ 时速三向联动；4:00/3:30/3:00/2:30 快捷目标）；**配速员分段**（全马/半马、完赛时间、起跑时间 → 平均配速 + 每公里累计用时 + 预计到达时刻，5km 加粗、终点行高亮） |
 | 田协等级 | `/rank` | 内置中国田协大众选手等级标准（马拉松/半程马拉松/10公里/5公里 × 男/女 × 8 个年龄组）；输入年龄与完赛时间给出 精英级 / 一级 / 二级 / 未达标 及三档标准线 |
 | 参赛清单 | `/checklist` | 默认 6 大分类 65 项参赛物品；勾选、新增/编辑/删除、拖动排序（含跨分类拖动）、全部展开/收起、全部取消勾选（列表底部）；标题栏随列表滚动，无顶部进度概览与恢复默认；编辑模式开关 |
@@ -112,6 +114,7 @@ cabbbage/
 │   │   ├── kit_controller.dart      # 参赛清单
 │   │   ├── timetable_controller.dart# 可编辑课程表
 │   │   ├── race_extra_controller.dart # 赛事扩展字段（状态/类型/抽签）
+│   │   ├── race_record_controller.dart # 参赛记录（本地 JSON 存储、已完赛自动添加/去重）
 │   │   └── font_scale_controller.dart # 全局字体档位
 │   ├── models/
 │   │   ├── database.dart            # Isar 封装 + 响应式列表 + 全部 CRUD（Note / Marathon）
@@ -121,6 +124,8 @@ cabbbage/
 │   │   ├── kit_data.dart            # 参赛清单模型 + 默认 6 类 65 项种子
 │   │   ├── timetable_models.dart    # 课表模型
 │   │   ├── race_extra.dart          # RaceExtra + 11 种状态 / 类型常量与映射函数
+│   │   ├── race_record.dart         # RaceRecord 参赛记录模型 + 项目/省份/城市单选项/赛事类型多选项 + 完赛比例算法
+│   │   ├── race_record_seed.dart    # 参赛记录 66 场种子数据（来自用户表格）
 │   │   ├── rank_standard.dart       # 田协大众等级标准数据与评定（纯 Dart）
 │   ├── pages/
 │   │   ├── dashboard_page.dart      # 首页（赛事 / 健康概览 / 待办 / 笔记 / 快捷输入 / 语录页脚）
@@ -132,7 +137,10 @@ cabbbage/
 │   │   ├── health_page.dart         # 健康记录（3 Tab）
 │   │   ├── healthPage/              # weight_tab / exercise_tab / diet_tab
 │   │   ├── race_assistant_page.dart # 比赛助手（列表+月历）
+│   │   ├── raceAssistantPage/race_detail_page.dart # 比赛详情（比赛助手+参赛记录共用，机票式票面）
 │   │   ├── raceEditPage/race_edit_page.dart # 赛事新建/编辑表单
+│   │   ├── race_record_page.dart    # 参赛记录列表（按第几次比赛排序）
+│   │   ├── raceRecordPage/race_record_edit_page.dart   # 参赛记录新建/编辑（单选/多选表单）
 │   │   ├── pace_calculate_page.dart # 配速工具（计算器 + 配速员分段）
 │   │   ├── rank_page.dart           # 田协大众等级标准
 │   │   ├── checklist_page.dart      # 参赛清单
@@ -223,7 +231,7 @@ main()
 | `0` | 未完成待办 | 新建待办默认值 |
 | `1` | 已完成待办 | 待办勾选即 `0 ↔ 1` 切换 |
 | `8` | 图片记录 | `text` 存应用文档目录下的图片路径；笔记列表与时间线都会展示 |
-| `10` | 草稿 | 时间线底部输入生成 |
+| `10` | 日记 | 时间线底部输入生成 |
 | `250` | 普通笔记 | `addNote()` 默认值 |
 | `255` | 置顶笔记 | 设置后笔记列表按 `cabId` 降序让置顶靠前 |
 
@@ -263,6 +271,7 @@ Isar 的 `Marathon` 模型字段保持不变（避免手改生成代码），赛
 | `kit_panels` | `KitController` | 参赛清单分类与物品（首次为空时写入 6 类 65 项种子） |
 | `timetable_v1` | `TimetableController` | 课表：days（周一~周五）、periods（节次+时间）、cells（`"节次_星期"` → 班级/老师/地点） |
 | `race_extras` | `RaceExtraController` | 赛事 id → `{events, raceStatus, lotteryDate, lotteryTime}` |
+| `race_records` | `RaceRecordController` | 参赛记录列表（按 `no` 升序）；首次无数据时写入 66 场种子；字段与 `RaceRecord.toJson()` 一致；已接入云同步 |
 | `font_level` | `FontScaleController` | `small` / `medium` / `large` |
 | `rulerScaleFactor` | 尺子页 | 尺子刻度校准倍率（默认 `1.0`，范围 `0.85`–`1.15`） |
 | `autoDarkMode` / `isDarkMode` / `userName` / `uuid` 等 | 设置页 / 抽屉 | 主题与个人配置 |
@@ -275,7 +284,7 @@ Isar 的 `Marathon` 模型字段保持不变（避免手改生成代码），赛
 
 | 文件 | 数据来源 |
 | --- | --- |
-| `待办.md` / `笔记.md` / `草稿.md` / `图片记录.md` | Isar `Note`（按 `cabId` 分组） |
+| `待办.md` / `笔记.md` / `日记.md` / `图片记录.md` | Isar `Note`（按 `cabId` 分组） |
 | `马拉松赛事.md` | Isar `Marathon` + `RaceExtraController` 扩展信息（类型/状态/抽签） |
 | `体重记录.md` / `锻炼记录.md` / `饮食记录.md` | `HealthController` |
 | `参赛清单.md` | `KitController` |
@@ -311,8 +320,8 @@ Isar 的 `Marathon` 模型字段保持不变（避免手改生成代码），赛
 - **清理云端孤儿图片**：同步页手动按钮（确认后执行）：先同步一次拉全图片笔记，再用 `GET /api/files` 列出自己 R2 前缀下的文件，删除未被任何图片笔记引用且上传超过 24 小时的文件（上传时间未知的不删，本机图片不动）。
 - **离线与重试**：本地读写永远不依赖网络；网络异常 / 5xx 时按 10s、30s、1m、3m、5m 退避重试，回前台与每 45 秒也会自动同步（同步页可关自动同步或手动立即同步）。
 - **账号切换**：本机数据首次绑定账号后记录 `cloud_owner_uid`；登录其他账号会弹窗确认「清空本机数据并以新账号云端为准」，首轮只拉取不上传，避免串号。新设备 / 重装后首次登录已有账号时会先探测云端：云端为空则上传本机数据；云端已有数据则先拉取云端，语录 / 清单 / 课表以云端为准，不重复上传默认种子。
-- **同步范围**：笔记 / 待办 / 日记 / 图片记录（含图片附件）、马拉松赛事及扩展状态、体重 / 锻炼 / 饮食、语录、参赛清单、课程表、`userName` / `font_level` / `rulerScaleFactor` / `autoDarkMode` / `isDarkMode`；**不同步** `uuid` / 版本号等设备信息。
-- **集合与 record_id 映射**：`notes`、`marathons` 用本地 id → 云端 uuid 映射（`cloud_map_notes` / `cloud_map_marathons`）；`race_extras` 按赛事云端 uuid；`health_*` 用日期；`quotes` / `kit_panels` 用条目 id；`timetable` 固定 `default`；`settings` 用设置 key（服务端数据写回本地时有白名单校验）；图片附件用 R2 文件名（本地 `cloud_image_paths` 记录映射、`cloud_uploaded_images` 记录已上传）。
+- **同步范围**：笔记 / 待办 / 日记 / 图片记录（含图片附件）、马拉松赛事及扩展状态、参赛记录、体重 / 锻炼 / 饮食、语录、参赛清单、课程表、`userName` / `font_level` / `rulerScaleFactor` / `autoDarkMode` / `isDarkMode`；**不同步** `uuid` / 版本号等设备信息。
+- **集合与 record_id 映射**：`notes`、`marathons` 用本地 id → 云端 uuid 映射（`cloud_map_notes` / `cloud_map_marathons`）；`race_extras` 按赛事云端 uuid；`race_records` 用记录自身的 `id`（种子固定为 `rr_seed_001`–`rr_seed_066`，多设备不重复）；`health_*` 用日期；`quotes` / `kit_panels` 用条目 id；`timetable` 固定 `default`；`settings` 用设置 key（服务端数据写回本地时有白名单校验）；图片附件用 R2 文件名（本地 `cloud_image_paths` 记录映射、`cloud_uploaded_images` 记录已上传）。
 
 ---
 
@@ -402,8 +411,10 @@ flutter test
 | `GlassAlertDialog` | 玻璃弹窗（参数与原 `AlertDialog` 兼容） | `AlertDialog` |
 | `showGlassSheet` | 玻璃底部弹窗（含安全区 + 键盘避让） | `Get.bottomSheet` / `showModalBottomSheet` |
 | `glassFill` / `glassStroke` | 轻量半透明填充 / 描边色，给日历格子、分段条、输入框等大量重复的小色块用（不跑着色器，省性能） | `colorScheme.primary` / `surface` 纯色底 |
+| `glassFlatFill` | 平铺卡片的半透明底色（深色白 10% / 浅色白 58%），给待办、笔记等不用液态玻璃边框的列表卡片用 | `GlassPanel` |
 
-- 启动入口：`main.dart` 用 `LiquidGlassWidgets.wrap(theme: GlassThemeData.ios27(), adaptiveQuality: true, brightnessResolver: Theme.maybeBrightnessOf, child: …)` 开启，全局主题 `lib/theme/theme.dart` 把 Scaffold / AppBar / Drawer 底色都设为透明，让壁纸透出来。
+- 启动入口：`main.dart` 用 `LiquidGlassWidgets.wrap(theme: appGlassTheme, adaptiveQuality: true, brightnessResolver: Theme.maybeBrightnessOf, child: …)` 开启，全局主题 `lib/theme/theme.dart` 把 Scaffold / AppBar / Drawer 底色都设为透明，让壁纸透出来。
+- 全局玻璃主题 `appGlassTheme`（定义在 `lib/theme/glass.dart`，基于官方 ios27 预设微调）：去掉 `rimShade` 轮廓线并压低 `rimLight` / 边缘折射带，玻璃组件四周不再出现明显的左右边线；底色不透明度提高到约 88%（日间奶白 `0xE3F6F7F9`、夜间深灰 `0xE026282D`），文字更清晰，并用柔和投影区分卡片与壁纸；浅色 `glassFill` / `glassStroke` 改为极淡中性灰（黑 4.5% / 7%），在实色卡片上仍有层次。
 - 按钮形状：`GlassButton.custom` 不传 `shape` 时默认是 `LiquidOval`（正椭圆），宽按钮会被拉成扁椭圆，所以 `MyButton` 统一显式指定超椭圆胶囊 `LiquidRoundedSuperellipse(borderRadius: 1000)`；FAB / 圆形图标按钮保持 1:1 正方形 + `LiquidOval`（正圆）。
 - 依赖：`liquid_glass_widgets: ^1.33.0`（要求 **Flutter ≥ 3.41**；Flutter 官方 `flutter/packages` 的 `liquid_glass` 分支（`cupertino_ui` 包内）尚未发布到 pub.dev，社区包是目前可用的事实标准）。
 - 工具链：已从 Flutter 3.24.5 升级到 **Flutter 3.50.4（Dart 3.14.4）**，配套 Gradle 9.5 / AGP 9.3.1 / Kotlin 2.4.20 / compileSdk 36（Android SDK 新增 `platforms;android-36`、`build-tools;36.0.0`）；旧 SDK 保留在 `~/development/flutter-3.24.5-old`。
@@ -460,6 +471,7 @@ flutter pub cache clean  # 清 Flutter 包缓存（谨慎，会影响其他项�
 | 体重 / 锻炼 / 饮食 页面与算法 | `lib/pages/healthPage/weight_tab.dart`、`exercise_tab.dart`、`diet_tab.dart`、`lib/controllers/health_controller.dart` |
 | 赛事列表/月历/状态颜色 | `lib/pages/race_assistant_page.dart`、`lib/models/race_extra.dart` |
 | 赛事新增/编辑表单 | `lib/pages/raceEditPage/race_edit_page.dart` |
+| 参赛记录列表 / 详情 / 编辑、完赛比例、已完赛自动添加 | `lib/pages/race_record_page.dart`、`lib/pages/raceRecordPage/`、`lib/models/race_record.dart`、`lib/controllers/race_record_controller.dart`、`lib/models/race_record_seed.dart` |
 | 配速算法 / 分段表 | `lib/tools/pace_math.dart`、`lib/pages/pace_calculate_page.dart` |
 | 田协标准数据 | `lib/models/rank_standard.dart`、`lib/pages/rank_page.dart` |
 | 参赛清单默认物品 / 状态 | `lib/models/kit_data.dart`、`lib/controllers/kit_controller.dart`、`lib/pages/checklist_page.dart` |

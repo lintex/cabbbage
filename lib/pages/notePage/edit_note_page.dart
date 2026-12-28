@@ -266,7 +266,7 @@ class _EditNotePageState extends State<EditNotePage> {
       ));
     } else if (_cabId == 10) {
       pills.add(const NoteStatusPill(
-        text: '草稿',
+        text: '日记',
         accent: kNoteAmber,
         icon: Icons.description_outlined,
       ));
@@ -332,7 +332,7 @@ class _EditNotePageState extends State<EditNotePage> {
                 _menuItem(
                   value: 'toDraft',
                   icon: Icons.description_outlined,
-                  label: '转成草稿',
+                  label: '转成日记',
                   enabled: _cabId != 10,
                 ),
               ];
@@ -343,7 +343,7 @@ class _EditNotePageState extends State<EditNotePage> {
               } else if (value == 'toNote') {
                 _convert(250, '已经转成笔记！');
               } else if (value == 'toDraft') {
-                _convert(10, '已经转成草稿！');
+                _convert(10, '已经转成日记！');
               }
             },
           ),

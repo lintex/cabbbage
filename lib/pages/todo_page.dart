@@ -157,21 +157,39 @@ class _TodoPageState extends State<TodoPage> {
                       endActionPane: ActionPane(
                         motion: const StretchMotion(),
                         children: [
-                          SlidableAction(
+                          CustomSlidableAction(
                             onPressed: (_) => _confirmDelete(context, todo),
-                            icon: Icons.close_rounded,
                             backgroundColor: kAccentRed.fill(context),
                             foregroundColor: kAccentRed.on(context),
                             borderRadius: BorderRadius.circular(14),
-                            label: '删除',
+                            padding: const EdgeInsets.symmetric(horizontal: 6),
+                            // 图标和文字一行显示
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.close_rounded, size: 16),
+                                SizedBox(width: 3),
+                                Text(
+                                  '删除',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ],
                       ),
                       child: GestureDetector(
                         onLongPress: () => _showTodoActions(context, todo),
-                        child: GlassPanel(
+                        // 平铺样式：不用液态玻璃着色器与描边，只保留半透明底色
+                        child: Container(
                           padding: const EdgeInsets.fromLTRB(8, 6, 12, 6),
-                          borderRadius: 16,
+                          decoration: BoxDecoration(
+                            color: glassFlatFill(context),
+                            borderRadius: BorderRadius.circular(16),
+                          ),
                           child: MyCheckbox(
                             taskCompleted: completed,
                             noteId: todo.id,

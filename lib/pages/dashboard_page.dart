@@ -3,12 +3,14 @@ import 'package:cabbbage/components/my_dashboard_tile.dart';
 import 'package:cabbbage/components/my_markdown_text.dart';
 import 'package:cabbbage/components/my_drawer.dart';
 import 'package:cabbbage/components/my_quote_footer.dart';
+import 'package:cabbbage/components/diary_editor_dialog.dart';
 import 'package:cabbbage/components/todo_editor_dialog.dart';
 import 'package:cabbbage/controllers/health_controller.dart';
 import 'package:cabbbage/controllers/weather_controller.dart';
 import 'package:cabbbage/models/database.dart';
 import 'package:cabbbage/models/health_models.dart';
 import 'package:cabbbage/services/widget_bridge.dart';
+import 'package:cabbbage/tools/diary_input_parser.dart';
 import 'package:cabbbage/tools/tools.dart';
 import 'package:clipboard/clipboard.dart';
 import 'package:flutter/cupertino.dart';
@@ -61,6 +63,21 @@ class _DashboardPageState extends State<DashboardPage> {
     if (text == null) return;
     db.addNote(text, cabId: 0);
     _snack('成功', '待办添加成功！');
+  }
+
+  /// 快捷记录「新建」：弹出新建日记弹窗，保存为日记（cabId = 10）
+  Future<void> _showAddDiaryDialog() async {
+    final result = await showDiaryEditorDialog(context);
+    if (result == null) return;
+    final drafts = parseDiaryDrafts(result.text, result.time);
+    if (drafts.isEmpty) return;
+    for (final draft in drafts) {
+      await db.addNote(draft.text, cabId: 10, createdTime: draft.time);
+    }
+    _snack(
+      '成功',
+      drafts.length > 1 ? '已添加 ${drafts.length} 条日记' : '日记添加成功！',
+    );
   }
 
   void _pasteQuickNote() {
@@ -334,11 +351,13 @@ class _DashboardPageState extends State<DashboardPage> {
                           return Column(
                             children: [
                               const SizedBox(height: 2),
-                              Divider(
-                                height: 1,
-                                thickness: 0.6,
-                                color: appLine(context),
-                              ),
+                              // 第一行紧跟「最近一场」高亮卡片，不再画分割线
+                              if (i > 1)
+                                Divider(
+                                  height: 1,
+                                  thickness: 0.6,
+                                  color: appLine(context),
+                                ),
                               Padding(
                                 padding:
                                     const EdgeInsets.symmetric(vertical: 8),
@@ -494,7 +513,7 @@ class _DashboardPageState extends State<DashboardPage> {
                         icon: CupertinoIcons.add,
                         label: '新建',
                         accent: _accentHealth,
-                        onTap: () => Get.toNamed('/newNote'),
+                        onTap: _showAddDiaryDialog,
                       ),
                     ],
                   ),

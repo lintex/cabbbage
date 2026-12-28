@@ -16,6 +16,7 @@ import 'controllers/font_scale_controller.dart';
 import 'controllers/health_controller.dart';
 import 'controllers/kit_controller.dart';
 import 'controllers/race_extra_controller.dart';
+import 'controllers/race_record_controller.dart';
 import 'controllers/sex_life_controller.dart';
 import 'controllers/drink_controller.dart';
 import 'controllers/timetable_controller.dart';
@@ -85,6 +86,7 @@ Future<void> main() async {
   Get.put(KitController(), permanent: true);
   Get.put(TimetableController(), permanent: true);
   Get.put(RaceExtraController(), permanent: true);
+  Get.put(RaceRecordController(), permanent: true);
 
   // 云端同步：登录态（本地持久化）+ 同步引擎（本地优先、离线可用、恢复后自动同步）
   Get.put(CloudAuthService(), permanent: true);
@@ -102,7 +104,8 @@ Future<void> main() async {
   runApp(LiquidGlassWidgets.wrap(
     // 让玻璃组件跟随 App 的 ThemeMode（浅色/深色）切换
     brightnessResolver: Theme.maybeBrightnessOf,
-    theme: const GlassThemeData.ios27(),
+    // 用 App 自定义的液态玻璃主题：更不透明的奶白卡片 + 去掉左右轮廓线
+    theme: appGlassTheme,
     // 安卓机型差异大：自动按帧耗时在 minimal / standard / premium 之间调度
     adaptiveQuality: true,
     child: BetterFeedback(

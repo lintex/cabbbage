@@ -23,11 +23,15 @@ class MyCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GlassPanel(
+    // 平铺样式：不用液态玻璃着色器与描边，只保留半透明底色
+    return Container(
       width: double.infinity,
       margin: const EdgeInsets.fromLTRB(20, 10, 20, 10),
       padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
-      borderRadius: 16,
+      decoration: BoxDecoration(
+        color: glassFlatFill(context),
+        borderRadius: BorderRadius.circular(16),
+      ),
       child: Stack(
         children: [
           // 只有标记为「喜欢」的笔记才显示右下角红心

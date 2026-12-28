@@ -89,7 +89,7 @@ class MarkdownExporter {
     return <MarkdownExportFile>[
       MarkdownExportFile('待办.md', _buildTodos(notes, now)),
       MarkdownExportFile('笔记.md', _buildNotes(notes, now)),
-      MarkdownExportFile('草稿.md', _buildDrafts(notes, now)),
+      MarkdownExportFile('日记.md', _buildDrafts(notes, now)),
       MarkdownExportFile('图片记录.md', _buildImages(notes, now)),
       MarkdownExportFile('马拉松赛事.md', _buildMarathons(marathons, now)),
       MarkdownExportFile('体重记录.md', _buildWeights(now)),
@@ -188,7 +188,7 @@ class MarkdownExporter {
   static String _buildDrafts(List<Note> notes, String now) {
     final drafts = notes.where((n) => n.cabId == 10).toList();
     final b = StringBuffer();
-    _title(b, '草稿', now);
+    _title(b, '日记', now);
     b.writeln('> 共 ${drafts.length} 条');
     b.writeln();
     if (drafts.isEmpty) {
@@ -197,7 +197,7 @@ class MarkdownExporter {
     } else {
       var i = 1;
       for (final n in drafts) {
-        _noteItem(b, i++, n, '草稿');
+        _noteItem(b, i++, n, '日记');
       }
     }
     return b.toString();

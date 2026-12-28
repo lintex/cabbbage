@@ -687,7 +687,7 @@ class NoteEditGuardFormatter extends TextInputFormatter {
 // 共用组件
 // ---------------------------------------------------------------------------
 
-/// 笔记页统一胶囊标签（置顶 / 喜欢 / 草稿 / 字数等）。
+/// 笔记页统一胶囊标签（置顶 / 喜欢 / 日记 / 字数等）。
 class NoteStatusPill extends StatelessWidget {
   const NoteStatusPill({
     super.key,

@@ -106,6 +106,12 @@ class GridPage extends StatelessWidget {
                 icon: Icons.run_circle_outlined,
               ),
               MyGridTile(
+                title: '参赛记录',
+                accent: kAccentOrange,
+                onPressed: () => Get.toNamed('/raceRecords'),
+                icon: Icons.emoji_events_outlined,
+              ),
+              MyGridTile(
                 title: '配速工具',
                 accent: kAccentGreen,
                 onPressed: () => Get.toNamed('/pace'),

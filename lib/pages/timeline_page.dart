@@ -180,7 +180,7 @@ class _TimelinePageState extends State<TimelinePage> {
     final message = drafts.length > 1
         ? '已添加 ${drafts.length} 条日记'
         : (isToday
-            ? '草稿添加成功！'
+            ? '日记添加成功！'
             : '已补记到 ${Tools.fmtMD(Tools.fmtYMD(targetDay))}');
     Get.snackbar(
       'success',
@@ -356,6 +356,30 @@ class _TimelinePageState extends State<TimelinePage> {
     }
   }
 
+  /// 笔记类记录在日记时间线中的标签、图标与配色：
+  /// 日记分类（cabId = 10）显示「日记」，待办（cabId = 0/1）显示「待办」，其余显示「笔记」。
+  ({String tag, IconData icon, Color color}) _noteTag(Note note) {
+    if (note.cabId == 10) {
+      return (
+        tag: '日记',
+        icon: Icons.edit_note_rounded,
+        color: _accent(context),
+      );
+    }
+    if (note.cabId == 0 || note.cabId == 1) {
+      return (
+        tag: '待办',
+        icon: Icons.check_box_outlined,
+        color: kAccentBlue.ink(context),
+      );
+    }
+    return (
+      tag: '笔记',
+      icon: Icons.article_outlined,
+      color: kAccentPurple.ink(context),
+    );
+  }
+
   List<_TimelineEntry> _buildEntries(
     ColorScheme scheme,
     List<Note> notes,
@@ -363,17 +387,16 @@ class _TimelinePageState extends State<TimelinePage> {
   ) {
     var order = 0;
     final entries = <_TimelineEntry>[];
-    final accent = _accent(context);
 
     for (final note in notes) {
       final created = note.createdTime;
-      final isDraft = note.cabId == 10;
+      final tagInfo = _noteTag(note);
       entries.add(_TimelineEntry(
         time: created,
         timeLabel: created == null ? '全天' : Tools.fmtTime(created),
-        tag: isDraft ? '草稿' : '笔记',
-        icon: isDraft ? Icons.edit_note_rounded : Icons.article_outlined,
-        color: isDraft ? accent : kAccentPurple.ink(context),
+        tag: tagInfo.tag,
+        icon: tagInfo.icon,
+        color: tagInfo.color,
         child: MyCardContent(note: note, textCollapsed: false),
         onTap: () => Get.toNamed('/editNote', arguments: note),
         order: order++,
@@ -429,17 +452,16 @@ class _TimelinePageState extends State<TimelinePage> {
     required bool isFirst,
     required bool isLast,
   }) {
-    final accent = _accent(context);
-    final isDraft = note.cabId == 10;
+    final tagInfo = _noteTag(note);
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () => Get.toNamed('/editNote', arguments: note),
       child: MyTimelineTile(
         MyCardContent(note: note, textCollapsed: false),
         timeLabel: timeLabel,
-        tag: isDraft ? '草稿' : '笔记',
-        tagIcon: isDraft ? Icons.edit_note_rounded : Icons.article_outlined,
-        tagColor: isDraft ? accent : kAccentPurple.ink(context),
+        tag: tagInfo.tag,
+        tagIcon: tagInfo.icon,
+        tagColor: tagInfo.color,
         isFirst: isFirst,
         isLast: isLast,
       ),
@@ -454,7 +476,7 @@ class _TimelinePageState extends State<TimelinePage> {
       if (text.isEmpty) continue;
       final t = note.createdTime;
       final time = t == null ? '全天' : Tools.fmtTime(t);
-      final tag = note.cabId == 10 ? '日记' : '笔记';
+      final tag = _noteTag(note).tag;
       lines.add('$time $tag：$text');
     }
     for (final item in healthItems) {

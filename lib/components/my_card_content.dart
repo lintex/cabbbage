@@ -60,7 +60,7 @@ class MyCardContent extends StatelessWidget {
                 : MyMarkdownText(note.text))
             : const SizedBox.shrink();
       default:
-        // 草稿等其它类型：同样按所见即所得样式渲染
+        // 日记等其它类型：同样按所见即所得样式渲染
         textPart = hasText ? MyMarkdownText(note.text) : const SizedBox.shrink();
     }
 

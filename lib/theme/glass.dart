@@ -13,6 +13,71 @@ import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 /// 默认玻璃面板圆角（与 LiquidRoundedSuperellipse 配合使用）。
 const double kGlassRadius = 22;
 
+/// App 全局液态玻璃主题（替换官方 `GlassThemeData.ios27()` 默认参数）。
+///
+/// 官方 iOS 27 预设为了还原「气泡」质感：
+/// - 在垂直于光照轴的左右两侧保留 100% 强度的深色轮廓线（rimShade），
+///   在浅色壁纸上会看成两条很显眼的竖边线；
+/// - 玻璃底色只有约 53%（浅色）/ 12%（深色）不透明度，卡片过于通透，
+///   背景光斑会透上来影响文字阅读。
+///
+/// 这里在官方 ios27 预设上统一微调（全局生效，GlassPanel / GlassBar /
+/// GlassAlertDialog / showGlassSheet 等所有液态组件都会跟着变）：
+/// - 去掉轮廓线 `rimShade`、`rimShadeEnds`，减弱边缘高光 `rimLight` 与
+///   边缘折射带（`thickness` / `refractiveIndex` / `edgeAbsorption`），
+///   让卡片四周只留柔和过渡，不再有左右边线；
+/// - 提高底色不透明度（浅色为约 88% 的奶白、深色为约 88% 的深灰），
+///   做出参考图那种偏实色、文字清晰的卡片；
+/// - 用柔和的投影代替轮廓线，让卡片和壁纸之间有层次。
+final GlassThemeData appGlassTheme = GlassThemeData(
+  style: GlassStyle.ios27,
+  light: GlassThemeVariant(
+    settings: GlassThemeSettings.ios27Light.copyWith(
+      // 约 88% 不透明的奶白，透出一点壁纸色调，但不再影响文字可读性
+      glassColor: const Color(0xE3F6F7F9),
+      // 减薄边缘折射带，避免卡片左右两侧出现一道明显的折射线
+      thickness: 24,
+      refractiveIndex: 1.15,
+      edgeAbsorption: 0.015,
+      // 去掉左右两侧的深色轮廓线，边缘高光也压低
+      rimShade: 0,
+      rimShadeEnds: 0,
+      rimLight: 0.2,
+      // 用柔和投影代替硬边线
+      shadow: const [
+        BoxShadow(
+          color: Color(0x12000000),
+          blurRadius: 16,
+          offset: Offset(0, 6),
+        ),
+      ],
+    ),
+    quality: null,
+    glowColors: GlassGlowColors.fallback,
+  ),
+  dark: GlassThemeVariant(
+    settings: GlassThemeSettings.ios27Dark.copyWith(
+      // 约 88% 不透明的深灰卡片
+      glassColor: const Color(0xE026282D),
+      thickness: 24,
+      refractiveIndex: 1.15,
+      edgeAbsorption: 0.015,
+      rimShade: 0,
+      rimShadeEnds: 0,
+      rimLight: 0.25,
+      shadow: const [
+        BoxShadow(
+          color: Color(0x33000000),
+          blurRadius: 16,
+          offset: Offset(0, 6),
+        ),
+      ],
+    ),
+    quality: null,
+    glowColors: GlassGlowColors.fallback,
+  ),
+);
+
 /// 全屏液态玻璃壁纸：柔和的浅绿 / 天蓝 / 暖黄光斑渐变。
 ///
 /// 玻璃层的折射、模糊都需要背后有颜色层次，纯色底会让玻璃看起来像塑料片，
@@ -412,17 +477,34 @@ Future<T?> showGlassSheet<T>({
 }
 
 /// 轻量「玻璃感」填充色：不跑着色器，适合日历小格子、标签等大量重复的小色块。
+///
+/// 卡片本身已经接近实色（约 88% 不透明），浅色模式下若还用白色半透明叠加，
+/// 小色块会几乎看不见；浅色改为极淡的中性灰（与 appInset 的约定一致），
+/// 深色保持白色微透。
 Color glassFill(BuildContext context) {
   final dark = Theme.of(context).brightness == Brightness.dark;
   return dark
       ? Colors.white.withValues(alpha: 0.10)
-      : Colors.white.withValues(alpha: 0.52);
+      : Colors.black.withValues(alpha: 0.045);
 }
 
 /// 轻量「玻璃感」描边色（配合 [glassFill] 使用）。
+///
+/// 只保留很轻的一圈中性轮廓，避免在浅色卡片上出现明显的边线。
 Color glassStroke(BuildContext context) {
   final dark = Theme.of(context).brightness == Brightness.dark;
   return dark
-      ? Colors.white.withValues(alpha: 0.16)
-      : Colors.white.withValues(alpha: 0.70);
+      ? Colors.white.withValues(alpha: 0.12)
+      : Colors.black.withValues(alpha: 0.07);
+}
+
+/// 平铺卡片的半透明底色：不用液态玻璃着色器与描边，只保留玻璃感的透明度。
+///
+/// 用于待办、笔记列表等改为「平铺样式」的卡片（直接铺在壁纸上）：
+/// 深色为白色 10%，浅色为白色 58%，背景光斑仍能微微透出来。
+Color glassFlatFill(BuildContext context) {
+  final dark = Theme.of(context).brightness == Brightness.dark;
+  return dark
+      ? Colors.white.withValues(alpha: 0.10)
+      : Colors.white.withValues(alpha: 0.58);
 }

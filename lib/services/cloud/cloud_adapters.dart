@@ -6,6 +6,7 @@ import 'package:cabbbage/controllers/font_scale_controller.dart';
 import 'package:cabbbage/controllers/health_controller.dart';
 import 'package:cabbbage/controllers/kit_controller.dart';
 import 'package:cabbbage/controllers/race_extra_controller.dart';
+import 'package:cabbbage/controllers/race_record_controller.dart';
 import 'package:cabbbage/controllers/sex_life_controller.dart';
 import 'package:cabbbage/controllers/settings_controller.dart';
 import 'package:cabbbage/controllers/timetable_controller.dart';
@@ -60,6 +61,7 @@ class CloudAdapters {
   static const String _kSexRecords = 'sex_records';
   static const String _kSexPeriods = 'sex_periods';
   static const String _kDrinkRecords = 'drink_records';
+  static const String _kRaceRecords = 'race_records';
   static const String _kDrinkPeople = 'drink_people';
   static const String _kQuotes = 'quotes_list';
   static const String _kKitPanels = 'kit_panels';
@@ -106,6 +108,8 @@ class CloudAdapters {
         _collectList(_kSexPeriods, (e) => (e['id'] ?? '').toString());
     result[CloudConfig.colDrinkRecords] =
         _collectList(_kDrinkRecords, (e) => (e['id'] ?? '').toString());
+    result[CloudConfig.colRaceRecords] =
+        _collectList(_kRaceRecords, (e) => (e['id'] ?? '').toString());
     result[CloudConfig.colKitPanels] =
         _collectList(_kKitPanels, (e) => (e['id'] ?? '').toString());
     result[CloudConfig.colTimetable] = _collectTimetable();
@@ -239,6 +243,7 @@ class CloudAdapters {
     var healthChanged = false;
     var sexLifeChanged = false;
     var drinkChanged = false;
+    var raceRecordsChanged = false;
     var kitChanged = false;
     var timetableChanged = false;
     var fontChanged = false;
@@ -319,6 +324,12 @@ class CloudAdapters {
       drinkChanged = true;
     }
     if (await _applyListItems(
+        grouped[CloudConfig.colRaceRecords] ?? const <CloudChange>[],
+        storageKey: _kRaceRecords,
+        idField: 'id')) {
+      raceRecordsChanged = true;
+    }
+    if (await _applyListItems(
         grouped[CloudConfig.colKitPanels] ?? const <CloudChange>[],
         storageKey: _kKitPanels,
         idField: 'id')) {
@@ -351,6 +362,9 @@ class CloudAdapters {
     }
     if (drinkChanged && Get.isRegistered<DrinkController>()) {
       Get.find<DrinkController>().reload();
+    }
+    if (raceRecordsChanged && Get.isRegistered<RaceRecordController>()) {
+      Get.find<RaceRecordController>().reload();
     }
     if (kitChanged && Get.isRegistered<KitController>()) {
       Get.find<KitController>().reload();
@@ -392,6 +406,9 @@ class CloudAdapters {
     if (Get.isRegistered<DrinkController>()) {
       Get.find<DrinkController>().reload();
     }
+    if (Get.isRegistered<RaceRecordController>()) {
+      Get.find<RaceRecordController>().reload();
+    }
     refreshMyQuote();
     if (Get.isRegistered<KitController>()) {
       Get.find<KitController>().reload();
@@ -429,6 +446,7 @@ class CloudAdapters {
       _kSexRecords,
       _kSexPeriods,
       _kDrinkRecords,
+      _kRaceRecords,
       _kDrinkPeople,
       _kQuotes,
       _kKitPanels,

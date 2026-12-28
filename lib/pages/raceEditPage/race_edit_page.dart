@@ -3,6 +3,7 @@ import 'package:cabbbage/components/my_choice_chip.dart';
 import 'package:cabbbage/components/my_input_field.dart';
 import 'package:cabbbage/components/my_section_card.dart';
 import 'package:cabbbage/controllers/race_extra_controller.dart';
+import 'package:cabbbage/controllers/race_record_controller.dart';
 import 'package:cabbbage/models/database.dart';
 import 'package:cabbbage/models/marathon.dart';
 import 'package:cabbbage/models/race_extra.dart';
@@ -168,6 +169,8 @@ class _RaceEditPageState extends State<RaceEditPage> {
       return;
     }
     setState(() => _saving = true);
+    final wasCompleted =
+        _editing != null && extraCtrl.statusOf(_editing!) == '已完赛';
     final chosen = chosenFromStatus(_status);
     final extra = RaceExtra(
       events: _events,
@@ -203,8 +206,30 @@ class _RaceEditPageState extends State<RaceEditPage> {
         );
       }
       extraCtrl.saveExtra(id, extra);
+      // 比赛助手标记为「已完赛」时，自动添加到「参赛记录」（按赛事名称 + 日期去重）
+      var addedToRecords = false;
+      if (_status == '已完赛' &&
+          !wasCompleted &&
+          Get.isRegistered<RaceRecordController>()) {
+        final saved = Marathon()
+          ..id = id
+          ..name = name
+          ..time = _raceDateTime
+          ..start = _start.text.trim()
+          ..finish = _finish.text.trim()
+          ..hotel = _hotel.text.trim()
+          ..packet = _pickup.text.trim()
+          ..bibNumber = _bib.text.trim()
+          ..isChosen = chosen;
+        addedToRecords =
+            Get.find<RaceRecordController>().addFromMarathon(saved, extra) !=
+                null;
+      }
       if (!mounted) return;
-      _snack(_editing != null ? '修改成功' : '添加成功', '赛事信息已保存');
+      _snack(
+        _editing != null ? '修改成功' : '添加成功',
+        addedToRecords ? '赛事信息已保存，已添加到参赛记录' : '赛事信息已保存',
+      );
       Navigator.of(context).pop(true);
     } catch (e) {
       if (mounted) setState(() => _saving = false);

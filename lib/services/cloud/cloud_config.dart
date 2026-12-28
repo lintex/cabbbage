@@ -63,6 +63,7 @@ class CloudConfig {
   static const String colSexRecords = 'sex_records';
   static const String colSexPeriods = 'sex_periods';
   static const String colDrinkRecords = 'drink_records';
+  static const String colRaceRecords = 'race_records';
   static const String colKitPanels = 'kit_panels';
   static const String colTimetable = 'timetable';
   static const String colSettings = 'settings';
@@ -78,6 +79,7 @@ class CloudConfig {
     colSexRecords,
     colSexPeriods,
     colDrinkRecords,
+    colRaceRecords,
     colKitPanels,
     colTimetable,
     colSettings,

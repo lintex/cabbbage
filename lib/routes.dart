@@ -18,6 +18,8 @@ import 'pages/note_page.dart';
 import 'pages/race_assistant_page.dart';
 import 'pages/raceEditPage/race_edit_page.dart';
 import 'pages/raceAssistantPage/race_detail_page.dart';
+import 'pages/race_record_page.dart';
+import 'pages/raceRecordPage/race_record_edit_page.dart';
 import 'pages/health_page.dart';
 import 'pages/sex_life_page.dart';
 import 'pages/drink_page.dart';
@@ -83,6 +85,16 @@ class Routes {
     GetPage(
       name: '/raceDetail',
       page: () => const RaceDetailPage(),
+      binding: ControllerBind(),
+    ),
+    GetPage(
+      name: '/raceRecords',
+      page: () => const RaceRecordPage(),
+      binding: ControllerBind(),
+    ),
+    GetPage(
+      name: '/raceRecordEdit',
+      page: () => const RaceRecordEditPage(),
       binding: ControllerBind(),
     ),
     GetPage(
