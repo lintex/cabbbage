@@ -1,6 +1,7 @@
 import 'package:cabbbage/components/empty_listview.dart';
 import 'package:cabbbage/components/my_app_bar.dart';
 import 'package:cabbbage/components/my_auto_load_more.dart';
+import 'package:cabbbage/components/my_button.dart';
 import 'package:cabbbage/components/my_checkbox.dart';
 import 'package:cabbbage/components/my_float_action_button.dart';
 import 'package:cabbbage/components/my_quote_footer.dart';
@@ -67,6 +68,7 @@ class _TodoPageState extends State<TodoPage> {
             child: const Text('取消'),
           ),
           TextButton(
+            style: TextButton.styleFrom(foregroundColor: appDanger(ctx)),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('删除'),
           ),
@@ -77,6 +79,51 @@ class _TodoPageState extends State<TodoPage> {
       Get.find<Database>().deleteNote(todo.id);
       _snack('已删除', '待办已删除');
     }
+  }
+
+  /// 长按待办弹出操作面板：给「左滑删除」提供无手势的替代入口（读屏 / 误触友好）。
+  Future<void> _showTodoActions(BuildContext context, Note todo) async {
+    await showGlassSheet<void>(
+      context: context,
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+      builder: (ctx) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            todo.text,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 13, color: appSub(context)),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: MyButton(
+                  text: '编辑',
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    _showEditor(context, note: todo);
+                  },
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: MyButton(
+                  text: '删除',
+                  textColor: appDanger(context),
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    _confirmDelete(context, todo);
+                  },
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -120,15 +167,18 @@ class _TodoPageState extends State<TodoPage> {
                           ),
                         ],
                       ),
-                      child: GlassPanel(
-                        padding: const EdgeInsets.fromLTRB(8, 6, 12, 6),
-                        borderRadius: 16,
-                        child: MyCheckbox(
-                          taskCompleted: completed,
-                          noteId: todo.id,
-                          text: todo.text,
-                          fullText: true,
-                          onTap: () => _showEditor(context, note: todo),
+                      child: GestureDetector(
+                        onLongPress: () => _showTodoActions(context, todo),
+                        child: GlassPanel(
+                          padding: const EdgeInsets.fromLTRB(8, 6, 12, 6),
+                          borderRadius: 16,
+                          child: MyCheckbox(
+                            taskCompleted: completed,
+                            noteId: todo.id,
+                            text: todo.text,
+                            fullText: true,
+                            onTap: () => _showEditor(context, note: todo),
+                          ),
                         ),
                       ),
                     ),

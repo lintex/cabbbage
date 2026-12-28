@@ -213,7 +213,7 @@ class _ShareNotePageState extends State<ShareNotePage> {
                             height: 18,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: scheme.inversePrimary,
+                              color: kAccentGreen.on(context),
                             ),
                           ),
                           const SizedBox(width: 10),
@@ -256,7 +256,12 @@ class _ShareNotePageState extends State<ShareNotePage> {
   ) {
     final template = noteShareTemplates[index];
     final selected = index == _selected;
-    return GestureDetector(
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: '模板：${template.name}',
+      excludeSemantics: true,
+      child: GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () => setState(() => _selected = index),
       child: Column(
@@ -332,6 +337,7 @@ class _ShareNotePageState extends State<ShareNotePage> {
             ),
           ),
         ],
+      ),
       ),
     );
   }

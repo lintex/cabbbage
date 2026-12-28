@@ -11,12 +11,16 @@ class MyInputTextField extends StatelessWidget {
     this.hintText = '',
     this.text = '',
     this.focusNode,
+    this.header,
     // this.labelText = ''
   });
   final TextEditingController controller;
   final String hintText;
   final String text;
   final FocusNode? focusNode;
+
+  /// 输入框内部的顶部内容（例如日记的添加时间），显示在输入框内左上角
+  final Widget? header;
   // final String labelText;
 
   @override
@@ -40,7 +44,7 @@ class MyInputTextField extends StatelessWidget {
       ));
     }
 
-    return TextField(
+    final field = TextField(
       controller: controller,
       focusNode: focusNode,
       // autofocus: true,
@@ -51,11 +55,12 @@ class MyInputTextField extends StatelessWidget {
 
       decoration: InputDecoration(
         isCollapsed: true, //根据文字大小调整输入框高度
-        contentPadding: const EdgeInsets.fromLTRB(15, 10, 15, 10),
+        contentPadding: EdgeInsets.fromLTRB(
+            15, header == null ? 10 : 3, 15, 10),
         // * border 和 enabledBorder都配置才能实现圆角无边框
         border: noneBorder,
         enabledBorder: noneBorder,
-        filled: true, // * 只有filled为true时，下面的fillColor才有效
+        filled: header == null, // * 有 header 时由外层容器统一填充底色
         fillColor: glassFill(context),
         focusedBorder: noneBorder,
         suffixIcon: GestureDetector(
@@ -78,6 +83,22 @@ class MyInputTextField extends StatelessWidget {
         // labelText: labelText,
         // labelStyle:
         //     TextStyle(color: Theme.of(context).colorScheme.inversePrimary),
+      ),
+    );
+
+    if (header == null) return field;
+    return Container(
+      decoration: BoxDecoration(
+        color: glassFill(context),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          header!,
+          field,
+        ],
       ),
     );
   }

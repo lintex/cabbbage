@@ -1,4 +1,5 @@
 import 'package:cabbbage/components/my_app_bar.dart';
+import 'package:cabbbage/components/my_choice_chip.dart';
 import 'package:cabbbage/components/my_input_field.dart';
 import 'package:cabbbage/components/my_quote_footer.dart';
 import 'package:cabbbage/components/my_section_card.dart';
@@ -33,31 +34,8 @@ class _RankPageState extends State<RankPage> {
     super.dispose();
   }
 
-  Widget _chip(String label, bool selected, VoidCallback onTap) {
-    final scheme = Theme.of(context).colorScheme;
-    final accentFill = kAccentGreen.fill(context);
-    final accentOn = kAccentGreen.on(context);
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-        decoration: BoxDecoration(
-          color: selected ? accentFill : scheme.surface,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-              color: selected ? kAccentGreen.base : scheme.outline),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: selected ? FontWeight.bold : FontWeight.normal,
-            color: selected ? accentOn : scheme.inversePrimary,
-          ),
-        ),
-      ),
-    );
-  }
+  Widget _chip(String label, bool selected, VoidCallback onTap) =>
+      MyChoiceChip(label: label, selected: selected, onTap: onTap);
 
   /// 等级强调色：精英橙 / 一级绿 / 二级蓝 / 未达标灰。
   AppAccent _gradeAccent(String grade) {

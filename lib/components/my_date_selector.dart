@@ -28,10 +28,15 @@ class MyDateSelector extends StatelessWidget {
         return Expanded(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 3),
-            child: GestureDetector(
+            child: Semantics(
+              button: true,
+              selected: selected,
+              label: '${_labels[i]} ${Tools.fmtMD(date)}',
+              excludeSemantics: true,
+              child: GestureDetector(
               onTap: () => onChanged(date),
               child: Container(
-                padding: const EdgeInsets.symmetric(vertical: 8),
+                padding: const EdgeInsets.symmetric(vertical: 10),
                 decoration: BoxDecoration(
                   color: selected ? accentFill : glassFill(context),
                   borderRadius: BorderRadius.circular(10),
@@ -59,6 +64,7 @@ class MyDateSelector extends StatelessWidget {
                     ),
                   ],
                 ),
+              ),
               ),
             ),
           ),

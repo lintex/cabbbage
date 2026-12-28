@@ -8,7 +8,7 @@ class AppDeleteButton extends StatelessWidget {
     this.tooltip = '删除',
     this.color,
     this.iconSize = 18,
-    this.size = 32,
+    this.size = 40,
   });
 
   final VoidCallback onPressed;

@@ -1,3 +1,4 @@
+import 'package:cabbbage/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 
 class MyCircleToolButton extends StatelessWidget {
@@ -32,10 +33,9 @@ class MyCircleToolButton extends StatelessWidget {
       margin: const EdgeInsets.only(left: 0),
       child: MaterialButton(
         onPressed: onPressed,
-        color: Theme.of(context).floatingActionButtonTheme.backgroundColor,
-        splashColor:
-            Theme.of(context).floatingActionButtonTheme.backgroundColor,
-        textColor: Theme.of(context).colorScheme.inversePrimary,
+        color: kAccentGreen.fill(context),
+        splashColor: kAccentGreen.tint(context),
+        textColor: kAccentGreen.on(context),
         padding: const EdgeInsets.all(10),
         minWidth: 0, // 去掉 MaterialButton 默认 88 的最小宽度，避免横排时撑出容器
         shape: const CircleBorder(),

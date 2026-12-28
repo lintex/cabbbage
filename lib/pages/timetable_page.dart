@@ -8,6 +8,7 @@ import 'package:cabbbage/models/timetable_models.dart';
 import 'package:cabbbage/pages/timetablePage/period_time_sheet.dart';
 import 'package:cabbbage/pages/timetablePage/timetable_settings_sheet.dart';
 import 'package:cabbbage/pages/timetablePage/timetable_style.dart';
+import 'package:cabbbage/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:cabbbage/theme/glass.dart';
@@ -112,6 +113,7 @@ class _TimetablePageState extends State<TimetablePage> {
             child: const Text('取消'),
           ),
           TextButton(
+            style: TextButton.styleFrom(foregroundColor: appDanger(ctx)),
             onPressed: () {
               c.clearCell(p, weekday);
               Navigator.pop(ctx);

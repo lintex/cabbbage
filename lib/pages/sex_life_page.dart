@@ -206,7 +206,7 @@ class _SexLifePageState extends State<SexLifePage> {
               _MonthArrow(
                 icon: Icons.chevron_left_rounded,
                 tooltip: '上个月',
-                size: 30,
+                size: 36,
                 onTap: () => _shiftMonth(-1),
               ),
               GestureDetector(
@@ -242,7 +242,7 @@ class _SexLifePageState extends State<SexLifePage> {
               _MonthArrow(
                 icon: Icons.chevron_right_rounded,
                 tooltip: '下个月',
-                size: 30,
+                size: 36,
                 onTap: () => _shiftMonth(1),
               ),
             ],
@@ -609,7 +609,7 @@ class _SexLifePageState extends State<SexLifePage> {
             child: AppDeleteButton(
               onPressed: () => _confirmDeleteRecord(record),
               color: _sub(context),
-              size: 30,
+              size: 40,
               iconSize: 18,
             ),
           ),
@@ -817,7 +817,7 @@ class _SexLifePageState extends State<SexLifePage> {
             child: AppDeleteButton(
               onPressed: () => _confirmDeletePeriod(period),
               color: _sub(context),
-              size: 30,
+              size: 40,
               iconSize: 18,
             ),
           ),
@@ -1237,7 +1237,7 @@ class _MonthArrow extends StatelessWidget {
     required this.icon,
     required this.tooltip,
     required this.onTap,
-    this.size = 34,
+    this.size = 36,
   });
 
   final IconData icon;
@@ -1247,20 +1247,23 @@ class _MonthArrow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Tooltip(
-      message: tooltip,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            color: glassFill(context),
-            shape: BoxShape.circle,
-            border: Border.all(color: glassStroke(context)),
+    return Semantics(
+      button: true,
+      label: tooltip,
+      child: Tooltip(
+        message: tooltip,
+        child: Material(
+          color: glassFill(context),
+          shape: CircleBorder(side: BorderSide(color: glassStroke(context))),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: SizedBox(
+              width: size,
+              height: size,
+              child: Icon(icon, size: size * 0.58, color: _ink(context)),
+            ),
           ),
-          child: Icon(icon, size: size * 0.58, color: _ink(context)),
         ),
       ),
     );
@@ -1380,30 +1383,38 @@ class _SmallActionButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fg = accent.ink(context);
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-        decoration: BoxDecoration(
-          color: _tint(context, accent),
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 14, color: fg),
-            const SizedBox(width: 2),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 11.5,
-                fontWeight: FontWeight.w600,
-                color: fg,
-                height: 1.1,
+    return Semantics(
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      child: Material(
+        color: _tint(context, accent),
+        shape: const StadiumBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 36),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(icon, size: 15, color: fg),
+                  const SizedBox(width: 3),
+                  Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: fg,
+                      height: 1.1,
+                    ),
+                  ),
+                ],
               ),
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -1511,7 +1522,7 @@ class _StarRatingRow extends StatelessWidget {
             behavior: HitTestBehavior.opaque,
             onTap: () => onChanged(i),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 5),
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
               child: Icon(
                 i <= value ? Icons.star_rounded : Icons.star_outline_rounded,
                 size: 30,
@@ -1598,28 +1609,36 @@ class _OptionChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          color: selected ? accent.fill(context) : glassFill(context),
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(
-            color: selected
-                ? accent.base
-                : glassStroke(context).withValues(alpha: 0.8),
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          constraints: const BoxConstraints(minHeight: 38),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: selected ? accent.fill(context) : glassFill(context),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: selected
+                  ? accent.base
+                  : glassStroke(context).withValues(alpha: 0.8),
+            ),
           ),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-            color: selected ? accent.on(context) : _ink(context),
-            height: 1.2,
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              color: selected ? accent.on(context) : _ink(context),
+              height: 1.2,
+            ),
           ),
         ),
       ),

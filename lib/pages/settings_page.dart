@@ -309,39 +309,52 @@ class _SettingPageState extends State<SettingPage> {
                       return Expanded(
                         child: Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 4),
-                          child: GestureDetector(
-                            onTap: () => fontCtrl.setLevel(key),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(vertical: 10),
-                              decoration: BoxDecoration(
-                                color: selected
-                                    ? accentFill
-                                    : glassFill(context),
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Column(
-                                children: [
-                                  Text(
-                                    labels[key]!,
-                                    style: TextStyle(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.bold,
-                                      color: selected
-                                          ? accentOn
-                                          : scheme.inversePrimary,
+                          child: Semantics(
+                            button: true,
+                            selected: selected,
+                            label: '字体${labels[key]} ${scales[key]}',
+                            excludeSemantics: true,
+                            child: Material(
+                              color: selected ? accentFill : glassFill(context),
+                              borderRadius: BorderRadius.circular(12),
+                              clipBehavior: Clip.antiAlias,
+                              child: InkWell(
+                                onTap: () => fontCtrl.setLevel(key),
+                                child: ConstrainedBox(
+                                  constraints:
+                                      const BoxConstraints(minHeight: 48),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                        vertical: 10),
+                                    child: Column(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        Text(
+                                          labels[key]!,
+                                          style: TextStyle(
+                                            fontSize: 15,
+                                            fontWeight: FontWeight.bold,
+                                            color: selected
+                                                ? accentOn
+                                                : scheme.inversePrimary,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          scales[key]!,
+                                          style: TextStyle(
+                                            fontSize: 10,
+                                            color: selected
+                                                ? accentOn
+                                                    .withValues(alpha: 0.75)
+                                                : scheme.tertiary,
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    scales[key]!,
-                                    style: TextStyle(
-                                      fontSize: 10,
-                                      color: selected
-                                          ? accentOn.withValues(alpha: 0.75)
-                                          : scheme.tertiary,
-                                    ),
-                                  ),
-                                ],
+                                ),
                               ),
                             ),
                           ),

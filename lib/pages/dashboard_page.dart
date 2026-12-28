@@ -149,18 +149,23 @@ class _DashboardPageState extends State<DashboardPage> {
     required IconData icon,
     required AppAccent accent,
     required VoidCallback onTap,
-    double size = 30,
+    String? semanticLabel,
+    double size = 40,
   }) {
-    return Material(
-      color: accent.tint(context, lightAlpha: 0.13, darkAlpha: 0.22),
-      shape: const CircleBorder(),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: SizedBox(
-          width: size,
-          height: size,
-          child: Icon(icon, size: size * 0.55, color: accent.ink(context)),
+    return Semantics(
+      button: true,
+      label: semanticLabel,
+      child: Material(
+        color: accent.tint(context, lightAlpha: 0.13, darkAlpha: 0.22),
+        shape: const CircleBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: SizedBox(
+            width: size,
+            height: size,
+            child: Icon(icon, size: size * 0.52, color: accent.ink(context)),
+          ),
         ),
       ),
     );
@@ -524,6 +529,7 @@ class _DashboardPageState extends State<DashboardPage> {
                           _roundIconButton(
                             icon: CupertinoIcons.plus_app,
                             accent: _accentTodo,
+                            semanticLabel: '新增待办',
                             onTap: _showAddTodoDialog,
                           ),
                         ],

@@ -11,6 +11,7 @@ import 'package:cabbbage/models/health_models.dart';
 import 'package:cabbbage/models/note.dart';
 import 'package:cabbbage/services/ai_summary_service.dart';
 import 'package:cabbbage/services/cloud/cloud_api.dart';
+import 'package:cabbbage/tools/diary_input_parser.dart';
 import 'package:cabbbage/tools/tools.dart';
 import 'package:cabbbage/theme/app_colors.dart';
 import 'package:cabbbage/theme/glass.dart';
@@ -136,14 +137,6 @@ class _TimelinePageState extends State<TimelinePage> {
 
   DateTime _effectiveAddTime() => _manualAddTime ?? _defaultAddTime();
 
-  String _addTimeLabel() {
-    final t = _effectiveAddTime();
-    final sameDay = Tools.isSameDay(t, _selectedDay);
-    return sameDay
-        ? Tools.fmtTime(t)
-        : '${t.month}/${t.day} ${Tools.fmtTime(t)}';
-  }
-
   Future<void> _pickAddTime() async {
     _focusNode.unfocus();
     final picked = await showGlassSheet<DateTime>(
@@ -160,10 +153,15 @@ class _TimelinePageState extends State<TimelinePage> {
       Get.snackbar('error', '内容为空！', duration: const Duration(seconds: 1));
       return;
     }
+    // 按行首时间格式拆成多条日记：没有时间前缀的内容使用当前添加时间
+    final drafts = parseDiaryDrafts(content, _effectiveAddTime());
+    if (drafts.isEmpty) {
+      Get.snackbar('error', '内容为空！', duration: const Duration(seconds: 1));
+      return;
+    }
     final now = DateTime.now();
     final today = Tools.dateOnly(now);
-    final created = _effectiveAddTime();
-    final targetDay = Tools.dateOnly(created);
+    final targetDay = Tools.dateOnly(drafts.first.time);
     final isToday = Tools.isSameDay(targetDay, today);
     _controller.clear();
     final changedDay = !Tools.isSameDay(targetDay, _selectedDay);
@@ -174,12 +172,19 @@ class _TimelinePageState extends State<TimelinePage> {
     if (changedDay) {
       await _db.setTimelineDay(targetDay);
     }
-    await _db.addNote(content, cabId: 10, createdTime: created);
+    for (final draft in drafts) {
+      await _db.addNote(draft.text, cabId: 10, createdTime: draft.time);
+    }
     if (!mounted) return;
     _scrollToTop();
+    final message = drafts.length > 1
+        ? '已添加 ${drafts.length} 条日记'
+        : (isToday
+            ? '草稿添加成功！'
+            : '已补记到 ${Tools.fmtMD(Tools.fmtYMD(targetDay))}');
     Get.snackbar(
       'success',
-      isToday ? '草稿添加成功！' : '已补记到 ${Tools.fmtMD(Tools.fmtYMD(targetDay))}',
+      message,
       duration: const Duration(seconds: 1),
     );
   }
@@ -236,29 +241,38 @@ class _TimelinePageState extends State<TimelinePage> {
               )),
           if (!today) ...[
             const SizedBox(width: 10),
-            GestureDetector(
-              onTap: _backToToday,
-              behavior: HitTestBehavior.opaque,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                decoration: BoxDecoration(
-                  color: accent.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.today_rounded, size: 13, color: accent),
-                    const SizedBox(width: 3),
-                    Text(
-                      '回今天',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: accent,
+            Semantics(
+              button: true,
+              label: '回到今天',
+              excludeSemantics: true,
+              child: Material(
+                color: kAccentGreen.tint(context, lightAlpha: 0.12),
+                shape: const StadiumBorder(),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: _backToToday,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 32),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 6),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.today_rounded, size: 14, color: accent),
+                          const SizedBox(width: 4),
+                          Text(
+                            '回今天',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                              color: accent,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  ],
+                  ),
                 ),
               ),
             ),
@@ -646,17 +660,17 @@ class _TimelinePageState extends State<TimelinePage> {
                     ),
                   )
                 else
-                  GestureDetector(
-                    onTap: _summaryContent.isEmpty ? null : _generateSummary,
-                    behavior: HitTestBehavior.opaque,
-                    child: Padding(
-                      padding: const EdgeInsets.all(4),
-                      child: Icon(
-                        Icons.refresh_rounded,
-                        size: 18,
-                        color: accent,
-                      ),
-                    ),
+                  IconButton(
+                    onPressed:
+                        _summaryContent.isEmpty ? null : _generateSummary,
+                    tooltip: '重新生成今日总结',
+                    visualDensity: VisualDensity.compact,
+                    padding: EdgeInsets.zero,
+                    constraints:
+                        const BoxConstraints.tightFor(width: 36, height: 36),
+                    iconSize: 19,
+                    color: accent,
+                    icon: const Icon(Icons.refresh_rounded),
                   ),
               ],
             ),
@@ -701,21 +715,17 @@ class _TimelinePageState extends State<TimelinePage> {
                     ),
                   ),
                   if (_aiSummaryNeedLogin)
-                    GestureDetector(
-                      onTap: () => Get.toNamed('/cloud'),
-                      behavior: HitTestBehavior.opaque,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 4),
-                        child: Text(
-                          '去登录',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: accent,
-                          ),
-                        ),
+                    TextButton(
+                      onPressed: () => Get.toNamed('/cloud'),
+                      style: TextButton.styleFrom(
+                        foregroundColor: accent,
+                        minimumSize: const Size(48, 36),
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        textStyle: const TextStyle(
+                            fontSize: 12, fontWeight: FontWeight.w700),
                       ),
+                      child: const Text('去登录'),
                     ),
                 ],
               ),
@@ -875,43 +885,28 @@ class _TimelinePageState extends State<TimelinePage> {
     );
   }
 
-  Widget _addTimeChip() {
+  /// 输入框内左上角的添加时间：纯文本只显示小时分钟，点击可修改
+  Widget _addTimeHeader() {
     final scheme = Theme.of(context).colorScheme;
     final accent = _accent(context);
     final custom = _manualAddTime != null;
-    return GestureDetector(
-      onTap: _pickAddTime,
-      behavior: HitTestBehavior.opaque,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 13),
-        decoration: BoxDecoration(
-          color: glassFill(context),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color:
-                custom ? accent.withValues(alpha: 0.55) : glassStroke(context),
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.schedule_rounded,
-              size: 13,
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: GestureDetector(
+        onTap: _pickAddTime,
+        behavior: HitTestBehavior.opaque,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(15, 8, 15, 0),
+          child: Text(
+            Tools.fmtTime(_effectiveAddTime()),
+            style: TextStyle(
+              fontSize: 11.5,
+              height: 1.2,
+              fontWeight: FontWeight.w600,
+              fontFeatures: const [FontFeature.tabularFigures()],
               color: custom ? accent : scheme.tertiary,
             ),
-            const SizedBox(width: 3),
-            Text(
-              _addTimeLabel(),
-              style: TextStyle(
-                fontSize: 11.5,
-                height: 1.2,
-                fontWeight: FontWeight.w600,
-                fontFeatures: const [FontFeature.tabularFigures()],
-                color: custom ? scheme.inversePrimary : scheme.tertiary,
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -929,13 +924,12 @@ class _TimelinePageState extends State<TimelinePage> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            _addTimeChip(),
-            const SizedBox(width: 6),
             Expanded(
               child: MyInputTextField(
                 controller: _controller,
                 focusNode: _focusNode,
                 hintText: hint,
+                header: _addTimeHeader(),
               ),
             ),
             const SizedBox(width: 6),

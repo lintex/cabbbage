@@ -905,8 +905,8 @@ class _CheckListPageState extends State<CheckListPage> {
         child: InkWell(
           onTap: () => setState(() => _editing = !_editing),
           child: SizedBox(
-            width: 38,
-            height: 38,
+            width: 40,
+            height: 40,
             child: Icon(_editing ? Icons.check_rounded : Icons.tune_rounded,
                 size: 19, color: fg),
           ),
@@ -925,8 +925,8 @@ class _CheckListPageState extends State<CheckListPage> {
         child: InkWell(
           onTap: () => _showAddItemDialog(),
           child: SizedBox(
-            width: 38,
-            height: 38,
+            width: 40,
+            height: 40,
             child: Icon(Icons.add_rounded, size: 22, color: kitInk(context)),
           ),
         ),
@@ -957,7 +957,7 @@ class _CheckListPageState extends State<CheckListPage> {
             style: TextButton.styleFrom(
               foregroundColor: kitAccent(context),
               padding: const EdgeInsets.symmetric(horizontal: 8),
-              minimumSize: const Size(0, 32),
+              minimumSize: const Size(0, 36),
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               visualDensity: VisualDensity.compact,
             ),
@@ -996,7 +996,7 @@ class _CheckListPageState extends State<CheckListPage> {
             foregroundColor: kitSub(context),
             disabledForegroundColor: fg,
             padding: const EdgeInsets.symmetric(horizontal: 12),
-            minimumSize: const Size(0, 32),
+            minimumSize: const Size(0, 40),
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             visualDensity: VisualDensity.compact,
             textStyle:
@@ -1377,9 +1377,9 @@ class _MiniIconButton extends StatelessWidget {
           borderRadius: BorderRadius.circular(8),
           onTap: onTap,
           child: SizedBox(
-            width: 32,
-            height: 36,
-            child: Icon(icon, size: 18, color: color),
+            width: 40,
+            height: 40,
+            child: Icon(icon, size: 19, color: color),
           ),
         ),
       ),

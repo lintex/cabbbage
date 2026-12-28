@@ -215,13 +215,17 @@ class _AboutPageState extends State<AboutPage> {
                         height: 95,
                       ),
                       // 点击7次跳转到管理界面
-                      GestureDetector(
-                        onTap: () => _clickTimes == 7
-                            ? Get.toNamed('/manage')
-                            : _clickTimes++,
-                        child: Image.asset(
-                          "assets/images/logo.png",
-                          width: 70,
+                      Semantics(
+                        image: true,
+                        label: '开笔记 logo',
+                        child: GestureDetector(
+                          onTap: () => _clickTimes == 7
+                              ? Get.toNamed('/manage')
+                              : _clickTimes++,
+                          child: Image.asset(
+                            "assets/images/logo.png",
+                            width: 70,
+                          ),
                         ),
                       ),
                       const SizedBox(

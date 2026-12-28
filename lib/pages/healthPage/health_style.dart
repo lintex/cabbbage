@@ -190,12 +190,17 @@ class HealthDateBar extends StatelessWidget {
           final selected = date == value;
           final onColor = kHealthAccent.on(context);
           return Expanded(
-            child: GestureDetector(
+            child: Semantics(
+              button: true,
+              selected: selected,
+              label: '${_labels[i]} ${Tools.fmtMD(date)}',
+              excludeSemantics: true,
+              child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: () => onChanged(date),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 180),
-                padding: const EdgeInsets.symmetric(vertical: 7),
+                padding: const EdgeInsets.symmetric(vertical: 9),
                 decoration: BoxDecoration(
                   color: selected
                       ? kHealthAccent.fill(context)
@@ -225,6 +230,7 @@ class HealthDateBar extends StatelessWidget {
                     ),
                   ],
                 ),
+              ),
               ),
             ),
           );
@@ -428,12 +434,17 @@ class HealthMiniToggle extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: List<Widget>.generate(labels.length, (i) {
           final selected = i == index;
-          return GestureDetector(
+          return Semantics(
+            button: true,
+            selected: selected,
+            label: labels[i],
+            excludeSemantics: true,
+            child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: () => onChanged(i),
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 160),
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               decoration: BoxDecoration(
                 color: selected
                     ? kHealthAccent.fill(context)
@@ -450,6 +461,7 @@ class HealthMiniToggle extends StatelessWidget {
                       : healthSub(context),
                 ),
               ),
+            ),
             ),
           );
         }),
@@ -502,7 +514,7 @@ class HealthDeleteButton extends StatelessWidget {
     return AppDeleteButton(
       onPressed: onPressed,
       color: healthSub(context),
-      size: 32,
+      size: 40,
       iconSize: 19,
     );
   }

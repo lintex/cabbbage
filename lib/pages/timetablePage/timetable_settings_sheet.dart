@@ -82,15 +82,19 @@ class _TimetableSettingsSheetState extends State<_TimetableSettingsSheet> {
                     ),
                   ),
                   const Spacer(),
-                  InkWell(
-                    borderRadius: BorderRadius.circular(16),
-                    onTap: () => Navigator.of(context).pop(),
-                    child: Padding(
-                      padding: const EdgeInsets.all(4),
-                      child: Icon(
-                        Icons.close_rounded,
-                        size: 20,
-                        color: ttSub(context),
+                  Semantics(
+                    button: true,
+                    label: '关闭设置',
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(18),
+                      onTap: () => Navigator.of(context).pop(),
+                      child: Padding(
+                        padding: const EdgeInsets.all(8),
+                        child: Icon(
+                          Icons.close_rounded,
+                          size: 20,
+                          color: ttSub(context),
+                        ),
                       ),
                     ),
                   ),
@@ -257,21 +261,28 @@ class _StepButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(10),
-      onTap: enabled ? onTap : null,
-      child: Container(
-        width: 32,
-        height: 32,
-        decoration: BoxDecoration(
-          color: ttCard(context),
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: ttLine(context), width: 0.8),
-        ),
-        child: Icon(
-          icon,
-          size: 18,
-          color: enabled ? ttInk(context) : ttSub(context).withValues(alpha: 0.35),
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: icon == Icons.add_rounded ? '增加课节数' : '减少课节数',
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: enabled ? onTap : null,
+        child: Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            color: ttCard(context),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: ttLine(context), width: 0.8),
+          ),
+          child: Icon(
+            icon,
+            size: 19,
+            color: enabled
+                ? ttInk(context)
+                : ttSub(context).withValues(alpha: 0.35),
+          ),
         ),
       ),
     );
@@ -286,21 +297,28 @@ class _QuickDayChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(8),
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        decoration: BoxDecoration(
-          color: ttInset(context),
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w600,
-            color: ttAccent(context),
+    return Semantics(
+      button: true,
+      label: '每周显示$label',
+      excludeSemantics: true,
+      child: Material(
+        color: ttInset(context),
+        borderRadius: BorderRadius.circular(8),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 32),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            alignment: Alignment.center,
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                color: ttAccent(context),
+              ),
+            ),
           ),
         ),
       ),

@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:cabbbage/services/cloud/cloud_sync_service.dart';
+import 'package:cabbbage/theme/app_colors.dart';
 import 'package:cabbbage/theme/glass.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -64,11 +65,9 @@ class _RulerPageState extends State<RulerPage> {
   }
 
   Future<void> _openCalibration() async {
-    final ColorScheme colors = Theme.of(context).colorScheme;
-    await showModalBottomSheet<void>(
+    await showGlassSheet<void>(
       context: context,
-      barrierColor: Colors.transparent,
-      backgroundColor: Colors.transparent,
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
       builder: (sheetContext) {
         return StatefulBuilder(
           builder: (context, setSheetState) {
@@ -77,82 +76,88 @@ class _RulerPageState extends State<RulerPage> {
               setSheetState(() {});
             }
 
-            return SafeArea(
-              top: false,
-              child: GlassPanel(
-                margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
-                borderRadius: 24,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
                   children: [
-                    Row(
-                      children: [
-                        Icon(Icons.tune_rounded,
-                            color: colors.primary, size: 20),
-                        const SizedBox(width: 8),
-                        Text(
-                          '校准尺子',
-                          style: TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.bold,
-                            color: colors.onSurface,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
+                    Icon(Icons.tune_rounded,
+                        color: kAccentGreen.ink(context), size: 20),
+                    const SizedBox(width: 8),
                     Text(
-                      '拿一把真实尺子贴在屏幕上，对照左侧 0–10 cm 刻度，拖动滑块微调，直到两者一致。',
+                      '校准尺子',
                       style: TextStyle(
-                          fontSize: 13, color: colors.onSurfaceVariant),
-                    ),
-                    const SizedBox(height: 4),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Slider(
-                            value: _scale,
-                            min: _minScale,
-                            max: _maxScale,
-                            onChanged: updateScale,
-                            onChangeEnd: _persistScale,
-                          ),
-                        ),
-                        SizedBox(
-                          width: 62,
-                          child: Text(
-                            '${((_scale - 1) * 100).toStringAsFixed(1)}%',
-                            textAlign: TextAlign.end,
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: colors.onSurfaceVariant,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        TextButton(
-                          onPressed: () {
-                            updateScale(1.0);
-                            _persistScale(1.0);
-                          },
-                          child: const Text('恢复默认'),
-                        ),
-                        const SizedBox(width: 8),
-                        FilledButton(
-                          onPressed: () => Navigator.of(sheetContext).pop(),
-                          child: const Text('完成'),
-                        ),
-                      ],
+                        fontSize: 17,
+                        fontWeight: FontWeight.bold,
+                        color: appInk(context),
+                      ),
                     ),
                   ],
                 ),
-              ),
+                const SizedBox(height: 6),
+                Text(
+                  '拿一把真实尺子贴在屏幕上，对照左侧 0–10 cm 刻度，拖动滑块微调，直到两者一致。',
+                  style: TextStyle(fontSize: 13, color: appSub(context)),
+                ),
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    Expanded(
+                      child: SliderTheme(
+                        data: SliderTheme.of(context).copyWith(
+                          trackHeight: 5,
+                          activeTrackColor: kAccentGreen.ink(context),
+                          inactiveTrackColor: kAccentGreen.tint(context),
+                          thumbColor: kAccentGreen.ink(context),
+                          overlayColor: kAccentGreen.tint(context,
+                              lightAlpha: 0.14, darkAlpha: 0.22),
+                        ),
+                        child: Slider(
+                          value: _scale,
+                          min: _minScale,
+                          max: _maxScale,
+                          onChanged: updateScale,
+                          onChangeEnd: _persistScale,
+                        ),
+                      ),
+                    ),
+                    SizedBox(
+                      width: 62,
+                      child: Text(
+                        '${((_scale - 1) * 100).toStringAsFixed(1)}%',
+                        textAlign: TextAlign.end,
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: appSub(context),
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    TextButton(
+                      onPressed: () {
+                        updateScale(1.0);
+                        _persistScale(1.0);
+                      },
+                      child: const Text('恢复默认'),
+                    ),
+                    const SizedBox(width: 8),
+                    FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: kAccentGreen.fill(context),
+                        foregroundColor: kAccentGreen.on(context),
+                      ),
+                      onPressed: () => Navigator.of(sheetContext).pop(),
+                      child: const Text('完成'),
+                    ),
+                  ],
+                ),
+              ],
             );
           },
         );
@@ -170,7 +175,7 @@ class _RulerPageState extends State<RulerPage> {
     final double mmGap = _baseDpPerMm * _scale;
     final double inchTenthGap = mmGap * 2.54;
 
-    final Color textColor = Theme.of(context).colorScheme.inversePrimary;
+    final Color textColor = appInk(context);
 
     return Scaffold(
       body: SafeArea(
@@ -214,28 +219,35 @@ class _RulerPageState extends State<RulerPage> {
               Positioned(
                 right: 24,
                 bottom: 68,
-                child: MaterialButton(
-                  elevation: 0,
-                  onPressed: _openCalibration,
-                  color: Theme.of(context).colorScheme.primary,
-                  textColor: textColor,
-                  padding: const EdgeInsets.all(12),
-                  shape: const CircleBorder(),
-                  child: const Icon(Icons.tune_rounded, size: 32),
+                child: Semantics(
+                  button: true,
+                  label: '校准尺子',
+                  child: MaterialButton(
+                    elevation: 0,
+                    onPressed: _openCalibration,
+                    color: glassFill(context),
+                    padding: const EdgeInsets.all(12),
+                    shape: const CircleBorder(),
+                    child: Icon(Icons.tune_rounded,
+                        size: 32, color: kAccentGreen.ink(context)),
+                  ),
                 ),
               ),
               // 关闭按钮
               Positioned(
                 left: width / 2 - 43.5,
                 bottom: 60,
-                child: MaterialButton(
-                  elevation: 0,
-                  onPressed: () => Get.back(),
-                  color: Theme.of(context).colorScheme.primary,
-                  textColor: textColor,
-                  padding: const EdgeInsets.all(16),
-                  shape: const CircleBorder(),
-                  child: const Icon(Icons.close, size: 55),
+                child: Semantics(
+                  button: true,
+                  label: '关闭尺子',
+                  child: MaterialButton(
+                    elevation: 0,
+                    onPressed: () => Get.back(),
+                    color: glassFill(context),
+                    padding: const EdgeInsets.all(16),
+                    shape: const CircleBorder(),
+                    child: Icon(Icons.close, size: 55, color: textColor),
+                  ),
                 ),
               ),
             ],

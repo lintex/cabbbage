@@ -8,12 +8,16 @@ class MyTrailing extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Text(
-          text,
-          style: TextStyle(
-              fontSize: 16,
-              color: Theme.of(context).colorScheme.tertiary,
-              overflow: TextOverflow.ellipsis),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 140),
+          child: Text(
+            text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+                fontSize: 16,
+                color: Theme.of(context).colorScheme.tertiary),
+          ),
         ),
         const SizedBox(
           width: 5,

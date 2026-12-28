@@ -1,4 +1,5 @@
 import 'package:cabbbage/components/my_app_bar.dart';
+import 'package:cabbbage/components/my_choice_chip.dart';
 import 'package:cabbbage/components/my_quote_footer.dart';
 import 'package:cabbbage/components/my_input_field.dart';
 import 'package:cabbbage/components/my_section_card.dart';
@@ -223,31 +224,13 @@ class _PaceCalculatorTabState extends State<_PaceCalculatorTab> {
     ctl.dispose();
   }
 
-  Widget _chip(String label, bool selected, VoidCallback onTap) {
-    final scheme = Theme.of(context).colorScheme;
-    final accentFill = kAccentGreen.fill(context);
-    final accentOn = kAccentGreen.on(context);
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
+  Widget _chip(String label, bool selected, VoidCallback onTap) =>
+      MyChoiceChip(
+        label: label,
+        selected: selected,
+        onTap: onTap,
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        decoration: BoxDecoration(
-          color: selected ? accentFill : scheme.surface,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(
-              color: selected ? kAccentGreen.base : scheme.outline),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: selected ? FontWeight.bold : FontWeight.normal,
-            color: selected ? accentOn : scheme.inversePrimary,
-          ),
-        ),
-      ),
-    );
-  }
+      );
 
   String _summaryText() {
     final pm = int.tryParse(_paceMin.text.trim()) ?? -1;
@@ -476,31 +459,13 @@ class _PacerTabState extends State<_PacerTab> {
     12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
   ];
 
-  Widget _chip(String label, bool selected, VoidCallback onTap) {
-    final scheme = Theme.of(context).colorScheme;
-    final accentFill = kAccentGreen.fill(context);
-    final accentOn = kAccentGreen.on(context);
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
+  Widget _chip(String label, bool selected, VoidCallback onTap) =>
+      MyChoiceChip(
+        label: label,
+        selected: selected,
+        onTap: onTap,
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-        decoration: BoxDecoration(
-          color: selected ? accentFill : scheme.surface,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(
-              color: selected ? kAccentGreen.base : scheme.outline),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: selected ? FontWeight.bold : FontWeight.normal,
-            color: selected ? accentOn : scheme.inversePrimary,
-          ),
-        ),
-      ),
-    );
-  }
+      );
 
   Widget _miniDropdown({
     required int value,
@@ -695,8 +660,9 @@ class _PacerTabState extends State<_PacerTab> {
                   return Container(
                     padding: const EdgeInsets.symmetric(vertical: 6),
                     decoration: BoxDecoration(
-                      color:
-                          row.isFinish ? scheme.surface : Colors.transparent,
+                      color: row.isFinish
+                          ? kAccentGreen.tint(context)
+                          : Colors.transparent,
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Row(

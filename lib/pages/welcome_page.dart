@@ -17,7 +17,7 @@ class WelcomePage extends StatelessWidget {
     Database db = Get.find();
 
     return Scaffold(
-        appBar: GlassBar(title: const Text("Welcome")),
+        appBar: GlassBar(title: const Text('开笔记', style: TextStyle(fontSize: 18))),
         body: Center(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -26,9 +26,17 @@ class WelcomePage extends StatelessWidget {
                 "assets/images/logo.png",
                 width: 100,
               ),
-              const SizedBox(
-                height: 30,
+              const SizedBox(height: 18),
+              const Text(
+                '开笔记',
+                style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
               ),
+              const SizedBox(height: 6),
+              Text(
+                '又卷又菜的笔记 App',
+                style: TextStyle(fontSize: 13, color: appSub(context)),
+              ),
+              const SizedBox(height: 30),
               MyButton(
                   text: "进入程序",
                   color: kAccentGreen.light,

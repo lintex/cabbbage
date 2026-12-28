@@ -115,6 +115,7 @@ class _CloudSyncPageState extends State<CloudSyncPage> {
             child: const Text('取消'),
           ),
           TextButton(
+            style: TextButton.styleFrom(foregroundColor: appDanger(ctx)),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('清空并切换'),
           ),

@@ -30,6 +30,8 @@ class NotePage extends StatelessWidget {
             hasMore: db.hasMoreNotes,
             onLoadMore: db.loadMoreNotes,
             child: ListView.builder(
+              // 底部留白：避免最后一条笔记 / 语录被右下角悬浮按钮遮挡
+              padding: const EdgeInsets.only(bottom: 92),
               itemCount: db.currentNotes.length + 1,
               itemBuilder: (BuildContext context, int index) {
                 // 最后一项：随机语录，随列表一起滚动

@@ -419,16 +419,21 @@ class _StepButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Theme.of(context).colorScheme.primary,
-      shape: const CircleBorder(),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: SizedBox(
-          width: 36,
-          height: 36,
-          child: Icon(icon, size: 20, color: kHealthAccent.ink(context)),
+    final isMinus = icon == Icons.remove_rounded;
+    return Semantics(
+      button: true,
+      label: isMinus ? '体重减 0.1 斤' : '体重加 0.1 斤',
+      child: Material(
+        color: Theme.of(context).colorScheme.primary,
+        shape: const CircleBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: SizedBox(
+            width: 40,
+            height: 40,
+            child: Icon(icon, size: 21, color: kHealthAccent.ink(context)),
+          ),
         ),
       ),
     );

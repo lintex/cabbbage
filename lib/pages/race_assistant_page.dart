@@ -250,30 +250,36 @@ class _RaceAssistantPageState extends State<RaceAssistantPage> {
             ),
           ),
           const Spacer(),
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => _openEdit(),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(
-                color: kRaceAccent.fill(context),
-                borderRadius: BorderRadius.circular(11),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.add_rounded,
-                      size: 17, color: kRaceAccent.on(context)),
-                  const SizedBox(width: 2),
-                  Text(
-                    '添加比赛',
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                      color: kRaceAccent.on(context),
-                    ),
+          Semantics(
+            button: true,
+            label: '添加比赛',
+            excludeSemantics: true,
+            child: Material(
+              color: kRaceAccent.fill(context),
+              borderRadius: BorderRadius.circular(11),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: () => _openEdit(),
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.add_rounded,
+                          size: 17, color: kRaceAccent.on(context)),
+                      const SizedBox(width: 2),
+                      Text(
+                        '添加比赛',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          color: kRaceAccent.on(context),
+                        ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
           ),
@@ -289,36 +295,41 @@ class _RaceAssistantPageState extends State<RaceAssistantPage> {
     required bool selected,
     required VoidCallback onTap,
   }) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          color: selected
-              ? kRaceAccent.fill(context)
-              : Colors.transparent,
-          borderRadius: BorderRadius.circular(9),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              icon,
-              size: 15,
-              color: selected ? kRaceAccent.on(context) : raceSub(context),
-            ),
-            const SizedBox(width: 4),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                color: selected ? kRaceAccent.on(context) : raceInk(context),
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color:
+                selected ? kRaceAccent.fill(context) : Colors.transparent,
+            borderRadius: BorderRadius.circular(9),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                icon,
+                size: 15,
+                color: selected ? kRaceAccent.on(context) : raceSub(context),
               ),
-            ),
-          ],
+              const SizedBox(width: 4),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  color: selected ? kRaceAccent.on(context) : raceInk(context),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -501,7 +512,12 @@ class _RaceAssistantPageState extends State<RaceAssistantPage> {
 
   Widget _sectionHeader(
       String title, int count, AppAccent accent, bool expanded, VoidCallback onTap) {
-    return GestureDetector(
+    return Semantics(
+      button: true,
+      expanded: expanded,
+      label: '$title，$count 场',
+      excludeSemantics: true,
+      child: GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: Padding(
@@ -535,6 +551,7 @@ class _RaceAssistantPageState extends State<RaceAssistantPage> {
             ),
           ],
         ),
+      ),
       ),
     );
   }

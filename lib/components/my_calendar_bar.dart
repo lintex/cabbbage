@@ -216,7 +216,13 @@ class MyCalendarBarTile extends StatelessWidget {
     final onAccent = kAccentGreen.on(context);
     final label = isToday ? '今天' : _weekdays[date.weekday];
 
-    return GestureDetector(
+    return Semantics(
+      button: true,
+      selected: selected,
+      label:
+          '${date.month}月${date.day}日 ${isToday ? '今天' : '周${_weekdays[date.weekday]}'}${hasRecords ? '，有记录' : ''}',
+      excludeSemantics: true,
+      child: GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
       child: AnimatedContainer(
@@ -269,6 +275,7 @@ class MyCalendarBarTile extends StatelessWidget {
             ),
           ],
         ),
+      ),
       ),
     );
   }

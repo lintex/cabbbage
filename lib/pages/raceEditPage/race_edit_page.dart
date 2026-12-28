@@ -1,4 +1,5 @@
 import 'package:cabbbage/components/my_quote_footer.dart';
+import 'package:cabbbage/components/my_choice_chip.dart';
 import 'package:cabbbage/components/my_input_field.dart';
 import 'package:cabbbage/components/my_section_card.dart';
 import 'package:cabbbage/controllers/race_extra_controller.dart';
@@ -221,31 +222,14 @@ class _RaceEditPageState extends State<RaceEditPage> {
     );
   }
 
-  Widget _chip(String label, bool selected, VoidCallback onTap) {
-    final scheme = Theme.of(context).colorScheme;
-    final accentFill = kAccentGreen.fill(context);
-    final accentOn = kAccentGreen.on(context);
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
+  Widget _chip(String label, bool selected, VoidCallback onTap) =>
+      MyChoiceChip(
+        label: label,
+        selected: selected,
+        onTap: onTap,
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          color: selected ? accentFill : scheme.surface,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(
-              color: selected ? kAccentGreen.base : scheme.outline),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: selected ? FontWeight.bold : FontWeight.normal,
-            color: selected ? accentOn : scheme.inversePrimary,
-          ),
-        ),
-      ),
-    );
-  }
+        fontSize: 12,
+      );
 
   Widget _pickerBox({
     String label = '',
