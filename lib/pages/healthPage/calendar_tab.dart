@@ -58,12 +58,27 @@ class _HealthCalendarTabState extends State<HealthCalendarTab> {
         MySectionCard(
           child: Obx(() {
             final now = DateTime.now();
-            final firstWeekday = DateTime(_month.year, _month.month, 1).weekday;
+            final todayKey = Tools.dateStr(0);
+            final todayDate = DateTime(now.year, now.month, now.day);
+            final month = _month;
+            final firstWeekday = DateTime(month.year, month.month, 1).weekday;
             final leading = firstWeekday - 1; // 周一为第一列
-            final daysInMonth =
-                DateTime(_month.year, _month.month + 1, 0).day;
-            final totalCells =
-                ((leading + daysInMonth + 6) ~/ 7) * 7;
+            final daysInMonth = DateTime(month.year, month.month + 1, 0).day;
+            final totalCells = ((leading + daysInMonth + 6) ~/ 7) * 7;
+
+            // GridView.builder 的 itemBuilder 会延迟到布局阶段才执行，
+            // 那时已脱离 Obx 的依赖追踪，在里面读 Rx 数据会被判定为
+            // improper use，因此在这里把每天的三环进度一次性同步算好。
+            final cells = List<_DayRingData?>.generate(totalCells, (index) {
+              final day = index - leading + 1;
+              if (day < 1 || day > daysInMonth) return null;
+              final key = Tools.fmtYMD(DateTime(month.year, month.month, day));
+              return _DayRingData(
+                weightProgress: c.weightOf(key) != null ? 1.0 : 0.0,
+                exerciseProgress: _exerciseProgress(c.exerciseOf(key)),
+                dietProgress: _dietProgress(c.dietOf(key)),
+              );
+            });
 
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -102,7 +117,7 @@ class _HealthCalendarTabState extends State<HealthCalendarTab> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Text(
-                                '${_month.year}年${_month.month}月',
+                                '${month.year}年${month.month}月',
                                 style: TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.w700,
@@ -168,12 +183,12 @@ class _HealthCalendarTabState extends State<HealthCalendarTab> {
                     crossAxisSpacing: 4,
                   ),
                   itemBuilder: (context, index) {
+                    final data = cells[index];
+                    if (data == null) return const SizedBox.shrink();
                     final day = index - leading + 1;
-                    if (day < 1 || day > daysInMonth) {
-                      return const SizedBox.shrink();
-                    }
-                    final date = DateTime(_month.year, _month.month, day);
-                    return _buildDayCell(context, day, date);
+                    final date = DateTime(month.year, month.month, day);
+                    return _buildDayCell(
+                        context, day, date, data, todayKey, todayDate);
                   },
                 ),
                 const SizedBox(height: 12),
@@ -205,21 +220,11 @@ class _HealthCalendarTabState extends State<HealthCalendarTab> {
     );
   }
 
-  Widget _buildDayCell(BuildContext context, int day, DateTime date) {
-    final key = Tools.fmtYMD(date);
-    final isToday = key == Tools.dateStr(0);
-    final weight = c.weightOf(key);
-    final exercise = c.exerciseOf(key);
-    final diet = c.dietOf(key);
-
-    final weightProgress = weight != null ? 1.0 : 0.0;
-    final exerciseProgress = _exerciseProgress(exercise);
-    final dietProgress = _dietProgress(diet);
-    final hasData = weightProgress > 0 ||
-        exerciseProgress > 0 ||
-        dietProgress > 0;
-    final inFuture = date.isAfter(
-        DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day));
+  Widget _buildDayCell(BuildContext context, int day, DateTime date,
+      _DayRingData data, String todayKey, DateTime todayDate) {
+    final isToday = Tools.fmtYMD(date) == todayKey;
+    final hasData = data.hasData;
+    final inFuture = date.isAfter(todayDate);
 
     return Container(
       decoration: BoxDecoration(
@@ -264,9 +269,9 @@ class _HealthCalendarTabState extends State<HealthCalendarTab> {
                 height: 34,
                 child: CustomPaint(
                   painter: _HealthRingsPainter(
-                    weightProgress: weightProgress,
-                    exerciseProgress: exerciseProgress,
-                    dietProgress: dietProgress,
+                    weightProgress: data.weightProgress,
+                    exerciseProgress: data.exerciseProgress,
+                    dietProgress: data.dietProgress,
                     weightColor: kWeightColor.ink(context),
                     stepColor: kStepColor.ink(context),
                     dietColor: kDietLunch.ink(context),
@@ -296,6 +301,22 @@ class _HealthCalendarTabState extends State<HealthCalendarTab> {
     final avg = (d.breakfast + d.lunch + d.dinner) / 3.0;
     return (avg / 10.0).clamp(0.0, 1.0);
   }
+}
+
+/// 某一天的三个圆环进度（在 Obx 同步构建时预先算好）。
+class _DayRingData {
+  const _DayRingData({
+    required this.weightProgress,
+    required this.exerciseProgress,
+    required this.dietProgress,
+  });
+
+  final double weightProgress;
+  final double exerciseProgress;
+  final double dietProgress;
+
+  bool get hasData =>
+      weightProgress > 0 || exerciseProgress > 0 || dietProgress > 0;
 }
 
 class _RingLegend extends StatelessWidget {
