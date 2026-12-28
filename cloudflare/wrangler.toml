@@ -20,6 +20,11 @@ database_id = "72efdf05-b5e6-4f64-9590-8e21d1c96e4e"
 binding = "BUCKET"
 bucket_name = "cabbbage-files"
 
+# AI 日记总结（POST /api/ai/summary）：使用智谱 GLM 的免费 Flash 模型
+# 1. 到 https://open.bigmodel.cn 注册并创建 API Key
+# 2. 用命令写入密钥（不要写在本文件里）：npx wrangler secret put ZHIPU_API_KEY
+# 3. 可选：在 Cloudflare 控制台给 Worker 添加环境变量 AI_MODEL 覆盖模型（默认 glm-4-flash，也可用 glm-4.7-flash）
+
 # AUTH_SECRET（JWT 签名密钥）不要写在这里，请用命令设置，避免提交到仓库：
 #   npx wrangler secret put AUTH_SECRET
 # 本地调试（wrangler dev）时在 cloudflare/.dev.vars 中写入 AUTH_SECRET=...（该文件已被 .gitignore 忽略）

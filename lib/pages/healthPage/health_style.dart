@@ -1,3 +1,4 @@
+import 'package:cabbbage/components/app_delete_button.dart';
 import 'package:cabbbage/tools/tools.dart';
 import 'package:flutter/material.dart';
 import 'package:cabbbage/theme/glass.dart';
@@ -486,16 +487,11 @@ class HealthDeleteButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return IconButton(
-      visualDensity: VisualDensity.compact,
-      padding: EdgeInsets.zero,
-      constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-      icon: Icon(
-        Icons.delete_outline_rounded,
-        size: 19,
-        color: healthSub(context).withValues(alpha: 0.85),
-      ),
+    return AppDeleteButton(
       onPressed: onPressed,
+      color: healthSub(context),
+      size: 32,
+      iconSize: 19,
     );
   }
 }

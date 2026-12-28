@@ -705,3 +705,69 @@ test('注销账号：密码校验、清空云端记录与 R2 附件、token 失�
   const pull = await api(env, 'POST', '/api/sync', { token: restarted.token, body: { since: 0, changes: [] } });
   assert.equal(pull.json.changes.length, 0);
 });
+
+test('AI 日记总结：鉴权、配置校验、上游调用与错误映射', async () => {
+  const env = makeEnv();
+  const user = await register(env, 'ai-summary@example.com', 'password123');
+
+  // 未登录不能调用
+  assert.equal((await api(env, 'POST', '/api/ai/summary', { body: { date: '2026-12-27', content: '今天跑步 5km' } })).status, 401);
+
+  // 服务端未配置智谱 Key → 503
+  const noKey = await api(env, 'POST', '/api/ai/summary', {
+    token: user.token,
+    body: { date: '2026-12-27', content: '今天跑步 5km' },
+  });
+  assert.equal(noKey.status, 503);
+  assert.equal(noKey.json.error.code, 'AI_NOT_CONFIGURED');
+
+  // 配置 Key 后，空内容 → 400
+  env.ZHIPU_API_KEY = 'test-zhipu-key';
+  const empty = await api(env, 'POST', '/api/ai/summary', { token: user.token, body: { date: '2026-12-27', content: '  ' } });
+  assert.equal(empty.status, 400);
+  assert.equal(empty.json.error.code, 'EMPTY_CONTENT');
+
+  // 模拟智谱接口成功返回
+  const originalFetch = globalThis.fetch;
+  let captured = null;
+  try {
+    globalThis.fetch = async (url, init) => {
+      captured = { url, init, body: JSON.parse(init.body) };
+      return new Response(JSON.stringify({ choices: [{ message: { content: '今天完成了 5 公里跑步，状态不错。' } }] }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    };
+    const ok = await api(env, 'POST', '/api/ai/summary', {
+      token: user.token,
+      body: { date: '2026-12-27', content: '08:10 日记：今天跑步 5km' },
+    });
+    assert.equal(ok.status, 200);
+    assert.equal(ok.json.summary, '今天完成了 5 公里跑步，状态不错。');
+    assert.equal(ok.json.model, 'glm-4-flash');
+    assert.equal(captured.url, 'https://open.bigmodel.cn/api/paas/v4/chat/completions');
+    assert.equal(captured.init.headers.Authorization, 'Bearer test-zhipu-key');
+    assert.equal(captured.body.model, 'glm-4-flash');
+    assert.ok(captured.body.messages[1].content.includes('今天跑步 5km'));
+
+    // 上游 429 → 429 AI_RATE_LIMITED
+    globalThis.fetch = async () => new Response(JSON.stringify({ error: { message: 'rate limited' } }), { status: 429 });
+    const limited = await api(env, 'POST', '/api/ai/summary', {
+      token: user.token,
+      body: { date: '2026-12-27', content: '今天的记录' },
+    });
+    assert.equal(limited.status, 429);
+    assert.equal(limited.json.error.code, 'AI_RATE_LIMITED');
+
+    // 上游 401 → 502 AI_AUTH_FAILED
+    globalThis.fetch = async () => new Response(JSON.stringify({ error: { message: 'invalid api key' } }), { status: 401 });
+    const badKey = await api(env, 'POST', '/api/ai/summary', {
+      token: user.token,
+      body: { date: '2026-12-27', content: '今天的记录' },
+    });
+    assert.equal(badKey.status, 502);
+    assert.equal(badKey.json.error.code, 'AI_AUTH_FAILED');
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});

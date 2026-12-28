@@ -856,7 +856,7 @@ class _NoteEditorCardState extends State<NoteEditorCard> {
                   color: noteTint(context, accent),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Icon(Icons.edit_square,
+                child: const Icon(Icons.notes_rounded,
                     size: 18, color: kNoteAccent),
               ),
               const SizedBox(width: 9),

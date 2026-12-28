@@ -78,6 +78,35 @@ class StepCounterService {
     }
   }
 
+  /// 校准今日步数：把当前显示值设为 [steps]，之后继续在手机上累加计步增量。
+  static Future<StepReadResult> calibrateTodaySteps(int steps) async {
+    if (!supported) {
+      return const StepReadResult(
+        code: 'UNSUPPORTED',
+        message: '当前设备不支持读取手机步数',
+      );
+    }
+    try {
+      final result = await _channel.invokeMethod<int>(
+        'calibrateTodaySteps',
+        {'steps': steps},
+      );
+      return StepReadResult(steps: result ?? steps);
+    } on PlatformException catch (e) {
+      return StepReadResult(
+        code: e.code,
+        message: e.message ?? '校准步数失败',
+      );
+    } on MissingPluginException {
+      return const StepReadResult(
+        code: 'UNSUPPORTED',
+        message: '当前设备不支持读取手机步数',
+      );
+    } catch (_) {
+      return const StepReadResult(code: 'ERROR', message: '校准步数失败');
+    }
+  }
+
   static Future<void> openAppSettings() async {
     if (!supported) return;
     try {

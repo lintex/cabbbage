@@ -6,6 +6,7 @@ import 'package:cabbbage/controllers/health_controller.dart';
 import 'package:cabbbage/models/health_models.dart';
 import 'package:cabbbage/pages/healthPage/health_style.dart';
 import 'package:cabbbage/services/step_counter_service.dart';
+import 'package:cabbbage/theme/glass.dart';
 import 'package:cabbbage/tools/tools.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -614,6 +615,51 @@ class _DailyStepsCard extends StatelessWidget {
     return b.toString();
   }
 
+  Future<void> _openCalibrateDialog(BuildContext context, int initialSteps) async {
+    final ctl = TextEditingController(
+      text: initialSteps > 0 ? '$initialSteps' : '',
+    );
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => GlassAlertDialog(
+        title: const Text('校准今日步数'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            MyInputField(
+              controller: ctl,
+              hint: '输入手机健康 App 显示的今日步数',
+              keyboardType: TextInputType.number,
+              autofocus: true,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              '校准后会在该数值基础上自动累加之后的计步增量',
+              style: TextStyle(fontSize: 12, color: healthSub(ctx)),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('取消'),
+          ),
+          TextButton(
+            onPressed: () {
+              final v = int.tryParse(ctl.text.trim());
+              if (v == null) return;
+              Navigator.pop(ctx);
+              controller.calibrateTodaySteps(v);
+            },
+            child: const Text('确定'),
+          ),
+        ],
+      ),
+    );
+    ctl.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     return MySectionCard(
@@ -690,6 +736,24 @@ class _DailyStepsCard extends StatelessWidget {
               hint.isEmpty ? '从手机计步传感器读取，自动保存到当天锻炼数据' : hint,
               style: TextStyle(fontSize: 10.5, color: healthSub(context)),
             ),
+            if (!denied)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  onPressed: controller.stepSyncing.value
+                      ? null
+                      : () => _openCalibrateDialog(context, steps),
+                  style: TextButton.styleFrom(
+                    padding: EdgeInsets.zero,
+                    minimumSize: const Size(0, 28),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  child: const Text(
+                    '校准今日步数',
+                    style: TextStyle(fontSize: 11.5, color: kHealthAccent),
+                  ),
+                ),
+              ),
             if (denied)
               Align(
                 alignment: Alignment.centerLeft,

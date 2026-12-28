@@ -4,17 +4,24 @@
 class WeightRecord {
   final String date;
   final double value; // 单位：斤
+  final DateTime? recordedAt; // 添加记录的时间（旧数据可能为空）
 
-  WeightRecord({required this.date, required this.value});
+  WeightRecord({required this.date, required this.value, this.recordedAt});
 
   factory WeightRecord.fromJson(Map<String, dynamic> json) {
+    final rawTime = (json['recordedAt'] ?? '').toString();
     return WeightRecord(
       date: (json['date'] ?? '').toString(),
       value: (json['value'] as num?)?.toDouble() ?? 0,
+      recordedAt: rawTime.isEmpty ? null : DateTime.tryParse(rawTime),
     );
   }
 
-  Map<String, dynamic> toJson() => {'date': date, 'value': value};
+  Map<String, dynamic> toJson() => {
+        'date': date,
+        'value': value,
+        if (recordedAt != null) 'recordedAt': recordedAt!.toIso8601String(),
+      };
 }
 
 class ExerciseRecord {
@@ -27,6 +34,7 @@ class ExerciseRecord {
   final double ride; // 骑行 km
   final String note;
   final int steps; // 每日步数（从手机计步传感器读取）
+  final DateTime? recordedAt; // 添加记录的时间（旧数据可能为空）
 
   ExerciseRecord({
     required this.date,
@@ -38,9 +46,11 @@ class ExerciseRecord {
     this.ride = 0,
     this.note = '',
     this.steps = 0,
+    this.recordedAt,
   });
 
   factory ExerciseRecord.fromJson(Map<String, dynamic> json) {
+    final rawTime = (json['recordedAt'] ?? '').toString();
     return ExerciseRecord(
       date: (json['date'] ?? '').toString(),
       pushups: (json['pushups'] as num?)?.toInt() ?? 0,
@@ -51,10 +61,11 @@ class ExerciseRecord {
       ride: (json['ride'] as num?)?.toDouble() ?? 0,
       note: (json['note'] ?? '').toString(),
       steps: (json['steps'] as num?)?.toInt() ?? 0,
+      recordedAt: rawTime.isEmpty ? null : DateTime.tryParse(rawTime),
     );
   }
 
-  ExerciseRecord copyWith({int? steps}) => ExerciseRecord(
+  ExerciseRecord copyWith({int? steps, DateTime? recordedAt}) => ExerciseRecord(
         date: date,
         pushups: pushups,
         situps: situps,
@@ -64,6 +75,7 @@ class ExerciseRecord {
         ride: ride,
         note: note,
         steps: steps ?? this.steps,
+        recordedAt: recordedAt ?? this.recordedAt,
       );
 
   Map<String, dynamic> toJson() => {
@@ -76,6 +88,7 @@ class ExerciseRecord {
         'ride': ride,
         'note': note,
         'steps': steps,
+        if (recordedAt != null) 'recordedAt': recordedAt!.toIso8601String(),
       };
 
   bool get isEmpty =>
@@ -94,6 +107,7 @@ class DietRecord {
   final int lunch;
   final int dinner;
   final String note;
+  final DateTime? recordedAt; // 添加记录的时间（旧数据可能为空）
 
   DietRecord({
     required this.date,
@@ -101,15 +115,18 @@ class DietRecord {
     this.lunch = 7,
     this.dinner = 7,
     this.note = '',
+    this.recordedAt,
   });
 
   factory DietRecord.fromJson(Map<String, dynamic> json) {
+    final rawTime = (json['recordedAt'] ?? '').toString();
     return DietRecord(
       date: (json['date'] ?? '').toString(),
       breakfast: (json['breakfast'] as num?)?.toInt() ?? 0,
       lunch: (json['lunch'] as num?)?.toInt() ?? 7,
       dinner: (json['dinner'] as num?)?.toInt() ?? 7,
       note: (json['note'] ?? '').toString(),
+      recordedAt: rawTime.isEmpty ? null : DateTime.tryParse(rawTime),
     );
   }
 
@@ -119,5 +136,6 @@ class DietRecord {
         'lunch': lunch,
         'dinner': dinner,
         'note': note,
+        if (recordedAt != null) 'recordedAt': recordedAt!.toIso8601String(),
       };
 }

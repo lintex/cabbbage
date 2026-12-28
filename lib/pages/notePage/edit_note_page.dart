@@ -267,7 +267,7 @@ class _EditNotePageState extends State<EditNotePage> {
       pills.add(const NoteStatusPill(
         text: '草稿',
         color: kNoteAmber,
-        icon: Icons.edit_square,
+        icon: Icons.description_outlined,
       ));
     }
     return pills;
@@ -330,7 +330,7 @@ class _EditNotePageState extends State<EditNotePage> {
                 ),
                 _menuItem(
                   value: 'toDraft',
-                  icon: Icons.edit_square,
+                  icon: Icons.description_outlined,
                   label: '转成草稿',
                   enabled: _cabId != 10,
                 ),
@@ -385,7 +385,7 @@ class _EditNotePageState extends State<EditNotePage> {
                 ),
                 _menuItem(
                   value: 'delete',
-                  icon: Icons.delete_rounded,
+                  icon: Icons.close_rounded,
                   label: '删除',
                   color: kNoteRed,
                 ),

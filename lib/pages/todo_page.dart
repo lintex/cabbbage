@@ -111,7 +111,7 @@ class _TodoPageState extends State<TodoPage> {
                         children: [
                           SlidableAction(
                             onPressed: (_) => _confirmDelete(context, todo),
-                            icon: Icons.delete_outline_rounded,
+                            icon: Icons.close_rounded,
                             backgroundColor: Colors.red.shade400,
                             foregroundColor: Colors.white,
                             borderRadius: BorderRadius.circular(14),

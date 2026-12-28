@@ -20,6 +20,7 @@ import 'controllers/drink_controller.dart';
 import 'controllers/timetable_controller.dart';
 import 'controllers/weather_controller.dart';
 import 'routes.dart';
+import 'services/ai_summary_service.dart';
 import 'services/cloud/cloud_auth_service.dart';
 import 'services/cloud/cloud_sync_service.dart';
 import 'services/widget_bridge.dart';
@@ -87,6 +88,8 @@ Future<void> main() async {
   // 云端同步：登录态（本地持久化）+ 同步引擎（本地优先、离线可用、恢复后自动同步）
   Get.put(CloudAuthService(), permanent: true);
   Get.put(CloudSyncService(), permanent: true);
+  // 日记 AI 总结（走云同步 Worker 中转，结果按天缓存在本地）
+  Get.put(AiSummaryService(), permanent: true);
 
   final storage = GetStorage();
   final bool autoDarkMode = storage.read('autoDarkMode') ?? true;

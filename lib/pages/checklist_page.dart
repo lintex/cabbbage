@@ -907,7 +907,7 @@ class _CheckListPageState extends State<CheckListPage> {
           child: SizedBox(
             width: 38,
             height: 38,
-            child: Icon(_editing ? Icons.check_rounded : Icons.edit_square,
+            child: Icon(_editing ? Icons.check_rounded : Icons.tune_rounded,
                 size: 19, color: fg),
           ),
         ),
@@ -1320,13 +1320,13 @@ class _CheckListPageState extends State<CheckListPage> {
             Expanded(child: leftDraggable),
             if (_editing) ...[
               _MiniIconButton(
-                icon: Icons.edit_square,
+                icon: Icons.tune_rounded,
                 tooltip: '修改物品',
                 color: kitSub(context),
                 onTap: () => _showEditItemDialog(panelIndex, itemIndex, item),
               ),
               _MiniIconButton(
-                icon: Icons.delete_outline_rounded,
+                icon: Icons.close_rounded,
                 tooltip: '删除物品',
                 color: kitDanger(context).withValues(alpha: 0.9),
                 onTap: () => _confirmDeleteItem(panelIndex, itemIndex, item),

@@ -1,3 +1,4 @@
+import 'package:cabbbage/components/app_delete_button.dart';
 import 'package:cabbbage/components/my_quote_footer.dart';
 import 'package:cabbbage/components/my_section_card.dart';
 import 'package:cabbbage/controllers/sex_life_controller.dart';
@@ -196,57 +197,59 @@ class _SexLifePageState extends State<SexLifePage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const _SectionTitle(
-            icon: Icons.calendar_month_rounded,
-            title: '月度日历',
-            color: kSexAccent,
-          ),
-          const SizedBox(height: 4),
           Row(
             children: [
+              const _SectionTitle(
+                icon: Icons.calendar_month_rounded,
+                title: '月度日历',
+                color: kSexAccent,
+              ),
+              const Spacer(),
               _MonthArrow(
                 icon: Icons.chevron_left_rounded,
                 tooltip: '上个月',
+                size: 30,
                 onTap: () => _shiftMonth(-1),
               ),
-              Expanded(
-                child: Center(
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: _isCurrentMonth() ? null : _backToCurrentMonth,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          '${_month.year}年${_month.month}月',
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: _isCurrentMonth() ? null : _backToCurrentMonth,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 5),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        '${_month.year}年${_month.month}月',
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                          color: _ink(context),
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                      if (!_isCurrentMonth())
+                        const Text(
+                          '回到本月',
                           style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                            color: _ink(context),
-                            fontFeatures: const [FontFeature.tabularFigures()],
+                            fontSize: 8.5,
+                            fontWeight: FontWeight.w600,
+                            color: kSexAccent,
                           ),
                         ),
-                        if (!_isCurrentMonth())
-                          Text(
-                            '轻点回到本月',
-                            style: TextStyle(
-                              fontSize: 9.5,
-                              color: _sub(context),
-                            ),
-                          ),
-                      ],
-                    ),
+                    ],
                   ),
                 ),
               ),
               _MonthArrow(
                 icon: Icons.chevron_right_rounded,
                 tooltip: '下个月',
+                size: 30,
                 onTap: () => _shiftMonth(1),
               ),
             ],
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 10),
           Row(
             children: [
               for (final w in _weekdays)
@@ -272,9 +275,9 @@ class _SexLifePageState extends State<SexLifePage> {
             itemCount: totalCells,
             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: 7,
-              childAspectRatio: 0.66,
-              mainAxisSpacing: 4,
-              crossAxisSpacing: 4,
+              childAspectRatio: 0.86,
+              mainAxisSpacing: 5,
+              crossAxisSpacing: 5,
             ),
             itemBuilder: (context, index) {
               final day = index - leading + 1;
@@ -285,9 +288,9 @@ class _SexLifePageState extends State<SexLifePage> {
               return _buildDayCell(context, day, date);
             },
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           const Wrap(
-            spacing: 10,
+            spacing: 12,
             runSpacing: 6,
             children: [
               _LegendDot(color: kPeriodColor, label: '经期'),
@@ -327,6 +330,8 @@ class _SexLifePageState extends State<SexLifePage> {
           kOvulationColor.withValues(alpha: _isDark(context) ? 0.24 : 0.13);
     } else if (hasSex) {
       background = kSexAccent.withValues(alpha: _isDark(context) ? 0.18 : 0.10);
+    } else if (selected) {
+      background = kSexAccent.withValues(alpha: _isDark(context) ? 0.14 : 0.07);
     } else {
       background = glassFill(context);
     }
@@ -338,7 +343,7 @@ class _SexLifePageState extends State<SexLifePage> {
         duration: const Duration(milliseconds: 160),
         decoration: BoxDecoration(
           color: background,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(11),
           border: Border.all(
             color: selected
                 ? kSexAccent
@@ -353,12 +358,12 @@ class _SexLifePageState extends State<SexLifePage> {
           child: Stack(
             children: [
               Positioned(
-                left: 5,
-                top: 3,
+                left: 6,
+                top: 5,
                 child: Text(
                   '$day',
                   style: TextStyle(
-                    fontSize: 10,
+                    fontSize: 11,
                     height: 1.0,
                     fontWeight:
                         (isToday || selected) ? FontWeight.w800 : FontWeight.w500,
@@ -366,15 +371,17 @@ class _SexLifePageState extends State<SexLifePage> {
                         ? kPeriodColor
                         : (isOvulation
                             ? kOvulationColor
-                            : (isToday ? kSexAccent : _sub(context))),
+                            : ((isToday || selected)
+                                ? kSexAccent
+                                : _sub(context))),
                     fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
               ),
               if (isPeriod || isOvulation)
                 Positioned(
-                  right: 3,
-                  top: 3,
+                  right: 4,
+                  top: 4,
                   child: _CellBadge(
                     text: isPeriod ? '经' : '卵',
                     color: isPeriod ? kPeriodColor : kOvulationColor,
@@ -384,7 +391,7 @@ class _SexLifePageState extends State<SexLifePage> {
                 Positioned(
                   left: 4,
                   right: 4,
-                  bottom: 4,
+                  bottom: 6,
                   child: _buildCellHearts(context, sexRecords.length),
                 ),
             ],
@@ -489,14 +496,11 @@ class _SexLifePageState extends State<SexLifePage> {
           else
             Column(
               children: [
-                for (var i = 0; i < dayRecords.length; i++) ...[
-                  if (i > 0)
-                    Divider(
-                      height: 1,
-                      color: _ink(context).withValues(alpha: 0.07),
-                    ),
-                  _buildRecordTile(context, dayRecords[i]),
-                ],
+                for (var i = 0; i < dayRecords.length; i++)
+                  Padding(
+                    padding: EdgeInsets.only(top: i == 0 ? 0 : 8),
+                    child: _buildRecordTile(context, dayRecords[i]),
+                  ),
               ],
             ),
         ],
@@ -505,88 +509,107 @@ class _SexLifePageState extends State<SexLifePage> {
   }
 
   Widget _buildRecordTile(BuildContext context, SexRecord record) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 9),
+    return Container(
+      decoration: BoxDecoration(
+        color: glassFill(context),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: glassStroke(context).withValues(alpha: 0.55),
+        ),
+      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-            decoration: BoxDecoration(
-              color: _tint(context, kSexAccent),
-              borderRadius: BorderRadius.circular(9),
-            ),
-            child: Text(
-              record.timeLabel,
-              style: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                color: kSexAccent,
-                fontFeatures: [FontFeature.tabularFigures()],
-              ),
-            ),
-          ),
-          const SizedBox(width: 10),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (record.methods.isEmpty)
-                  Text(
-                    '未选择方式',
-                    style: TextStyle(fontSize: 11.5, color: _sub(context)),
-                  )
-                else
-                  Wrap(
-                    spacing: 5,
-                    runSpacing: 4,
-                    children: [
-                      for (final m in record.methods)
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => _openRecordSheet(record: record),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(10, 9, 4, 9),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
                         Container(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 7, vertical: 3),
+                              horizontal: 8, vertical: 4),
                           decoration: BoxDecoration(
                             color: _tint(context, kSexAccent),
-                            borderRadius: BorderRadius.circular(7),
+                            borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
-                            m,
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: _ink(context),
+                            record.timeLabel,
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              color: kSexAccent,
+                              fontFeatures: [FontFeature.tabularFigures()],
                             ),
                           ),
                         ),
-                    ],
-                  ),
-                const SizedBox(height: 7),
-                Wrap(
-                  spacing: 12,
-                  runSpacing: 4,
-                  children: [
-                    _StarLine(label: '硬度', value: record.hardness),
-                    _StarLine(label: '愉悦', value: record.pleasure),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: record.methods.isEmpty
+                              ? Padding(
+                                  padding: const EdgeInsets.only(top: 2),
+                                  child: Text(
+                                    '未选择方式',
+                                    style: TextStyle(
+                                        fontSize: 11.5, color: _sub(context)),
+                                  ),
+                                )
+                              : Wrap(
+                                  spacing: 5,
+                                  runSpacing: 4,
+                                  children: [
+                                    for (final m in record.methods)
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 7, vertical: 3),
+                                        decoration: BoxDecoration(
+                                          color: _tint(context, kSexAccent),
+                                          borderRadius:
+                                              BorderRadius.circular(7),
+                                        ),
+                                        child: Text(
+                                          m,
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w600,
+                                            color: _ink(context),
+                                            height: 1.2,
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 7),
+                    Wrap(
+                      spacing: 12,
+                      runSpacing: 4,
+                      children: [
+                        _StarLine(label: '硬度', value: record.hardness),
+                        _StarLine(label: '愉悦', value: record.pleasure),
+                      ],
+                    ),
                   ],
                 ),
-              ],
+              ),
             ),
           ),
-          const SizedBox(width: 4),
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _IconAction(
-                icon: Icons.edit_outlined,
-                tooltip: '编辑',
-                onTap: () => _openRecordSheet(record: record),
-              ),
-              _IconAction(
-                icon: Icons.delete_outline_rounded,
-                tooltip: '删除',
-                onTap: () => _confirmDeleteRecord(record),
-              ),
-            ],
+          Padding(
+            padding: const EdgeInsets.only(top: 1, right: 2),
+            child: AppDeleteButton(
+              onPressed: () => _confirmDeleteRecord(record),
+              color: _sub(context),
+              size: 30,
+              iconSize: 18,
+            ),
           ),
         ],
       ),
@@ -624,36 +647,61 @@ class _SexLifePageState extends State<SexLifePage> {
             const SizedBox(height: 10),
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 11),
               decoration: BoxDecoration(
                 color: _tint(context, kOvulationColor),
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(13),
               ),
-              child: Row(
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Padding(
-                    padding: EdgeInsets.only(top: 1),
-                    child: Icon(
-                      Icons.auto_awesome_rounded,
-                      size: 15,
-                      color: kOvulationColor,
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      '按 ${pred.cycleDays} 天周期估算：'
-                      '排卵日 ${pred.ovulationDate.month}月${pred.ovulationDate.day}日，'
-                      '易孕期 ${pred.fertileStart.month}月${pred.fertileStart.day}日-'
-                      '${pred.fertileEnd.month}月${pred.fertileEnd.day}日',
-                      style: TextStyle(
-                        fontSize: 11,
-                        height: 1.4,
-                        fontWeight: FontWeight.w600,
-                        color: _ink(context),
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.auto_awesome_rounded,
+                        size: 14,
+                        color: kOvulationColor,
                       ),
-                    ),
+                      const SizedBox(width: 5),
+                      Text(
+                        '按 ${pred.cycleDays} 天周期估算',
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w600,
+                          color: _sub(context),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 9),
+                  Row(
+                    children: [
+                      Expanded(
+                        flex: 2,
+                        child: _CycleMetric(
+                          label: '排卵日',
+                          value:
+                              '${pred.ovulationDate.month}月${pred.ovulationDate.day}日',
+                          color: kOvulationColor,
+                        ),
+                      ),
+                      Container(
+                        width: 1,
+                        height: 28,
+                        margin: const EdgeInsets.symmetric(horizontal: 10),
+                        color: kOvulationColor.withValues(alpha: 0.22),
+                      ),
+                      Expanded(
+                        flex: 3,
+                        child: _CycleMetric(
+                          label: '易孕期',
+                          value:
+                              '${pred.fertileStart.month}月${pred.fertileStart.day}日 - '
+                              '${pred.fertileEnd.month}月${pred.fertileEnd.day}日',
+                          color: kOvulationColor,
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -673,14 +721,11 @@ class _SexLifePageState extends State<SexLifePage> {
           else
             Column(
               children: [
-                for (var i = 0; i < periods.length; i++) ...[
-                  if (i > 0)
-                    Divider(
-                      height: 1,
-                      color: _ink(context).withValues(alpha: 0.07),
-                    ),
-                  _buildPeriodTile(context, periods[i]),
-                ],
+                for (var i = 0; i < periods.length; i++)
+                  Padding(
+                    padding: EdgeInsets.only(top: i == 0 ? 0 : 8),
+                    child: _buildPeriodTile(context, periods[i]),
+                  ),
               ],
             ),
         ],
@@ -705,53 +750,74 @@ class _SexLifePageState extends State<SexLifePage> {
         ? '${end.year}年${end.month}月${end.day}日'
         : '${end.month}月${end.day}日';
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+    return Container(
+      decoration: BoxDecoration(
+        color: glassFill(context),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: glassStroke(context).withValues(alpha: 0.55),
+        ),
+      ),
       child: Row(
         children: [
-          Container(
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(
-              color: _tint(context, kPeriodColor),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: const Icon(
-              Icons.water_drop_rounded,
-              size: 17,
-              color: kPeriodColor,
-            ),
-          ),
-          const SizedBox(width: 10),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '$left - $right',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: _ink(context),
-                  ),
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => _openPeriodSheet(period: period),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(10, 9, 4, 9),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(
+                        color: _tint(context, kPeriodColor),
+                        borderRadius: BorderRadius.circular(9),
+                      ),
+                      child: const Icon(
+                        Icons.water_drop_rounded,
+                        size: 16,
+                        color: kPeriodColor,
+                      ),
+                    ),
+                    const SizedBox(width: 9),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '$left - $right',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: _ink(context),
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '共 $days 天',
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              color: _sub(context),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  '共 $days 天',
-                  style: TextStyle(fontSize: 10.5, color: _sub(context)),
-                ),
-              ],
+              ),
             ),
           ),
-          _IconAction(
-            icon: Icons.edit_outlined,
-            tooltip: '编辑',
-            onTap: () => _openPeriodSheet(period: period),
-          ),
-          _IconAction(
-            icon: Icons.delete_outline_rounded,
-            tooltip: '删除',
-            onTap: () => _confirmDeletePeriod(period),
+          Padding(
+            padding: const EdgeInsets.only(right: 2),
+            child: AppDeleteButton(
+              onPressed: () => _confirmDeletePeriod(period),
+              color: _sub(context),
+              size: 30,
+              iconSize: 18,
+            ),
           ),
         ],
       ),
@@ -1169,11 +1235,13 @@ class _MonthArrow extends StatelessWidget {
     required this.icon,
     required this.tooltip,
     required this.onTap,
+    this.size = 34,
   });
 
   final IconData icon;
   final String tooltip;
   final VoidCallback onTap;
+  final double size;
 
   @override
   Widget build(BuildContext context) {
@@ -1183,14 +1251,14 @@ class _MonthArrow extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: Container(
-          width: 34,
-          height: 34,
+          width: size,
+          height: size,
           decoration: BoxDecoration(
             color: glassFill(context),
             shape: BoxShape.circle,
             border: Border.all(color: glassStroke(context)),
           ),
-          child: Icon(icon, size: 20, color: _ink(context)),
+          child: Icon(icon, size: size * 0.58, color: _ink(context)),
         ),
       ),
     );
@@ -1338,32 +1406,43 @@ class _SmallActionButton extends StatelessWidget {
   }
 }
 
-class _IconAction extends StatelessWidget {
-  const _IconAction({
-    required this.icon,
-    required this.tooltip,
-    required this.onTap,
+class _CycleMetric extends StatelessWidget {
+  const _CycleMetric({
+    required this.label,
+    required this.value,
+    required this.color,
   });
 
-  final IconData icon;
-  final String tooltip;
-  final VoidCallback onTap;
+  final String label;
+  final String value;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
-    return Tooltip(
-      message: tooltip,
-      child: IconButton(
-        visualDensity: VisualDensity.compact,
-        padding: EdgeInsets.zero,
-        constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-        onPressed: onTap,
-        icon: Icon(
-          icon,
-          size: 18,
-          color: _sub(context).withValues(alpha: 0.85),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 10,
+            fontWeight: FontWeight.w600,
+            color: color.withValues(alpha: 0.85),
+          ),
         ),
-      ),
+        const SizedBox(height: 2),
+        Text(
+          value,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w700,
+            color: _ink(context),
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+        ),
+      ],
     );
   }
 }

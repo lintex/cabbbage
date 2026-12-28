@@ -19,6 +19,8 @@
  *   GET    /api/files/:name                    下载图片附件（必须登录，且只能访问自己上传的文件）
  *   HEAD   /api/files/:name                    检查图片是否存在（返回 Content-Length / Content-Type）
  *   DELETE /api/files/:name                    删除图片附件
+ *   POST   /api/ai/summary                     AI 日记总结：{ date, content } → { summary, model }
+ *                                              由服务端用 ZHIPU_API_KEY 调智谱 GLM Flash（免费模型），不向客户端暴露 Key
  *
  * 文件存储（Cloudflare R2，绑定变量 BUCKET）：
  *   - 实际对象 key 固定为 `u/<token 用户 id>/<name>`，name 由客户端生成（如 1735..._1.jpg）；
@@ -68,6 +70,19 @@ const REGISTER_WINDOW_MS = 60 * 60 * 1000;
 const REGISTER_MAX_PER_IP = 20;
 const ACCOUNT_DELETE_WINDOW_MS = 10 * 60 * 1000;
 const ACCOUNT_DELETE_MAX_FAILURES = 5;
+
+// AI 日记总结（智谱 GLM Flash）：单用户限流 + 输入截断，避免免费额度被刷
+const AI_DEFAULT_MODEL = 'glm-4-flash';
+const AI_API_URL = 'https://open.bigmodel.cn/api/paas/v4/chat/completions';
+const AI_MAX_INPUT_CHARS = 6000; // 单次送给模型的最大字数（个人一天的日记通常远小于此）
+const AI_MAX_OUTPUT_TOKENS = 500;
+const AI_UPSTREAM_TIMEOUT_MS = 20000;
+const AI_WINDOW_MS = 60 * 60 * 1000; // 每小时计数窗口
+const AI_MAX_PER_WINDOW = 30; // 单用户每小时最多 30 次，个人每天几次完全够用
+const AI_SYSTEM_PROMPT =
+  '你是一位温和、简洁的中文日记总结助手。请根据用户当天记录的日记、笔记和健康数据，' +
+  '写一段 80～150 字的中文总结：概括这一天做了什么、状态如何。只依据给出的事实，' +
+  '不要编造没有出现的内容，不要评判或说教，不要使用标题、列表或 Markdown 格式，直接输出总结正文。';
 
 const RECORD_COLUMNS = 'SELECT collection, record_id, data, updated_at, deleted, seq FROM records';
 
@@ -941,6 +956,106 @@ async function handleDeleteFile(env, user, name) {
 }
 
 // ============================================================
+// AI 日记总结（智谱 GLM Flash）
+// ============================================================
+
+// 单用户滑动窗口计数（单 isolate 内存计数，作为基础防刷；重启后清零，不影响正常使用）
+const aiUsageBuckets = new Map();
+
+function hitAiQuota(userId) {
+  const now = Date.now();
+  if (aiUsageBuckets.size > 2000) {
+    for (const [key, bucket] of aiUsageBuckets) {
+      if (bucket.resetAt <= now) aiUsageBuckets.delete(key);
+    }
+  }
+  const bucket = aiUsageBuckets.get(userId);
+  if (!bucket || bucket.resetAt <= now) {
+    aiUsageBuckets.set(userId, { count: 1, resetAt: now + AI_WINDOW_MS });
+    return;
+  }
+  if (bucket.count >= AI_MAX_PER_WINDOW) {
+    throw new HttpError(429, 'AI_QUOTA_EXCEEDED', 'AI 总结次数有点多，休息一会儿再试吧');
+  }
+  bucket.count += 1;
+}
+
+async function handleAiSummary(request, env, user) {
+  const apiKey = env && typeof env.ZHIPU_API_KEY === 'string' ? env.ZHIPU_API_KEY.trim() : '';
+  if (!apiKey) {
+    throw new HttpError(503, 'AI_NOT_CONFIGURED', '服务端尚未配置智谱 API Key（ZHIPU_API_KEY）');
+  }
+
+  const body = await readJson(request);
+  const rawContent = typeof body.content === 'string' ? body.content.trim() : '';
+  const date = typeof body.date === 'string' ? body.date.trim().slice(0, 20) : '';
+  if (!rawContent) {
+    throw new HttpError(400, 'EMPTY_CONTENT', '这一天还没有可总结的内容');
+  }
+  const content = rawContent.length > AI_MAX_INPUT_CHARS
+    ? `${rawContent.slice(0, AI_MAX_INPUT_CHARS)}\n……（内容较长，已截断）`
+    : rawContent;
+
+  hitAiQuota(user.id);
+
+  const model = (env && typeof env.AI_MODEL === 'string' && env.AI_MODEL.trim()) || AI_DEFAULT_MODEL;
+  const userPrompt = (date ? `日期：${date}\n` : '') + `以下是这一天的记录：\n${content}`;
+
+  let resp;
+  try {
+    resp = await fetch(AI_API_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        model,
+        messages: [
+          { role: 'system', content: AI_SYSTEM_PROMPT },
+          { role: 'user', content: userPrompt },
+        ],
+        temperature: 0.5,
+        max_tokens: AI_MAX_OUTPUT_TOKENS,
+        stream: false,
+      }),
+      signal: AbortSignal.timeout(AI_UPSTREAM_TIMEOUT_MS),
+    });
+  } catch (err) {
+    console.error('[cabbbage-sync] ai upstream fetch failed:', err && err.message ? err.message : err);
+    throw new HttpError(502, 'AI_UPSTREAM_UNAVAILABLE', 'AI 总结服务暂时连不上，请稍后再试');
+  }
+
+  let data = null;
+  try {
+    data = await resp.json();
+  } catch {
+    data = null;
+  }
+
+  if (!resp.ok) {
+    console.error('[cabbbage-sync] ai upstream error:', resp.status, data && data.error ? JSON.stringify(data.error) : '');
+    if (resp.status === 429) {
+      throw new HttpError(429, 'AI_RATE_LIMITED', 'AI 总结服务繁忙，请稍后再试');
+    }
+    if (resp.status === 401 || resp.status === 403) {
+      throw new HttpError(502, 'AI_AUTH_FAILED', 'AI 服务鉴权失败，请检查 Worker 的 ZHIPU_API_KEY 是否正确');
+    }
+    if (resp.status === 400) {
+      throw new HttpError(502, 'AI_BAD_REQUEST', 'AI 总结请求被拒绝，请检查模型名称 AI_MODEL 是否可用');
+    }
+    throw new HttpError(502, 'AI_UPSTREAM_ERROR', 'AI 总结服务暂时不可用，请稍后再试');
+  }
+
+  const message = data && data.choices && data.choices[0] && data.choices[0].message;
+  const summary = message && typeof message.content === 'string' ? message.content.trim() : '';
+  if (!summary) {
+    throw new HttpError(502, 'AI_EMPTY_RESULT', 'AI 没有返回总结内容，请稍后重试');
+  }
+  return json({ summary, model });
+}
+
+// ============================================================
 // 路由入口
 // ============================================================
 
@@ -979,6 +1094,7 @@ export default {
             'GET /api/files/:name',
             'HEAD /api/files/:name',
             'DELETE /api/files/:name',
+            'POST /api/ai/summary',
           ],
         });
       }
@@ -1037,6 +1153,11 @@ export default {
           if (method === 'DELETE') return await handleDeleteRecord(url, env, user, collection, id);
           throw methodNotAllowed();
         }
+      }
+
+      if (path === '/api/ai/summary') {
+        if (method !== 'POST') throw methodNotAllowed();
+        return await handleAiSummary(request, env, user);
       }
 
       if (path === '/api/files') {

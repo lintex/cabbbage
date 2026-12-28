@@ -123,6 +123,25 @@ npx wrangler deploy
 
 输出会给出访问地址，形如 `https://cabbbage-sync.<你的子域>.workers.dev`。
 
+### 2.5.1 配置 AI 日记总结（可选，智谱 GLM Flash）
+
+日记页顶部的「AI 总结」通过 Worker 的 `POST /api/ai/summary` 调用智谱免费模型 `glm-4-flash`（可用环境变量 `AI_MODEL` 改成 `glm-4.7-flash` 等）。
+
+1. 到 [智谱开放平台](https://open.bigmodel.cn) 注册 / 登录，实名认证后创建 API Key；
+2. 写入 Worker 密钥（不要写进 `wrangler.toml`）：
+
+```bash
+npx wrangler secret put ZHIPU_API_KEY   # 粘贴智谱 API Key
+```
+
+3. 重新部署生效（已部署过 Worker 只需这一步）：
+
+```bash
+npx wrangler deploy
+```
+
+App 端需登录云端同步后才能使用；总结按日期缓存在本机，内容变化后卡片会提示「内容有更新」，点刷新重新生成。 Worker 端限制单用户每小时 30 次、单次输入最多 6000 字。
+
 ### 2.6 验证
 
 ```bash
@@ -203,6 +222,7 @@ node --test test/*.test.mjs
 | GET | `/api/files/:name` | 是 | 下载图片附件（返回二进制） |
 | HEAD | `/api/files/:name` | 是 | 检查附件是否存在（`Content-Length` / `Content-Type`） |
 | DELETE | `/api/files/:name` | 是 | 删除图片附件 |
+| POST | `/api/ai/summary` | 是 | AI 日记总结 `{date, content}` → `{summary, model}`；服务端用 `ZHIPU_API_KEY` 调智谱 GLM Flash，单用户每小时 30 次、输入最多 6000 字 |
 
 约定：
 

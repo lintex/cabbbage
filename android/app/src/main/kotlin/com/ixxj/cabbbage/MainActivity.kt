@@ -221,6 +221,26 @@ class MainActivity : FlutterActivity() {
                             }
                         }
                     }
+                    "calibrateTodaySteps" -> {
+                        if (!hasStepPermission()) {
+                            result.error("PERMISSION_REQUIRED", "需要运动与健身权限才能读取步数", null)
+                        } else {
+                            val target = (call.argument<Number>("steps")?.toLong() ?: -1L)
+                            if (target < 0L) {
+                                result.error("INVALID_ARGS", "步数不正确", null)
+                            } else {
+                                stepHelper.calibrateTodaySteps(target) { steps, error ->
+                                    mainHandler.post {
+                                        if (error != null) {
+                                            result.error(error, "校准步数失败：$error", null)
+                                        } else {
+                                            result.success(steps)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
                     "openAppSettings" -> {
                         try {
                             val intent = Intent(

@@ -324,6 +324,17 @@ class Database extends GetxController {
         "[成功][Note]${Tools.fmtYMD(start)} 日记记录 ${notes.length} 条（共 $total 条）");
   }
 
+  /// 读取某一天的全部记录（不分页，按创建时间升序），供日记页 AI 总结使用。
+  Future<List<Note>> fetchAllDayNotes(DateTime day) async {
+    final start = Tools.dateOnly(day);
+    final end = start.add(const Duration(days: 1));
+    return isar.notes
+        .filter()
+        .createdTimeBetween(start, end, includeLower: true, includeUpper: false)
+        .sortByCreatedTime()
+        .findAll();
+  }
+
   /// 日记页滚动到底部时调用：再加载一页当天更早的记录。
   Future<void> loadMoreDayNotes() async {
     if (!hasMoreDayNotes || _loadingMoreDayNotes) return;

@@ -121,9 +121,47 @@ class HealthController extends GetxController with WidgetsBindingObserver {
       } else if (steps > existing.steps) {
         upsertExercise(existing.copyWith(steps: steps));
       }
-      stepHint.value = '已同步手机步数';
+      final total = (exerciseOf(today)?.steps ?? 0).clamp(0, 999999);
+      stepHint.value = total > 0
+          ? '已同步手机步数'
+          : '已连接计步传感器，今日已有步数可点「校准」';
     } catch (_) {
       stepHint.value = '读取步数失败，请稍后重试';
+    } finally {
+      stepSyncing.value = false;
+    }
+  }
+
+  /// 手动校准今日步数（例如填写手机健康 App 里显示的今日步数），
+  /// 之后继续自动累加手机计步传感器的增量。
+  Future<void> calibrateTodaySteps(int steps) async {
+    if (!StepCounterService.supported) {
+      stepHint.value = '当前设备不支持读取手机步数';
+      return;
+    }
+    if (stepSyncing.value) return;
+    stepSyncing.value = true;
+    try {
+      final target = steps.clamp(0, 999999).toInt();
+      final res = await StepCounterService.calibrateTodaySteps(target);
+      if (res.steps == null) {
+        stepHint.value = res.message?.isNotEmpty == true
+            ? res.message!
+            : '校准步数失败';
+        return;
+      }
+      final today = Tools.dateStr(0);
+      final existing = exerciseOf(today);
+      if (existing == null) {
+        if (target > 0) {
+          upsertExercise(ExerciseRecord(date: today, steps: target));
+        }
+      } else if (existing.steps != target) {
+        upsertExercise(existing.copyWith(steps: target));
+      }
+      stepHint.value = '已校准今日步数，之后自动累加';
+    } catch (_) {
+      stepHint.value = '校准步数失败，请稍后重试';
     } finally {
       stepSyncing.value = false;
     }
@@ -150,12 +188,27 @@ class HealthController extends GetxController with WidgetsBindingObserver {
     notifyCloudLocalChanged();
   }
 
+  /// 新记录的添加时间：当天用当前时刻，补记历史日期时落在该日期下的当前时分，
+  /// 方便日记时间线按时间混排。旧记录编辑时会在调用处保留原有 recordedAt。
+  DateTime _recordedTimeForDate(String date) {
+    final now = DateTime.now();
+    if (date == Tools.dateStr(0)) return now;
+    final day = DateTime.tryParse(date);
+    if (day == null) return now;
+    return DateTime(day.year, day.month, day.day, now.hour, now.minute);
+  }
+
   /// 记录/更新某天体重（同一天覆盖）。
   void upsertWeight(String date, double value) {
     final rounded = (value * 100).round() / 100;
     final list = weights.toList();
     final idx = list.indexWhere((e) => e.date == date);
-    final rec = WeightRecord(date: date, value: rounded);
+    final old = idx >= 0 ? list[idx] : null;
+    final rec = WeightRecord(
+      date: date,
+      value: rounded,
+      recordedAt: old?.recordedAt ?? _recordedTimeForDate(date),
+    );
     if (idx >= 0) {
       list[idx] = rec;
     } else {
@@ -205,10 +258,17 @@ class HealthController extends GetxController with WidgetsBindingObserver {
   void upsertExercise(ExerciseRecord record) {
     final list = exercises.toList();
     final idx = list.indexWhere((e) => e.date == record.date);
+    final old = idx >= 0 ? list[idx] : null;
+    // 未带添加时间（新增或编辑旧记录）时补上；已有记录保留最初的添加时间
+    final saved = record.copyWith(
+      recordedAt: record.recordedAt ??
+          old?.recordedAt ??
+          _recordedTimeForDate(record.date),
+    );
     if (idx >= 0) {
-      list[idx] = record;
+      list[idx] = saved;
     } else {
-      list.add(record);
+      list.add(saved);
     }
     list.sort((a, b) => a.date.compareTo(b.date));
     exercises.assignAll(list);
@@ -255,10 +315,21 @@ class HealthController extends GetxController with WidgetsBindingObserver {
   void upsertDiet(DietRecord record) {
     final list = diets.toList();
     final idx = list.indexWhere((e) => e.date == record.date);
+    final old = idx >= 0 ? list[idx] : null;
+    final saved = DietRecord(
+      date: record.date,
+      breakfast: record.breakfast,
+      lunch: record.lunch,
+      dinner: record.dinner,
+      note: record.note,
+      recordedAt: record.recordedAt ??
+          old?.recordedAt ??
+          _recordedTimeForDate(record.date),
+    );
     if (idx >= 0) {
-      list[idx] = record;
+      list[idx] = saved;
     } else {
-      list.add(record);
+      list.add(saved);
     }
     list.sort((a, b) => a.date.compareTo(b.date));
     diets.assignAll(list);

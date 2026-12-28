@@ -36,7 +36,7 @@ class MyTodoTile extends StatelessWidget {
         endActionPane: ActionPane(motion: const StretchMotion(), children: [
           SlidableAction(
             onPressed: deleteFunction,
-            icon: Icons.delete,
+            icon: Icons.close_rounded,
             backgroundColor: Theme.of(context).colorScheme.error,
             borderRadius: BorderRadius.circular(16),
           )

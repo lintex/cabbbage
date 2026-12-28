@@ -576,7 +576,7 @@ class _DashboardPageState extends State<DashboardPage> {
                       ),
                       if (notes.isEmpty)
                         _emptyHint('还没有笔记，点击记一条 ›',
-                            Icons.edit_square)
+                            Icons.sticky_note_2_outlined)
                       else
                         ...List.generate(notes.length, (i) {
                           // 去掉 Markdown 标记（## / ** / 反引号等），压成单行预览

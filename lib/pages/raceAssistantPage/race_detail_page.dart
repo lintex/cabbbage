@@ -110,13 +110,6 @@ class _RaceDetailPageState extends State<RaceDetailPage> {
           title: const Text('赛事详情', style: TextStyle(fontSize: 18)),
           centerTitle: true,
           leading: const GlassBackButton(),
-          actions: [
-            IconButton(
-              tooltip: '编辑赛事',
-              icon: const Icon(Icons.edit_square),
-              onPressed: () => _openEdit(m),
-            ),
-          ],
         ),
         body: ListView(
           padding: const EdgeInsets.only(bottom: 40),
@@ -410,13 +403,8 @@ class _RaceDetailPageState extends State<RaceDetailPage> {
           Expanded(
             child: SizedBox(
               height: 46,
-              child: ElevatedButton.icon(
+              child: ElevatedButton(
                 onPressed: () => _openEdit(m),
-                icon: const Icon(Icons.edit_square, size: 17),
-                label: const Text(
-                  '编辑赛事',
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-                ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: kRaceAccent,
                   foregroundColor: Colors.white,
@@ -424,6 +412,10 @@ class _RaceDetailPageState extends State<RaceDetailPage> {
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(13),
                   ),
+                ),
+                child: const Text(
+                  '编辑赛事',
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
                 ),
               ),
             ),
@@ -434,7 +426,7 @@ class _RaceDetailPageState extends State<RaceDetailPage> {
             height: 46,
             child: OutlinedButton.icon(
               onPressed: () => _confirmDelete(m),
-              icon: const Icon(Icons.delete_outline_rounded, size: 17),
+              icon: const Icon(Icons.close_rounded, size: 17),
               label: const Text(
                 '删除',
                 style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),

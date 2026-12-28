@@ -1,13 +1,14 @@
-import 'package:cabbbage/theme/glass.dart';
 import 'package:flutter/material.dart';
 
-/// 日记时间线单条记录：左侧时间 + 中间时间轴圆点/连线 + 右侧内容卡片。
+/// 日记时间线单条记录：左侧时间 + 中间细线圆点 + 右侧内容直接平铺（无卡片）。
 class MyTimelineTile extends StatelessWidget {
   const MyTimelineTile(
     this.child, {
     super.key,
     this.timeLabel,
     this.tag,
+    this.tagIcon,
+    this.tagColor,
     this.isFirst = false,
     this.isLast = false,
   });
@@ -15,8 +16,10 @@ class MyTimelineTile extends StatelessWidget {
   final Widget child;
   final String? timeLabel;
 
-  /// 右上角小标签，例如「草稿」。
+  /// 内容顶部的小标签，例如「草稿」「体重」「锻炼」。
   final String? tag;
+  final IconData? tagIcon;
+  final Color? tagColor;
   final bool isFirst;
   final bool isLast;
 
@@ -27,6 +30,7 @@ class MyTimelineTile extends StatelessWidget {
     final accent =
         isDark ? Colors.lightGreen.shade300 : Colors.lightGreen.shade700;
     final lineColor = scheme.onSurface.withValues(alpha: 0.10);
+    final dotColor = tagColor ?? accent;
 
     return IntrinsicHeight(
       child: Row(
@@ -34,98 +38,86 @@ class MyTimelineTile extends StatelessWidget {
         children: [
           // 时间
           SizedBox(
-            width: 42,
+            width: 44,
             child: Padding(
-              padding: const EdgeInsets.only(top: 17, right: 2),
+              padding: const EdgeInsets.only(top: 2, right: 7),
               child: Text(
                 timeLabel ?? '',
                 textAlign: TextAlign.right,
                 style: TextStyle(
                   fontSize: 11,
-                  height: 1.2,
+                  height: 1.25,
                   fontWeight: FontWeight.w600,
+                  fontFeatures: const [FontFeature.tabularFigures()],
                   color: scheme.tertiary,
                 ),
               ),
             ),
           ),
-          // 时间轴
+          // 时间轴：贯穿上下的细线 + 顶部圆点
           SizedBox(
-            width: 20,
+            width: 14,
             child: Column(
               children: [
                 Container(
-                  width: 1.5,
-                  height: 16,
+                  width: 1.2,
+                  height: 5,
                   color: isFirst ? Colors.transparent : lineColor,
                 ),
                 Container(
-                  width: 12,
-                  height: 12,
+                  width: 6,
+                  height: 6,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: accent.withValues(alpha: 0.16),
-                  ),
-                  child: Center(
-                    child: Container(
-                      width: 6,
-                      height: 6,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: accent,
-                      ),
-                    ),
+                    color: dotColor,
                   ),
                 ),
                 Expanded(
                   child: Container(
-                    width: 1.5,
+                    width: 1.2,
                     color: isLast ? Colors.transparent : lineColor,
                   ),
                 ),
               ],
             ),
           ),
-          // 内容卡片
+          // 内容：无卡片，直接平铺在背景上
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.only(left: 6, bottom: 12),
-              child: GlassPanel(
-                padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-                borderRadius: 18,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (tag != null) ...[
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: accent.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
+              padding: const EdgeInsets.only(left: 4, bottom: 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (tag != null) ...[
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (tagIcon != null) ...[
+                          Icon(tagIcon, size: 15, color: dotColor),
+                          const SizedBox(width: 4),
+                        ],
+                        Text(
                           tag!,
                           style: TextStyle(
-                            fontSize: 10,
-                            height: 1.3,
+                            fontSize: 12.5,
+                            height: 1.25,
                             fontWeight: FontWeight.w600,
-                            color: accent,
+                            color: dotColor,
                           ),
                         ),
-                      ),
-                      const SizedBox(height: 6),
-                    ],
-                    DefaultTextStyle.merge(
-                      style: TextStyle(
-                        fontSize: 15.5,
-                        height: 1.55,
-                        color: scheme.inversePrimary,
-                      ),
-                      child: child,
+                      ],
                     ),
+                    const SizedBox(height: 5),
                   ],
-                ),
+                  DefaultTextStyle.merge(
+                    style: TextStyle(
+                      fontSize: 15,
+                      height: 1.5,
+                      color: scheme.inversePrimary,
+                    ),
+                    child: child,
+                  ),
+                ],
               ),
             ),
           ),

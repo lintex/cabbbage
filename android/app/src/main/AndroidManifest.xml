@@ -1,6 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- 读取手机每日步数（Android 10+ 需要运动与健身权限） -->
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
+    <!-- 开机后重新预约每日 0 点的步数基线快照 -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-feature
         android:name="android.hardware.sensor.stepcounter"
         android:required="false" />
@@ -73,6 +75,18 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_note_info" />
+        </receiver>
+        <!-- 每日步数：0 点 / 日期时区变化 / 开机后保存当天计步基线 -->
+        <receiver
+            android:name=".StepMidnightReceiver"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
         </receiver>
         <!-- 应用内更新：通过 FileProvider 调起系统安装器 -->
         <provider
