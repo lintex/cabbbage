@@ -27,10 +27,15 @@ class MyCheckbox extends StatelessWidget {
   /// 为 null 时文字区域不响应点击。
   final VoidCallback? onTap;
 
-  /// 主题中 materialTapTargetSize: shrinkWrap + visualDensity: compact
-  /// 决定了 Checkbox 的布局尺寸为 32×32，可见方框 18×18 居中绘制。
+  /// 圆形选择框（未完成：灰色空心圆；已完成：主题绿实心圆 + 对勾）。
+  /// 点击区域固定 32×32，与下方文字首行的对齐基准 `_checkboxSize` 一致。
   static const double _checkboxSize = 32;
+  static const double _circleSize = 20;
   static const double _fullTextLineHeight = 1.35;
+
+  void _toggle() {
+    Get.find<Database>().changeCabId(noteId, taskCompleted ? 0 : 1);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -63,29 +68,45 @@ class MyCheckbox extends StatelessWidget {
       crossAxisAlignment:
           fullText ? CrossAxisAlignment.start : CrossAxisAlignment.center,
       children: [
-        Checkbox(
-            // 显式锁定为 shrinkWrap + compact：Checkbox 的命中尺寸 40-8=32，
-            // 与下面 _checkboxSize=32 的对齐基准一致。否则浅色主题里配了、深色
-            // 主题没配时会退回 48×48，选择框中心比文字低 8dp 变成不对齐。
-            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            visualDensity: VisualDensity.compact,
-            activeColor: kAccentGreen.fill(context),
-            checkColor: kAccentGreen.on(context),
-            side: WidgetStateBorderSide.resolveWith(
-              (Set<WidgetState> states) {
-                if (states.contains(WidgetState.selected)) {
-                  //修改勾选时边框颜色
-                  return BorderSide(
-                      width: 2, color: kAccentGreen.fill(context));
-                }
-                //修改默认边框颜色
-                return BorderSide(width: 2, color: appSub(context));
-              },
+        Semantics(
+          button: true,
+          checked: taskCompleted,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: _toggle,
+            child: SizedBox(
+              width: _checkboxSize,
+              height: _checkboxSize,
+              child: Center(
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  curve: Curves.easeOut,
+                  width: _circleSize,
+                  height: _circleSize,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: taskCompleted
+                        ? kAccentGreen.fill(context)
+                        : Colors.transparent,
+                    border: Border.all(
+                      width: 1.6,
+                      color: taskCompleted
+                          ? kAccentGreen.fill(context)
+                          : appSub(context),
+                    ),
+                  ),
+                  child: taskCompleted
+                      ? Icon(
+                          Icons.check_rounded,
+                          size: 15,
+                          color: kAccentGreen.on(context),
+                        )
+                      : null,
+                ),
+              ),
             ),
-            value: taskCompleted,
-            onChanged: (b) {
-              Get.find<Database>().changeCabId(noteId, taskCompleted ? 0 : 1);
-            }),
+          ),
+        ),
         Expanded(
           child: onTap == null
               ? textWidget

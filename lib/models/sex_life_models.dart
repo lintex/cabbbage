@@ -133,17 +133,21 @@ class PeriodRecord {
       };
 }
 
-/// 根据最近一次月经与平均周期推算的排卵信息。
+/// 根据已有月经记录推算的下一次月经与排卵信息。
 class CyclePrediction {
   final int cycleDays;
+  final int periodDays;
   final DateTime nextPeriodStart;
+  final DateTime nextPeriodEnd;
   final DateTime ovulationDate;
   final DateTime fertileStart;
   final DateTime fertileEnd;
 
   const CyclePrediction({
     required this.cycleDays,
+    required this.periodDays,
     required this.nextPeriodStart,
+    required this.nextPeriodEnd,
     required this.ovulationDate,
     required this.fertileStart,
     required this.fertileEnd,

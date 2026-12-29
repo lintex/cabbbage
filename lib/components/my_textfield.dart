@@ -5,11 +5,9 @@ class MyTextField extends StatelessWidget {
   const MyTextField({
     super.key,
     required this.controller,
-    this.hintText = '',
     this.text = '',
   });
   final TextEditingController controller;
-  final String hintText;
   final String text;
 
   @override
@@ -30,17 +28,12 @@ class MyTextField extends StatelessWidget {
       autofocus: true,
       minLines: 1,
       maxLines: 5,
-      placeholder: hintText,
       shape: const LiquidRoundedSuperellipse(borderRadius: 16),
       padding: const EdgeInsets.fromLTRB(20, 15, 15, 15),
       textStyle: TextStyle(
         fontSize: 15,
         height: 1.4,
         color: scheme.inversePrimary,
-      ),
-      placeholderStyle: TextStyle(
-        fontSize: 15,
-        color: scheme.tertiary,
       ),
     );
   }

@@ -1,4 +1,5 @@
 import 'package:cabbbage/pages/notePage/edit_note_page.dart';
+import 'package:cabbbage/pages/notePage/note_detail_page.dart';
 import 'package:cabbbage/pages/notePage/new_note_page.dart';
 import 'package:cabbbage/pages/notePage/share_note_page.dart';
 
@@ -143,6 +144,12 @@ class Routes {
       name: '/note',
       page: () => const NotePage(),
       binding: ControllerBind(),
+    ),
+    GetPage(
+      name: '/noteDetail',
+      page: () => const NoteDetailPage(),
+      binding: ControllerBind(),
+      transition: Transition.cupertino,
     ),
     GetPage(
       name: '/newNote',

@@ -1,5 +1,6 @@
 import 'package:cabbbage/theme/glass.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 /// 统一风格的表单输入框：圆角描边 + 主题色文字，适配深浅色。
 class MyInputField extends StatelessWidget {
@@ -7,8 +8,8 @@ class MyInputField extends StatelessWidget {
     super.key,
     required this.controller,
     this.label = '',
-    this.hint = '',
     this.keyboardType,
+    this.inputFormatters,
     this.onChanged,
     this.maxLines = 1,
     this.autofocus = false,
@@ -18,8 +19,8 @@ class MyInputField extends StatelessWidget {
 
   final TextEditingController controller;
   final String label;
-  final String hint;
   final TextInputType? keyboardType;
+  final List<TextInputFormatter>? inputFormatters;
   final ValueChanged<String>? onChanged;
   final int maxLines;
   final bool autofocus;
@@ -37,6 +38,7 @@ class MyInputField extends StatelessWidget {
     return TextField(
       controller: controller,
       keyboardType: keyboardType,
+      inputFormatters: inputFormatters,
       onChanged: onChanged,
       maxLines: maxLines,
       autofocus: autofocus,
@@ -49,9 +51,7 @@ class MyInputField extends StatelessWidget {
         filled: true,
         fillColor: glassFill(context),
         labelText: label.isEmpty ? null : label,
-        hintText: hint.isEmpty ? null : hint,
         labelStyle: TextStyle(color: scheme.tertiary, fontSize: 13),
-        hintStyle: TextStyle(color: scheme.tertiary, fontSize: 13),
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
         border: border,

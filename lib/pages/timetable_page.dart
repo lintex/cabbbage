@@ -89,20 +89,17 @@ class _TimetablePageState extends State<TimetablePage> {
               MyInputField(
                 controller: clsCtl,
                 label: '班级 / 课程',
-                hint: '如：9班',
                 autofocus: true,
               ),
               const SizedBox(height: 10),
               MyInputField(
                 controller: teacherCtl,
                 label: '老师',
-                hint: '如：王老师',
               ),
               const SizedBox(height: 10),
               MyInputField(
                 controller: locCtl,
                 label: '地点',
-                hint: '如：三楼',
               ),
             ],
           ),

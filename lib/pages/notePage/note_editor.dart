@@ -52,7 +52,11 @@ int _lineEndOf(String text, int offset) {
 }
 
 bool _isSpaceCode(int code) =>
-    code == 0x20 || code == 0x09 || code == 0x0A || code == 0x0D || code == 0x3000;
+    code == 0x20 ||
+    code == 0x09 ||
+    code == 0x0A ||
+    code == 0x0D ||
+    code == 0x3000;
 
 /// 一段行内样式标记（加粗 / 行内代码）在整篇文本中的范围。
 /// [openStart, contentStart) 是起始标记，[contentEnd, closeEnd) 是结束标记。
@@ -89,8 +93,8 @@ List<_InlineToken> _tokensInLine(String line, int lineStart, String mark) {
         closeEnd: lineStart + m.end,
       ));
     }
-    bool inCode(_InlineToken t) =>
-        codeTokens.any((c) => t.openStart >= c.openStart && t.closeEnd <= c.closeEnd);
+    bool inCode(_InlineToken t) => codeTokens
+        .any((c) => t.openStart >= c.openStart && t.closeEnd <= c.closeEnd);
 
     for (final m in RegExp(r'\*\*(.+?)\*\*').allMatches(line)) {
       final t = _InlineToken(
@@ -345,8 +349,8 @@ class NoteEditingController extends TextEditingController {
     }
 
     final nonEmpty = lines.where((l) => l.text.trim().isNotEmpty).toList();
-    final allPrefixed = nonEmpty.isNotEmpty &&
-        nonEmpty.every((l) => prefixRe.hasMatch(l.text));
+    final allPrefixed =
+        nonEmpty.isNotEmpty && nonEmpty.every((l) => prefixRe.hasMatch(l.text));
     final edits = <_TextEdit>[];
 
     if (allPrefixed) {
@@ -383,8 +387,8 @@ class NoteEditingController extends TextEditingController {
       final ls = _lineStartOf(text, sel.start);
       final le = _lineEndOf(text, ls);
       final tokens = _tokensInLine(text.substring(ls, le), ls, mark);
-      return tokens.any(
-          (t) => sel.start >= t.contentStart && sel.start <= t.contentEnd);
+      return tokens
+          .any((t) => sel.start >= t.contentStart && sel.start <= t.contentEnd);
     }
     final segs = _selectedLineSegments(text, sel.start, sel.end);
     for (final seg in segs) {
@@ -396,8 +400,8 @@ class NoteEditingController extends TextEditingController {
         }
       }
       if (!hasVisible) continue;
-      final tokens =
-          _tokensInLine(text.substring(seg.lineStart, seg.lineEnd), seg.lineStart, mark);
+      final tokens = _tokensInLine(
+          text.substring(seg.lineStart, seg.lineEnd), seg.lineStart, mark);
       for (final t in tokens) {
         if (_segmentCoversToken(seg.segStart, seg.segEnd, t)) return true;
       }
@@ -448,8 +452,8 @@ class NoteEditingController extends TextEditingController {
     if (segs.isEmpty) return;
     final edits = <_TextEdit>[];
     for (final seg in segs) {
-      final tokens =
-          _tokensInLine(text.substring(seg.lineStart, seg.lineEnd), seg.lineStart, mark);
+      final tokens = _tokensInLine(
+          text.substring(seg.lineStart, seg.lineEnd), seg.lineStart, mark);
       _InlineToken? covering;
       for (final t in tokens) {
         if (_segmentCoversToken(seg.segStart, seg.segEnd, t)) {
@@ -498,7 +502,8 @@ class NoteEditingController extends TextEditingController {
   }
 
   /// 应用一组不重叠的编辑（插入 / 删除标记），并按同一套偏移规则修正选区。
-  void _applyEdits(String original, List<_TextEdit> edits, int selStart, int selEnd) {
+  void _applyEdits(
+      String original, List<_TextEdit> edits, int selStart, int selEnd) {
     edits.sort((a, b) => a.start.compareTo(b.start));
     final cleaned = <_TextEdit>[];
     var lastEnd = -1;
@@ -522,7 +527,9 @@ class NoteEditingController extends TextEditingController {
             delta += d;
           }
         } else if (e.start < offset) {
-          return e.start + delta + (offset - e.start).clamp(0, e.replacement.length);
+          return e.start +
+              delta +
+              (offset - e.start).clamp(0, e.replacement.length);
         } else {
           break;
         }
@@ -594,8 +601,7 @@ class NoteEditGuardFormatter extends TextInputFormatter {
     final caret = oldValue.selection.start;
     int? delIndex;
     var isBackspace = false;
-    if (caret > 0 &&
-        oldText.replaceRange(caret - 1, caret, '') == newText) {
+    if (caret > 0 && oldText.replaceRange(caret - 1, caret, '') == newText) {
       delIndex = caret - 1;
       isBackspace = true;
     } else if (caret < oldText.length &&
@@ -616,8 +622,8 @@ class NoteEditGuardFormatter extends TextInputFormatter {
       final newCaret = caret >= ls + hm.end ? caret - hm.end : ls;
       return TextEditingValue(
         text: removed,
-        selection: TextSelection.collapsed(
-            offset: newCaret.clamp(0, removed.length)),
+        selection:
+            TextSelection.collapsed(offset: newCaret.clamp(0, removed.length)),
       );
     }
 
@@ -783,7 +789,6 @@ class NoteEditorCard extends StatefulWidget {
   const NoteEditorCard({
     super.key,
     required this.controller,
-    this.hint = '现在的想法是...',
     this.autofocus = false,
     this.minLines = 11,
     this.statusPills = const [],
@@ -794,7 +799,6 @@ class NoteEditorCard extends StatefulWidget {
   });
 
   final NoteEditingController controller;
-  final String hint;
   final bool autofocus;
   final int minLines;
   final List<Widget> statusPills;
@@ -939,12 +943,6 @@ class _NoteEditorCardState extends State<NoteEditorCard> {
                 decoration: InputDecoration(
                   isDense: true,
                   border: InputBorder.none,
-                  hintText: widget.hint,
-                  hintStyle: TextStyle(
-                    fontSize: 15,
-                    color: noteSub(context),
-                    fontWeight: FontWeight.w400,
-                  ),
                   contentPadding: EdgeInsets.zero,
                 ),
               ),

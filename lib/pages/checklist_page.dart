@@ -648,7 +648,6 @@ class _CheckListPageState extends State<CheckListPage> {
                   const SizedBox(height: 14),
                   MyInputField(
                     controller: nameCtl,
-                    hint: '物品名称，如：能量胶',
                     autofocus: true,
                   ),
                 ],
@@ -702,7 +701,6 @@ class _CheckListPageState extends State<CheckListPage> {
         ),
         content: MyInputField(
           controller: nameCtl,
-          hint: '物品名称',
           autofocus: true,
         ),
         actions: [

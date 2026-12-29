@@ -155,9 +155,26 @@ class SexLifeController extends GetxController {
     return avg.round().clamp(21, 35).toInt();
   }
 
-  /// 根据最近一次月经开始日期 + 平均周期，推算下一次排卵日与易孕窗口。
+  /// 根据已有记录的经期天数估算平均经期长度，默认 5 天（只采纳 1-10 天）。
+  int get averagePeriodDays {
+    final lens = <int>[];
+    for (final p in periods) {
+      final start = _dateOnly(p.startDate);
+      final end = _dateOnly(p.endDate);
+      if (start == null || end == null) continue;
+      final days = end.difference(start).inDays + 1;
+      if (days >= 1 && days <= 10) lens.add(days);
+    }
+    if (lens.isEmpty) return 5;
+    final avg = lens.reduce((a, b) => a + b) / lens.length;
+    return avg.round().clamp(1, 7).toInt();
+  }
+
+  /// 根据最近一次月经开始日期 + 平均周期，推算下一次月经（含预计经期范围）
+  /// 与下一次尚未到来的排卵日 / 易孕窗口。
   ///
-  /// 排卵日按「下次月经前 14 天」估算，易孕期为排卵日前 5 天到后 1 天。
+  /// 排卵日按「下次月经前 14 天」估算，易孕期为排卵日前 5 天到后 1 天；
+  /// 若当前周期的排卵日已经过去，则顺延到下一周期，保证推算的是「下一次」。
   CyclePrediction? get prediction {
     if (periods.isEmpty) return null;
     final starts = <DateTime>[];
@@ -168,19 +185,31 @@ class SexLifeController extends GetxController {
     if (starts.isEmpty) return null;
     starts.sort();
     final cycle = averageCycleDays;
-    var next = starts.last.add(Duration(days: cycle));
+    final periodDays = averagePeriodDays;
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    // 如果最近一次记录已经过去很久，向后顺延到下一次尚未到来的周期
+
+    var next = starts.last.add(Duration(days: cycle));
+    // 如果最近一次记录已经过去很久，向后顺延到下一次尚未到来的月经
     var guard = 0;
     while (next.isBefore(today) && guard < 500) {
       next = next.add(Duration(days: cycle));
       guard++;
     }
-    final ovulation = next.subtract(const Duration(days: 14));
+
+    var ovulation = next.subtract(const Duration(days: 14));
+    // 与该次月经对应的排卵日已过去时，顺延到下一周期的排卵日
+    guard = 0;
+    while (ovulation.isBefore(today) && guard < 500) {
+      ovulation = ovulation.add(Duration(days: cycle));
+      guard++;
+    }
+
     return CyclePrediction(
       cycleDays: cycle,
+      periodDays: periodDays,
       nextPeriodStart: next,
+      nextPeriodEnd: next.add(Duration(days: periodDays - 1)),
       ovulationDate: ovulation,
       fertileStart: ovulation.subtract(const Duration(days: 5)),
       fertileEnd: ovulation.add(const Duration(days: 1)),
@@ -198,6 +227,16 @@ class SexLifeController extends GetxController {
     if (p == null) return false;
     final start = Tools.fmtYMD(p.fertileStart);
     final end = Tools.fmtYMD(p.fertileEnd);
+    return date.compareTo(start) >= 0 && date.compareTo(end) <= 0;
+  }
+
+  /// 预测的下一次经期范围（不含已实际记录的经期，实际经期优先显示）。
+  bool isPredictedPeriodDay(String date) {
+    final p = prediction;
+    if (p == null) return false;
+    if (isPeriodDay(date)) return false;
+    final start = Tools.fmtYMD(p.nextPeriodStart);
+    final end = Tools.fmtYMD(p.nextPeriodEnd);
     return date.compareTo(start) >= 0 && date.compareTo(end) <= 0;
   }
 }

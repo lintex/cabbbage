@@ -167,7 +167,6 @@ class _CloudSyncPageState extends State<CloudSyncPage> {
             MyInputField(
               controller: pwdCtrl,
               label: '登录密码',
-              hint: '输入密码以确认注销',
               obscureText: true,
             ),
           ],
@@ -240,9 +239,8 @@ class _CloudSyncPageState extends State<CloudSyncPage> {
       }
       return;
     }
-    final msg = res.deleted > 0
-        ? '已删除 ${res.deleted} 个云端孤儿图片'
-        : '没有需要清理的云端孤儿图片';
+    final msg =
+        res.deleted > 0 ? '已删除 ${res.deleted} 个云端孤儿图片' : '没有需要清理的云端孤儿图片';
     Get.snackbar('清理完成', msg,
         duration: const Duration(seconds: 2),
         snackPosition: SnackPosition.BOTTOM);
@@ -300,7 +298,8 @@ class _CloudSyncPageState extends State<CloudSyncPage> {
     return MySectionCard(
       child: Text(
         '尚未配置云同步服务地址：请先把 lib/services/cloud/cloud_config.dart 中的 baseUrl 改成你部署好的 Worker 地址（见 docs/cloud-sync.md）。',
-        style: TextStyle(fontSize: 13, height: 1.5, color: scheme.inversePrimary),
+        style:
+            TextStyle(fontSize: 13, height: 1.5, color: scheme.inversePrimary),
       ),
     );
   }
@@ -322,20 +321,19 @@ class _CloudSyncPageState extends State<CloudSyncPage> {
             const SizedBox(height: 4),
             Text(
               '数据会保存到你的 Cloudflare D1 数据库，按账号严格隔离，多设备登录同一账号即可同步。',
-              style: TextStyle(fontSize: 12, height: 1.4, color: scheme.tertiary),
+              style:
+                  TextStyle(fontSize: 12, height: 1.4, color: scheme.tertiary),
             ),
             const SizedBox(height: 12),
             MyInputField(
               controller: _emailCtrl,
               label: '邮箱',
-              hint: 'you@example.com',
               keyboardType: TextInputType.emailAddress,
             ),
             const SizedBox(height: 10),
             MyInputField(
               controller: _passwordCtrl,
               label: '密码',
-              hint: _registerMode ? '至少 8 位' : '输入登录密码',
               obscureText: true,
             ),
             if (_formError.isNotEmpty) ...[
@@ -484,7 +482,8 @@ class _CloudSyncPageState extends State<CloudSyncPage> {
                 const Spacer(),
                 TextButton.icon(
                   onPressed: syncing || _busy ? null : _deleteAccount,
-                  style: TextButton.styleFrom(foregroundColor: appDanger(context)),
+                  style:
+                      TextButton.styleFrom(foregroundColor: appDanger(context)),
                   icon: const Icon(Icons.person_off_outlined, size: 18),
                   label: const Text('注销账号'),
                 ),
@@ -503,7 +502,8 @@ class _CloudSyncPageState extends State<CloudSyncPage> {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(label, style: TextStyle(fontSize: 14, color: scheme.tertiary)),
-          Text(value, style: TextStyle(fontSize: 14, color: scheme.inversePrimary)),
+          Text(value,
+              style: TextStyle(fontSize: 14, color: scheme.inversePrimary)),
         ],
       ),
     );

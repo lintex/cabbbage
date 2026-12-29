@@ -195,8 +195,7 @@ class _RaceRecordEditPageState extends State<RaceRecordEditPage> {
     final picked = await showTimePicker(context: context, initialTime: initial);
     if (picked != null && mounted) {
       setState(() {
-        _startTime =
-            '${Tools.pad2(picked.hour)}:${Tools.pad2(picked.minute)}';
+        _startTime = '${Tools.pad2(picked.hour)}:${Tools.pad2(picked.minute)}';
       });
     }
   }
@@ -490,14 +489,12 @@ class _RaceRecordEditPageState extends State<RaceRecordEditPage> {
                 MyInputField(
                   controller: _no,
                   label: '第几次比赛',
-                  hint: '如：67',
                   keyboardType: TextInputType.number,
                 ),
                 const SizedBox(height: 10),
                 MyInputField(
                   controller: _name,
                   label: '赛事名称',
-                  hint: '例如：2026 福州马拉松',
                 ),
                 const SizedBox(height: 10),
                 Row(
@@ -554,7 +551,6 @@ class _RaceRecordEditPageState extends State<RaceRecordEditPage> {
                       child: MyInputField(
                         controller: _finishTime,
                         label: '完赛成绩',
-                        hint: '如：3:45:27',
                       ),
                     ),
                     const SizedBox(width: 10),
@@ -563,7 +559,6 @@ class _RaceRecordEditPageState extends State<RaceRecordEditPage> {
                       child: MyInputField(
                         controller: _rank,
                         label: '排名',
-                        hint: '当前项目排名',
                         keyboardType: TextInputType.number,
                         onChanged: (_) => setState(() {}),
                       ),
@@ -578,7 +573,6 @@ class _RaceRecordEditPageState extends State<RaceRecordEditPage> {
                       child: MyInputField(
                         controller: _finishers,
                         label: '完赛人数',
-                        hint: '当前项目',
                         keyboardType: TextInputType.number,
                         onChanged: (_) => setState(() {}),
                       ),
@@ -588,7 +582,6 @@ class _RaceRecordEditPageState extends State<RaceRecordEditPage> {
                       child: MyInputField(
                         controller: _eventTotal,
                         label: '项目人数',
-                        hint: '当前项目总人数',
                         keyboardType: TextInputType.number,
                         onChanged: (_) => setState(() {}),
                       ),
@@ -603,7 +596,6 @@ class _RaceRecordEditPageState extends State<RaceRecordEditPage> {
                       child: MyInputField(
                         controller: _total,
                         label: '总人数',
-                        hint: '比赛总人数',
                         keyboardType: TextInputType.number,
                         onChanged: (_) => setState(() {}),
                       ),
@@ -613,7 +605,6 @@ class _RaceRecordEditPageState extends State<RaceRecordEditPage> {
                       child: MyInputField(
                         controller: _fullCount,
                         label: '全马个数',
-                        hint: '如：41',
                         keyboardType: TextInputType.number,
                       ),
                     ),
@@ -710,25 +701,21 @@ class _RaceRecordEditPageState extends State<RaceRecordEditPage> {
                 MyInputField(
                   controller: _startPoint,
                   label: '起点',
-                  hint: '如：天安门广场',
                 ),
                 const SizedBox(height: 10),
                 MyInputField(
                   controller: _endPoint,
                   label: '终点',
-                  hint: '如：奥林匹克公园',
                 ),
                 const SizedBox(height: 10),
                 MyInputField(
                   controller: _hotel,
                   label: '酒店',
-                  hint: '住宿地点',
                 ),
                 const SizedBox(height: 10),
                 MyInputField(
                   controller: _pickup,
                   label: '领物点',
-                  hint: '装备领取地点',
                 ),
               ],
             ),
@@ -742,13 +729,11 @@ class _RaceRecordEditPageState extends State<RaceRecordEditPage> {
                 MyInputField(
                   controller: _bib,
                   label: '参赛号',
-                  hint: '参赛号码 / 领物单号',
                 ),
                 const SizedBox(height: 10),
                 MyInputField(
                   controller: _shoes,
                   label: '跑鞋',
-                  hint: '如：特步 X160 5.0',
                 ),
                 const SizedBox(height: 14),
                 _fieldLabel('赛事类型（可多选）'),
@@ -773,7 +758,6 @@ class _RaceRecordEditPageState extends State<RaceRecordEditPage> {
                 MyInputField(
                   controller: _note,
                   label: '备注',
-                  hint: '想记点什么…',
                   maxLines: 3,
                   keyboardType: TextInputType.multiline,
                 ),
@@ -887,8 +871,6 @@ class _SingleSelectSheetState extends State<_SingleSelectSheet> {
                 isDense: true,
                 filled: true,
                 fillColor: glassFill(context),
-                hintText: widget.allowCustom ? '搜索或输入城市' : '搜索',
-                hintStyle: TextStyle(fontSize: 13, color: sub),
                 prefixIcon: Icon(Icons.search_rounded, size: 18, color: sub),
                 prefixIconConstraints:
                     const BoxConstraints(minWidth: 36, minHeight: 36),
@@ -952,8 +934,7 @@ class _SingleSelectSheetState extends State<_SingleSelectSheet> {
                         fontSize: 14,
                         fontWeight:
                             selected ? FontWeight.w700 : FontWeight.w400,
-                        color:
-                            selected ? kRaceAccent.ink(context) : ink,
+                        color: selected ? kRaceAccent.ink(context) : ink,
                       ),
                     ),
                     onTap: () => Navigator.pop(context, o),

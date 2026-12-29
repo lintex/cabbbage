@@ -4,6 +4,7 @@ import 'package:cabbbage/components/my_markdown_text.dart';
 import 'package:cabbbage/models/database.dart';
 import 'package:cabbbage/models/note.dart';
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import 'package:isar/isar.dart';
 
 /// 全局随机语录的文字内容：从「笔记」（cabId > 249）里随机取一条。
@@ -11,6 +12,9 @@ import 'package:isar/isar.dart';
 /// 语录不再是固定在屏幕底部的横条，而是作为各页面滚动列表的最后一项显示
 /// （见 [MyQuoteFooter]），所以这里只用一份全局状态，页面按需监听即可。
 final ValueNotifier<String> myQuoteText = ValueNotifier<String>('');
+
+/// 当前随机语录来源的笔记 id：点击底部随机语录时跳转到对应的笔记详情页。
+final ValueNotifier<int?> myQuoteNoteId = ValueNotifier<int?>(null);
 
 final Random _quoteRandom = Random();
 
@@ -46,7 +50,7 @@ String quotePreviewFromNote(String raw, {int maxChars = kQuotePreviewMaxChars}) 
   return '$head…';
 }
 
-/// 重新随机取一条语录写入 [myQuoteText]。
+/// 重新随机取一条语录写入 [myQuoteText]，并记录来源笔记 id 到 [myQuoteNoteId]。
 /// 路由切换、回到前台、首次启动时调用。
 Future<void> refreshMyQuote() async {
   try {
@@ -54,13 +58,19 @@ Future<void> refreshMyQuote() async {
         .filter()
         .cabIdGreaterThan(249)
         .findAll();
-    final texts = <String>[];
+    final candidates = <({String text, int id})>[];
     for (final n in notes) {
       final t = quotePreviewFromNote(n.text);
-      if (t.isNotEmpty) texts.add(t);
+      if (t.isNotEmpty) candidates.add((text: t, id: n.id));
     }
-    myQuoteText.value =
-        texts.isEmpty ? '' : texts[_quoteRandom.nextInt(texts.length)];
+    if (candidates.isEmpty) {
+      myQuoteText.value = '';
+      myQuoteNoteId.value = null;
+      return;
+    }
+    final picked = candidates[_quoteRandom.nextInt(candidates.length)];
+    myQuoteText.value = picked.text;
+    myQuoteNoteId.value = picked.id;
   } catch (_) {
     // Isar 尚未就绪等异常：这次不显示即可
   }
@@ -90,22 +100,53 @@ class MyQuoteFooter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return ValueListenableBuilder<String>(
-      valueListenable: myQuoteText,
-      builder: (context, quote, _) {
+    return AnimatedBuilder(
+      animation: Listenable.merge([myQuoteText, myQuoteNoteId]),
+      builder: (context, _) {
+        final quote = myQuoteText.value;
+        final noteId = myQuoteNoteId.value;
         if (quote.isEmpty) return const SizedBox.shrink();
         return Padding(
           padding: padding,
           child: SizedBox(
             width: double.infinity,
-            child: Text(
-              quote,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 12,
-                color: scheme.tertiary,
+            child: Center(
+              child: Semantics(
+                button: noteId != null,
+                label: '随机笔记：$quote',
+                excludeSemantics: true,
+                child: Material(
+                  color: Colors.transparent,
+                  borderRadius: BorderRadius.circular(12),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: noteId == null
+                        ? null
+                        : () => Get.toNamed('/noteDetail',
+                            arguments: noteId),
+                    child: ConstrainedBox(
+                      constraints:
+                          const BoxConstraints(minHeight: 44, minWidth: 44),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        child: Center(
+                          widthFactor: 1,
+                          child: Text(
+                            quote,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: scheme.tertiary,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               ),
             ),
           ),

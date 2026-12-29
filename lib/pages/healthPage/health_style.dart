@@ -7,8 +7,10 @@ import 'package:cabbbage/theme/glass.dart';
 /// 健康记录页统一视觉：全部取色自统一调色板（见 theme/app_colors.dart）。
 /// 强调色与仪表盘「健康」模块一致（品牌绿）。
 const AppAccent kHealthAccent = kAccentGreen;
+
 /// 体重上升 / 数值变高：红。
 const AppAccent kHealthUp = kAccentRed;
+
 /// 体重下降：绿。
 const AppAccent kHealthDown = kAccentGreen;
 
@@ -34,7 +36,8 @@ Color healthSub(BuildContext context) => appSub(context);
 Color healthSurface(BuildContext context) => appSurface(context);
 
 /// 强调色的浅色底（日间 10% / 暗黑 18%）。
-Color healthTint(BuildContext context, AppAccent accent) => accent.tint(context);
+Color healthTint(BuildContext context, AppAccent accent) =>
+    accent.tint(context);
 
 /// 胶囊小标签，用于「已记录 / 条数 / 变化值」等状态展示。
 class HealthPill extends StatelessWidget {
@@ -196,41 +199,41 @@ class HealthDateBar extends StatelessWidget {
               label: '${_labels[i]} ${Tools.fmtMD(date)}',
               excludeSemantics: true,
               child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => onChanged(date),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                padding: const EdgeInsets.symmetric(vertical: 9),
-                decoration: BoxDecoration(
-                  color: selected
-                      ? kHealthAccent.fill(context)
-                      : Colors.transparent,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Column(
-                  children: [
-                    Text(
-                      _labels[i],
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight:
-                            selected ? FontWeight.w700 : FontWeight.w500,
-                        color: selected ? onColor : healthInk(context),
+                behavior: HitTestBehavior.opaque,
+                onTap: () => onChanged(date),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  padding: const EdgeInsets.symmetric(vertical: 9),
+                  decoration: BoxDecoration(
+                    color: selected
+                        ? kHealthAccent.fill(context)
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Column(
+                    children: [
+                      Text(
+                        _labels[i],
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight:
+                              selected ? FontWeight.w700 : FontWeight.w500,
+                          color: selected ? onColor : healthInk(context),
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      Tools.fmtMD(date),
-                      style: TextStyle(
-                        fontSize: 10,
-                        color: selected
-                            ? onColor.withValues(alpha: 0.78)
-                            : healthSub(context),
+                      const SizedBox(height: 2),
+                      Text(
+                        Tools.fmtMD(date),
+                        style: TextStyle(
+                          fontSize: 10,
+                          color: selected
+                              ? onColor.withValues(alpha: 0.78)
+                              : healthSub(context),
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
               ),
             ),
           );
@@ -440,28 +443,29 @@ class HealthMiniToggle extends StatelessWidget {
             label: labels[i],
             excludeSemantics: true,
             child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => onChanged(i),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 160),
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
-                color: selected
-                    ? kHealthAccent.fill(context)
-                    : Colors.transparent,
-                borderRadius: BorderRadius.circular(7),
-              ),
-              child: Text(
-                labels[i],
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
+              behavior: HitTestBehavior.opaque,
+              onTap: () => onChanged(i),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 160),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
                   color: selected
-                      ? kHealthAccent.on(context)
-                      : healthSub(context),
+                      ? kHealthAccent.fill(context)
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(7),
+                ),
+                child: Text(
+                  labels[i],
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: selected
+                        ? kHealthAccent.on(context)
+                        : healthSub(context),
+                  ),
                 ),
               ),
-            ),
             ),
           );
         }),
@@ -488,7 +492,8 @@ class HealthStat extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: TextStyle(fontSize: 10.5, color: healthSub(context))),
+        Text(label,
+            style: TextStyle(fontSize: 10.5, color: healthSub(context))),
         const SizedBox(height: 2),
         Text(
           value,
@@ -590,8 +595,8 @@ class HealthMetricField extends StatelessWidget {
               Container(
                 width: 7,
                 height: 7,
-                decoration: BoxDecoration(
-                    color: accent.base, shape: BoxShape.circle),
+                decoration:
+                    BoxDecoration(color: accent.base, shape: BoxShape.circle),
               ),
               const SizedBox(width: 5),
               Expanded(
@@ -625,7 +630,6 @@ class HealthMetricField extends StatelessWidget {
             ),
             decoration: InputDecoration(
               isDense: true,
-              hintText: '0',
               hintStyle: TextStyle(
                 fontSize: 19,
                 fontWeight: FontWeight.w700,

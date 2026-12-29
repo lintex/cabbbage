@@ -29,6 +29,12 @@ class _TodoPageState extends State<TodoPage> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      final arg = Get.arguments;
+      if (arg is Note && (arg.cabId == 0 || arg.cabId == 1)) {
+        // 从全局搜索跳转过来：直接打开对应待办的编辑弹窗
+        _showEditor(context, note: arg);
+        return;
+      }
       if (Get.parameters['add'] == '1') {
         _showEditor(context);
       }

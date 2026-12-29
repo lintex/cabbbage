@@ -27,7 +27,16 @@ class _HealthPageState extends State<HealthPage>
   @override
   void initState() {
     super.initState();
-    _tabCtrl = TabController(length: 4, vsync: this);
+    final arg = Get.arguments;
+    var initial = 0;
+    if (arg is int && arg >= 0 && arg < 4) {
+      initial = arg;
+    } else if (arg is Map && arg['tab'] is int) {
+      final tab = arg['tab'] as int;
+      if (tab >= 0 && tab < 4) initial = tab;
+    }
+    _index = initial;
+    _tabCtrl = TabController(length: 4, vsync: this, initialIndex: initial);
     _tabCtrl.addListener(_onTabChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _c.syncTodaySteps(requestPermission: true);

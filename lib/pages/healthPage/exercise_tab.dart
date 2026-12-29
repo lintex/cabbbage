@@ -404,7 +404,7 @@ class _ExerciseTabState extends State<ExerciseTab> {
                 ],
               ),
               const SizedBox(height: 12),
-              MyInputField(controller: _note, label: '备注', hint: '状态、感受…'),
+              MyInputField(controller: _note, label: '备注'),
               const SizedBox(height: 14),
               HealthPrimaryButton(
                 label: hasRecord ? '更新当天锻炼' : '保存当天锻炼',
@@ -630,7 +630,6 @@ class _DailyStepsCard extends StatelessWidget {
           children: [
             MyInputField(
               controller: ctl,
-              hint: '输入手机健康 App 显示的今日步数',
               keyboardType: TextInputType.number,
               autofocus: true,
             ),

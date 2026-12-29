@@ -255,7 +255,7 @@ class _DietTabState extends State<DietTab> {
                 onChanged: (v) => setState(() => _dinner = v),
               ),
               const SizedBox(height: 2),
-              MyInputField(controller: _note, label: '备注', hint: '吃了什么、感觉如何…'),
+              MyInputField(controller: _note, label: '备注'),
               const SizedBox(height: 14),
               HealthPrimaryButton(
                 label: hasRecord ? '更新当天饮食' : '保存当天饮食',

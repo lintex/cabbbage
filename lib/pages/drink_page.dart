@@ -8,6 +8,7 @@ import 'package:cabbbage/theme/app_colors.dart';
 import 'package:cabbbage/theme/glass.dart';
 import 'package:cabbbage/tools/tools.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
 // 页面配色：统一取色调色板 —— 琥珀为主色，评分同为琥珀。
@@ -20,6 +21,22 @@ Color _sub(BuildContext context) => appSub(context);
 
 Color _tint(BuildContext context, AppAccent accent) =>
     accent.tint(context, lightAlpha: 0.12, darkAlpha: 0.24);
+
+/// 白酒（两）：只允许数字，最多 3 位整数 + 2 位小数。
+final TextInputFormatter _decimalInputFormatter =
+    TextInputFormatter.withFunction((oldValue, newValue) {
+  if (newValue.text.isEmpty) return newValue;
+  return RegExp(r'^\d{0,3}(\.\d{0,2})?$').hasMatch(newValue.text)
+      ? newValue
+      : oldValue;
+});
+
+/// 几瓶啤酒：只允许整数，最多 3 位。
+final TextInputFormatter _integerInputFormatter =
+    TextInputFormatter.withFunction((oldValue, newValue) {
+  if (newValue.text.isEmpty) return newValue;
+  return RegExp(r'^\d{0,3}$').hasMatch(newValue.text) ? newValue : oldValue;
+});
 
 String _trimNum(double v) {
   if (v == v.roundToDouble()) return v.toStringAsFixed(0);
@@ -54,6 +71,23 @@ class _DrinkPageState extends State<DrinkPage> {
     final now = DateTime.now();
     _month = DateTime(now.year, now.month, 1);
     _selectedDate = Tools.dateStr(0);
+    // 支持从全局搜索带日期进入：切到日历视图并定位到当天
+    final arg = Get.arguments;
+    DateTime? target;
+    if (arg is DateTime) {
+      target = arg;
+    } else if (arg is String) {
+      target = DateTime.tryParse(arg);
+    } else if (arg is Map && arg['date'] != null) {
+      final v = arg['date'];
+      if (v is DateTime) target = v;
+      if (v is String) target = DateTime.tryParse(v);
+    }
+    if (target != null) {
+      _view = _DrinkView.calendar;
+      _selectedDate = Tools.fmtYMD(target);
+      _month = DateTime(target.year, target.month, 1);
+    }
   }
 
   void _shiftMonth(int delta) {
@@ -186,7 +220,6 @@ class _DrinkPageState extends State<DrinkPage> {
             context,
             icon: Icons.sports_bar_rounded,
             title: '还没有喝酒记录',
-            subtitle: '点右上角「记一笔」记录一次',
           ),
           const MyQuoteFooter(),
         ],
@@ -361,7 +394,8 @@ class _DrinkPageState extends State<DrinkPage> {
           ),
         ),
         child: MediaQuery(
-          data: MediaQuery.of(context).copyWith(textScaler: TextScaler.noScaling),
+          data:
+              MediaQuery.of(context).copyWith(textScaler: TextScaler.noScaling),
           child: Stack(
             children: [
               Positioned(
@@ -372,8 +406,9 @@ class _DrinkPageState extends State<DrinkPage> {
                   style: TextStyle(
                     fontSize: 11,
                     height: 1.0,
-                    fontWeight:
-                        (isToday || selected) ? FontWeight.w800 : FontWeight.w500,
+                    fontWeight: (isToday || selected)
+                        ? FontWeight.w800
+                        : FontWeight.w500,
                     color: (isToday || selected)
                         ? kDrinkAccent.ink(context)
                         : _sub(context),
@@ -668,7 +703,6 @@ class _DrinkPageState extends State<DrinkPage> {
     BuildContext context, {
     required IconData icon,
     required String title,
-    required String subtitle,
   }) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 30),
@@ -691,11 +725,6 @@ class _DrinkPageState extends State<DrinkPage> {
               fontWeight: FontWeight.w600,
               color: _ink(context),
             ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            subtitle,
-            style: TextStyle(fontSize: 11.5, color: _sub(context)),
           ),
         ],
       ),
@@ -886,7 +915,6 @@ class _DrinkEditSheetState extends State<_DrinkEditSheet> {
             MyInputField(
               controller: _place,
               label: '地点',
-              hint: '如：家里 / 饭店',
             ),
             const SizedBox(height: 10),
             Row(
@@ -897,9 +925,9 @@ class _DrinkEditSheetState extends State<_DrinkEditSheet> {
                   child: MyInputField(
                     controller: _baijiuAmount,
                     label: '白酒(两)',
-                    hint: '0',
                     keyboardType:
                         const TextInputType.numberWithOptions(decimal: true),
+                    inputFormatters: [_decimalInputFormatter],
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -908,7 +936,6 @@ class _DrinkEditSheetState extends State<_DrinkEditSheet> {
                   child: MyInputField(
                     controller: _baijiuBrand,
                     label: '白酒牌子',
-                    hint: '如：茅台',
                   ),
                 ),
               ],
@@ -922,8 +949,8 @@ class _DrinkEditSheetState extends State<_DrinkEditSheet> {
                   child: MyInputField(
                     controller: _beerBottles,
                     label: '几瓶啤酒',
-                    hint: '0',
                     keyboardType: TextInputType.number,
+                    inputFormatters: [_integerInputFormatter],
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -932,7 +959,6 @@ class _DrinkEditSheetState extends State<_DrinkEditSheet> {
                   child: MyInputField(
                     controller: _beerBrand,
                     label: '啤酒品牌',
-                    hint: '如：青岛',
                   ),
                 ),
               ],
@@ -955,14 +981,13 @@ class _DrinkEditSheetState extends State<_DrinkEditSheet> {
             MyInputField(
               controller: _cost,
               label: '花费（元）',
-              hint: '0',
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
             ),
             const SizedBox(height: 10),
             MyInputField(
               controller: _note,
               label: '备注',
-              hint: '想记点什么…',
               maxLines: 3,
               keyboardType: TextInputType.multiline,
             ),
@@ -1102,8 +1127,8 @@ class _PeoplePickerSheetState extends State<_PeoplePickerSheet> {
     final showAdd = q.isNotEmpty && !hasExact;
 
     final media = MediaQuery.of(context);
-    final maxHeight =
-        ((media.size.height - media.viewInsets.bottom) * 0.78).clamp(240.0, 660.0);
+    final maxHeight = ((media.size.height - media.viewInsets.bottom) * 0.78)
+        .clamp(240.0, 660.0);
 
     return ConstrainedBox(
       constraints: BoxConstraints(maxHeight: maxHeight),
@@ -1124,11 +1149,6 @@ class _PeoplePickerSheetState extends State<_PeoplePickerSheet> {
                     ),
                   ),
                 ),
-                Text(
-                  '可多选',
-                  style: TextStyle(fontSize: 11, color: _sub(context)),
-                ),
-                const SizedBox(width: 4),
                 IconButton(
                   visualDensity: VisualDensity.compact,
                   onPressed: () => Navigator.pop(context),
@@ -1183,9 +1203,10 @@ class _PeoplePickerSheetState extends State<_PeoplePickerSheet> {
                       decoration: InputDecoration(
                         isDense: true,
                         border: InputBorder.none,
-                        hintText: '输入人名搜索或新增',
-                        hintStyle: TextStyle(fontSize: 13, color: _sub(context)),
-                        contentPadding: const EdgeInsets.symmetric(vertical: 11),
+                        hintStyle:
+                            TextStyle(fontSize: 13, color: _sub(context)),
+                        contentPadding:
+                            const EdgeInsets.symmetric(vertical: 11),
                       ),
                     ),
                   ),
@@ -1239,29 +1260,18 @@ class _PeoplePickerSheetState extends State<_PeoplePickerSheet> {
                   ),
                 ),
               ),
-            if (filtered.isEmpty && !showAdd)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                child: Center(
-                  child: Text(
-                    q.isEmpty ? '还没有保存的人名，输入名字即可添加' : '没有匹配的人名',
-                    style: TextStyle(fontSize: 11.5, color: _sub(context)),
-                  ),
-                ),
-              )
-            else
-              Column(
-                children: [
-                  for (var i = 0; i < filtered.length; i++) ...[
-                    if (i > 0 || showAdd)
-                      Divider(
-                        height: 1,
-                        color: _ink(context).withValues(alpha: 0.07),
-                      ),
-                    _buildPersonRow(context, filtered[i]),
-                  ],
+            Column(
+              children: [
+                for (var i = 0; i < filtered.length; i++) ...[
+                  if (i > 0 || showAdd)
+                    Divider(
+                      height: 1,
+                      color: _ink(context).withValues(alpha: 0.07),
+                    ),
+                  _buildPersonRow(context, filtered[i]),
                 ],
-              ),
+              ],
+            ),
             const SizedBox(height: 12),
             _AccentButton(
               label: _selected.isEmpty ? '完成' : '完成 · 已选 ${_selected.length} 人',
@@ -1322,13 +1332,14 @@ class _ViewToggle extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       height: 40,
-      padding: const EdgeInsets.all(3),
+      padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
         color: glassFill(context),
-        borderRadius: BorderRadius.circular(13),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(color: glassStroke(context)),
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _buildTab(context, 0, Icons.view_list_rounded, '列表'),
           _buildTab(context, 1, Icons.calendar_month_rounded, '日历'),
@@ -1337,39 +1348,43 @@ class _ViewToggle extends StatelessWidget {
     );
   }
 
-  Widget _buildTab(
-      BuildContext context, int i, IconData icon, String label) {
+  Widget _buildTab(BuildContext context, int i, IconData icon, String label) {
     final selected = index == i;
     return Expanded(
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () => onChanged(i),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          decoration: BoxDecoration(
-            color: selected
-                ? kDrinkAccent.fill(context)
-                : Colors.transparent,
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                icon,
-                size: 15,
-                color: selected ? kDrinkAccent.on(context) : _sub(context),
-              ),
-              const SizedBox(width: 4),
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+      child: Semantics(
+        button: true,
+        selected: selected,
+        label: '$label视图',
+        excludeSemantics: true,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => onChanged(i),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: selected ? kDrinkAccent.fill(context) : Colors.transparent,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  icon,
+                  size: 16,
                   color: selected ? kDrinkAccent.on(context) : _sub(context),
                 ),
-              ),
-            ],
+                const SizedBox(width: 5),
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                    color: selected ? kDrinkAccent.on(context) : _ink(context),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -1397,8 +1412,7 @@ class _AddButton extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.add_rounded,
-                size: 17, color: kDrinkAccent.on(context)),
+            Icon(Icons.add_rounded, size: 17, color: kDrinkAccent.on(context)),
             const SizedBox(width: 2),
             Text(
               '记一笔',
@@ -1502,8 +1516,7 @@ class _LegendItem extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(Icons.sports_bar_rounded,
-            size: 11, color: accent.ink(context)),
+        Icon(Icons.sports_bar_rounded, size: 11, color: accent.ink(context)),
         const SizedBox(width: 4),
         Text(
           label,
@@ -1579,7 +1592,8 @@ class _PeopleLine extends StatelessWidget {
           width: 46,
           child: Text(
             label,
-            style: TextStyle(fontSize: 10.5, color: _sub(context), height: 1.35),
+            style:
+                TextStyle(fontSize: 10.5, color: _sub(context), height: 1.35),
           ),
         ),
         Expanded(
@@ -1816,22 +1830,12 @@ class _PeopleField extends StatelessWidget {
                     color: _ink(context),
                   ),
                 ),
-                const SizedBox(width: 6),
-                Text(
-                  '可多选',
-                  style: TextStyle(fontSize: 10, color: _sub(context)),
-                ),
                 const Spacer(),
                 Icon(Icons.expand_more_rounded, size: 18, color: _sub(context)),
               ],
             ),
-            const SizedBox(height: 6),
-            if (selected.isEmpty)
-              Text(
-                '点击搜索或添加人名',
-                style: TextStyle(fontSize: 12, color: _sub(context)),
-              )
-            else
+            if (selected.isNotEmpty) ...[
+              const SizedBox(height: 6),
               Wrap(
                 spacing: 5,
                 runSpacing: 5,
@@ -1840,6 +1844,7 @@ class _PeopleField extends StatelessWidget {
                     _NameChip(name: n, accent: kDrinkAccent),
                 ],
               ),
+            ],
           ],
         ),
       ),

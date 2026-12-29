@@ -4,12 +4,8 @@ import 'package:flutter/material.dart';
 
 class MyTextFieldWithLabel extends StatelessWidget {
   const MyTextFieldWithLabel(
-      {super.key,
-      required this.controller,
-      this.hintText = '',
-      this.labelText = ''});
+      {super.key, required this.controller, this.labelText = ''});
   final TextEditingController controller;
-  final String hintText;
   final String labelText;
 
   @override
@@ -35,10 +31,6 @@ class MyTextFieldWithLabel extends StatelessWidget {
           borderSide: BorderSide(color: Theme.of(context).focusColor, width: 2),
           borderRadius: const BorderRadius.all(Radius.circular(15)),
         ),
-        // hitText 和 labelText 同时存在有些问题
-        hintText: hintText,
-        hintStyle:
-            TextStyle(color: Theme.of(context).colorScheme.inversePrimary),
         labelText: labelText,
         labelStyle:
             TextStyle(color: Theme.of(context).colorScheme.inversePrimary),

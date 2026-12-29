@@ -96,93 +96,92 @@ class _TodoEditorDialogState extends State<_TodoEditorDialog> {
           shape: const LiquidRoundedSuperellipse(borderRadius: 28),
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
           child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // 标题弱化：小字号、灰色，把视觉重点让给输入框
-            Text(
-              widget.isEdit ? '编辑待办' : '添加待办',
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
-                color: scheme.tertiary,
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // 标题弱化：小字号、灰色，把视觉重点让给输入框
+              Text(
+                widget.isEdit ? '编辑待办' : '添加待办',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  color: scheme.tertiary,
+                ),
               ),
-            ),
-            const SizedBox(height: 10),
-            // 输入框放大强调：18 号字、宽裕的内边距，最多 4 行自动换行
-            TextField(
-              controller: _controller,
-              autofocus: true,
-              minLines: 1,
-              maxLines: 4,
-              textInputAction: TextInputAction.done,
-              onSubmitted: (_) => _submit(),
-              onChanged: (_) {
-                if (_error != null) setState(() => _error = null);
-              },
-              cursorColor: saveBg,
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w500,
-                height: 1.4,
-                color: ink,
-              ),
-              decoration: InputDecoration(
-                isDense: true,
-                filled: true,
-                fillColor: inputBg,
-                hintText: '要完成什么事情？',
-                hintStyle: TextStyle(
+              const SizedBox(height: 10),
+              // 输入框放大强调：18 号字、宽裕的内边距，最多 4 行自动换行
+              TextField(
+                controller: _controller,
+                autofocus: true,
+                minLines: 1,
+                maxLines: 4,
+                textInputAction: TextInputAction.done,
+                onSubmitted: (_) => _submit(),
+                onChanged: (_) {
+                  if (_error != null) setState(() => _error = null);
+                },
+                cursorColor: saveBg,
+                style: TextStyle(
                   fontSize: 18,
+                  fontWeight: FontWeight.w500,
                   height: 1.4,
-                  color: scheme.tertiary.withValues(alpha: 0.75),
+                  color: ink,
                 ),
-                errorText: _error,
-                errorStyle: TextStyle(fontSize: 12, color: errorColor),
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                border: inputBorder,
-                enabledBorder: inputBorder,
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: BorderSide(color: saveBg, width: 1.8),
-                ),
-                errorBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: BorderSide(color: errorColor, width: 1.2),
-                ),
-                focusedErrorBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: BorderSide(color: errorColor, width: 1.8),
+                decoration: InputDecoration(
+                  isDense: true,
+                  filled: true,
+                  fillColor: inputBg,
+                  hintStyle: TextStyle(
+                    fontSize: 18,
+                    height: 1.4,
+                    color: scheme.tertiary.withValues(alpha: 0.75),
+                  ),
+                  errorText: _error,
+                  errorStyle: TextStyle(fontSize: 12, color: errorColor),
+                  contentPadding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  border: inputBorder,
+                  enabledBorder: inputBorder,
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide(color: saveBg, width: 1.8),
+                  ),
+                  errorBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide(color: errorColor, width: 1.2),
+                  ),
+                  focusedErrorBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide(color: errorColor, width: 1.8),
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 18),
-            Row(
-              children: [
-                Expanded(
-                  child: _DialogButton(
-                    text: '取消',
-                    backgroundColor: cancelBg,
-                    foregroundColor: cancelFg,
-                    fontWeight: FontWeight.w500,
-                    onPressed: () => Navigator.pop(context),
+              const SizedBox(height: 18),
+              Row(
+                children: [
+                  Expanded(
+                    child: _DialogButton(
+                      text: '取消',
+                      backgroundColor: cancelBg,
+                      foregroundColor: cancelFg,
+                      fontWeight: FontWeight.w500,
+                      onPressed: () => Navigator.pop(context),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _DialogButton(
-                    text: widget.isEdit ? '保存' : '添加',
-                    backgroundColor: saveBg,
-                    foregroundColor: saveFg,
-                    fontWeight: FontWeight.w700,
-                    onPressed: _submit,
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _DialogButton(
+                      text: widget.isEdit ? '保存' : '添加',
+                      backgroundColor: saveBg,
+                      foregroundColor: saveFg,
+                      fontWeight: FontWeight.w700,
+                      onPressed: _submit,
+                    ),
                   ),
-                ),
-              ],
-            ),
-          ],
-        ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );

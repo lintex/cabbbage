@@ -423,7 +423,6 @@ class _EditNotePageState extends State<EditNotePage> {
                 children: [
                   NoteEditorCard(
                     controller: _controller,
-                    hint: '现在的想法是...',
                     autofocus: true,
                     minLines: 15,
                     statusPills: _statusPills(),

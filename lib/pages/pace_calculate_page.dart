@@ -186,7 +186,6 @@ class _PaceCalculatorTabState extends State<_PaceCalculatorTab> {
           children: [
             MyInputField(
               controller: ctl,
-              hint: '输入公里数，如 30',
               keyboardType:
                   const TextInputType.numberWithOptions(decimal: true),
               autofocus: true,

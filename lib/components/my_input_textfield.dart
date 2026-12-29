@@ -8,14 +8,12 @@ class MyInputTextField extends StatelessWidget {
   const MyInputTextField({
     super.key,
     required this.controller,
-    this.hintText = '',
     this.text = '',
     this.focusNode,
     this.header,
     // this.labelText = ''
   });
   final TextEditingController controller;
-  final String hintText;
   final String text;
   final FocusNode? focusNode;
 
@@ -55,8 +53,8 @@ class MyInputTextField extends StatelessWidget {
 
       decoration: InputDecoration(
         isCollapsed: true, //根据文字大小调整输入框高度
-        contentPadding: EdgeInsets.fromLTRB(
-            15, header == null ? 10 : 3, 15, 10),
+        contentPadding:
+            EdgeInsets.fromLTRB(15, header == null ? 10 : 3, 15, 10),
         // * border 和 enabledBorder都配置才能实现圆角无边框
         border: noneBorder,
         enabledBorder: noneBorder,
@@ -76,10 +74,6 @@ class MyInputTextField extends StatelessWidget {
                 }
               });
             }),
-        // hitText 和 labelText 同时存在有些问题
-        hintText: hintText,
-        hintStyle:
-            TextStyle(color: Theme.of(context).colorScheme.tertiary),
         // labelText: labelText,
         // labelStyle:
         //     TextStyle(color: Theme.of(context).colorScheme.inversePrimary),

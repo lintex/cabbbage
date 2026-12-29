@@ -182,7 +182,6 @@ class _RankPageState extends State<RankPage> {
                     Expanded(
                       child: MyInputField(
                         controller: _hour,
-                        hint: '时',
                         keyboardType: TextInputType.number,
                         textAlign: TextAlign.center,
                         onChanged: (_) => setState(() {}),
@@ -192,7 +191,6 @@ class _RankPageState extends State<RankPage> {
                     Expanded(
                       child: MyInputField(
                         controller: _minute,
-                        hint: '分',
                         keyboardType: TextInputType.number,
                         textAlign: TextAlign.center,
                         onChanged: (_) => setState(() {}),
@@ -202,7 +200,6 @@ class _RankPageState extends State<RankPage> {
                     Expanded(
                       child: MyInputField(
                         controller: _second,
-                        hint: '秒',
                         keyboardType: TextInputType.number,
                         textAlign: TextAlign.center,
                         onChanged: (_) => setState(() {}),

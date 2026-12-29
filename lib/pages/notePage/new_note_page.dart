@@ -105,7 +105,6 @@ class _NewNotePageState extends State<NewNotePage> {
                 children: [
                   NoteEditorCard(
                     controller: controller,
-                    hint: '现在的想法是...',
                     autofocus: true,
                     minLines: 15,
                     images: _images,

@@ -54,7 +54,6 @@ class _SettingPageState extends State<SettingPage> {
         title: const Text('设置昵称'),
         content: MyInputField(
           controller: ctl,
-          hint: '输入你想用的昵称',
           autofocus: true,
         ),
         actions: [
@@ -98,7 +97,6 @@ class _SettingPageState extends State<SettingPage> {
           children: [
             MyInputField(
               controller: ctl,
-              hint: '如：襄阳（留空则自动定位）',
               autofocus: true,
             ),
             const SizedBox(height: 8),

@@ -44,6 +44,22 @@ class _SexLifePageState extends State<SexLifePage> {
     final now = DateTime.now();
     _month = DateTime(now.year, now.month, 1);
     _selectedDate = Tools.dateStr(0);
+    // 支持从全局搜索带日期进入：定位到那一天的记录
+    final arg = Get.arguments;
+    DateTime? target;
+    if (arg is DateTime) {
+      target = arg;
+    } else if (arg is String) {
+      target = DateTime.tryParse(arg);
+    } else if (arg is Map && arg['date'] != null) {
+      final v = arg['date'];
+      if (v is DateTime) target = v;
+      if (v is String) target = DateTime.tryParse(v);
+    }
+    if (target != null) {
+      _selectedDate = Tools.fmtYMD(target);
+      _month = DateTime(target.year, target.month, 1);
+    }
   }
 
   void _shiftMonth(int delta) {
@@ -292,6 +308,11 @@ class _SexLifePageState extends State<SexLifePage> {
             runSpacing: 6,
             children: [
               _LegendDot(accent: kPeriodColor, label: '经期'),
+              _LegendDot(
+                accent: kPeriodColor,
+                label: '预测经期',
+                badgeText: '预',
+              ),
               _LegendDot(accent: kOvulationColor, label: '易孕期'),
               _LegendDot(
                 accent: kOvulationColor,
@@ -315,6 +336,7 @@ class _SexLifePageState extends State<SexLifePage> {
     final isToday = key == Tools.dateStr(0);
     final selected = key == _selectedDate;
     final isPeriod = c.isPeriodDay(key);
+    final isPredictedPeriod = c.isPredictedPeriodDay(key);
     final isOvulation = c.isOvulationDay(key);
     final isFertile = c.isFertileDay(key);
     final sexRecords = c.recordsOn(key);
@@ -324,6 +346,9 @@ class _SexLifePageState extends State<SexLifePage> {
     if (isPeriod) {
       background =
           kPeriodColor.tint(context, lightAlpha: 0.20, darkAlpha: 0.30);
+    } else if (isPredictedPeriod) {
+      background =
+          kPeriodColor.tint(context, lightAlpha: 0.10, darkAlpha: 0.18);
     } else if (isFertile) {
       background =
           kOvulationColor.tint(context, lightAlpha: 0.13, darkAlpha: 0.24);
@@ -353,7 +378,8 @@ class _SexLifePageState extends State<SexLifePage> {
           ),
         ),
         child: MediaQuery(
-          data: MediaQuery.of(context).copyWith(textScaler: TextScaler.noScaling),
+          data:
+              MediaQuery.of(context).copyWith(textScaler: TextScaler.noScaling),
           child: Stack(
             children: [
               Positioned(
@@ -364,9 +390,10 @@ class _SexLifePageState extends State<SexLifePage> {
                   style: TextStyle(
                     fontSize: 11,
                     height: 1.0,
-                    fontWeight:
-                        (isToday || selected) ? FontWeight.w800 : FontWeight.w500,
-                    color: isPeriod
+                    fontWeight: (isToday || selected)
+                        ? FontWeight.w800
+                        : FontWeight.w500,
+                    color: isPeriod || isPredictedPeriod
                         ? kPeriodColor.ink(context)
                         : (isOvulation
                             ? kOvulationColor.ink(context)
@@ -377,13 +404,15 @@ class _SexLifePageState extends State<SexLifePage> {
                   ),
                 ),
               ),
-              if (isPeriod || isOvulation)
+              if (isPeriod || isPredictedPeriod || isOvulation)
                 Positioned(
                   right: 4,
                   top: 4,
                   child: _CellBadge(
-                    text: isPeriod ? '经' : '卵',
-                    accent: isPeriod ? kPeriodColor : kOvulationColor,
+                    text: isPeriod ? '经' : (isPredictedPeriod ? '预' : '卵'),
+                    accent: (isPeriod || isPredictedPeriod)
+                        ? kPeriodColor
+                        : kOvulationColor,
                   ),
                 ),
               if (hasSex)
@@ -410,8 +439,7 @@ class _SexLifePageState extends State<SexLifePage> {
       alignment: WrapAlignment.center,
       children: [
         for (var i = 0; i < show; i++)
-          Icon(Icons.favorite_rounded,
-              size: 9, color: kSexAccent.ink(context)),
+          Icon(Icons.favorite_rounded, size: 9, color: kSexAccent.ink(context)),
         if (extra > 0)
           Text(
             '+$extra',
@@ -432,6 +460,7 @@ class _SexLifePageState extends State<SexLifePage> {
     final date = Tools.parseYMD(_selectedDate);
     final dayRecords = c.recordsOn(_selectedDate);
     final isPeriod = c.isPeriodDay(_selectedDate);
+    final isPredictedPeriod = c.isPredictedPeriodDay(_selectedDate);
     final isOvulation = c.isOvulationDay(_selectedDate);
     final isFertile = c.isFertileDay(_selectedDate);
 
@@ -454,14 +483,20 @@ class _SexLifePageState extends State<SexLifePage> {
                         color: _ink(context),
                       ),
                     ),
-                    if (isPeriod || isOvulation || isFertile) ...[
+                    if (isPeriod ||
+                        isPredictedPeriod ||
+                        isOvulation ||
+                        isFertile) ...[
                       const SizedBox(height: 5),
                       Wrap(
                         spacing: 5,
                         runSpacing: 4,
                         children: [
                           if (isPeriod)
-                            const _StatusPill(text: '月经期', accent: kPeriodColor),
+                            const _StatusPill(text: '月经期', accent: kPeriodColor)
+                          else if (isPredictedPeriod)
+                            const _StatusPill(
+                                text: '预测经期', accent: kPeriodColor),
                           if (isOvulation)
                             const _StatusPill(
                                 text: '预测排卵日', accent: kOvulationColor)
@@ -665,12 +700,16 @@ class _SexLifePageState extends State<SexLifePage> {
                         color: kOvulationColor.ink(context),
                       ),
                       const SizedBox(width: 5),
-                      Text(
-                        '按 ${pred.cycleDays} 天周期估算',
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w600,
-                          color: _sub(context),
+                      Flexible(
+                        child: Text(
+                          '按 ${pred.cycleDays} 天周期 · 经期约 ${pred.periodDays} 天估算',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w600,
+                            color: _sub(context),
+                          ),
                         ),
                       ),
                     ],
@@ -679,12 +718,11 @@ class _SexLifePageState extends State<SexLifePage> {
                   Row(
                     children: [
                       Expanded(
-                        flex: 2,
                         child: _CycleMetric(
-                          label: '排卵日',
+                          label: '下次月经',
                           value:
-                              '${pred.ovulationDate.month}月${pred.ovulationDate.day}日',
-                          accent: kOvulationColor,
+                              '${pred.nextPeriodStart.month}月${pred.nextPeriodStart.day}日',
+                          accent: kPeriodColor,
                         ),
                       ),
                       Container(
@@ -694,16 +732,49 @@ class _SexLifePageState extends State<SexLifePage> {
                         color: kOvulationColor.base.withValues(alpha: 0.22),
                       ),
                       Expanded(
-                        flex: 3,
                         child: _CycleMetric(
-                          label: '易孕期',
+                          label: '排卵日',
                           value:
-                              '${pred.fertileStart.month}月${pred.fertileStart.day}日 - '
-                              '${pred.fertileEnd.month}月${pred.fertileEnd.day}日',
+                              '${pred.ovulationDate.month}月${pred.ovulationDate.day}日',
                           accent: kOvulationColor,
                         ),
                       ),
                     ],
+                  ),
+                  const SizedBox(height: 8),
+                  Container(
+                    width: double.infinity,
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: glassFill(context),
+                      borderRadius: BorderRadius.circular(9),
+                    ),
+                    child: Row(
+                      children: [
+                        Text(
+                          '易孕期',
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w600,
+                            color: kOvulationColor
+                                .ink(context)
+                                .withValues(alpha: 0.85),
+                          ),
+                        ),
+                        const Spacer(),
+                        Text(
+                          '${pred.fertileStart.month}月${pred.fertileStart.day}日 - '
+                          '${pred.fertileEnd.month}月${pred.fertileEnd.day}日',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: _ink(context),
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),
@@ -715,7 +786,7 @@ class _SexLifePageState extends State<SexLifePage> {
               padding: const EdgeInsets.symmetric(vertical: 12),
               child: Center(
                 child: Text(
-                  '添加月经开始与结束日期后，日历会显示经期并推算排卵期',
+                  '添加月经开始与结束日期后，日历会显示经期并推算下次月经与排卵期',
                   style: TextStyle(fontSize: 11.5, color: _sub(context)),
                 ),
               ),
@@ -738,13 +809,11 @@ class _SexLifePageState extends State<SexLifePage> {
   Widget _buildPeriodTile(BuildContext context, PeriodRecord period) {
     final start = Tools.parseYMD(period.startDate);
     final end = Tools.parseYMD(period.endDate);
-    final days = end.isBefore(start)
-        ? 1
-        : end.difference(start).inDays + 1;
-    final showStartYear = start.year != DateTime.now().year ||
-        start.year != end.year;
-    final showEndYear = end.year != DateTime.now().year ||
-        start.year != end.year;
+    final days = end.isBefore(start) ? 1 : end.difference(start).inDays + 1;
+    final showStartYear =
+        start.year != DateTime.now().year || start.year != end.year;
+    final showEndYear =
+        end.year != DateTime.now().year || start.year != end.year;
     final left = showStartYear
         ? '${start.year}年${start.month}月${start.day}日'
         : '${start.month}月${start.day}日';
@@ -856,9 +925,8 @@ class _RecordEditSheetState extends State<_RecordEditSheet> {
   }
 
   List<String> get _allOptions {
-    final extra = _selectedMethods
-        .where((m) => !kSexMethodOptions.contains(m))
-        .toList();
+    final extra =
+        _selectedMethods.where((m) => !kSexMethodOptions.contains(m)).toList();
     return [...kSexMethodOptions, ...extra];
   }
 
@@ -892,9 +960,8 @@ class _RecordEditSheetState extends State<_RecordEditSheet> {
 
   void _save() {
     final timeStr = '${Tools.fmtYMD(_time)}T${Tools.fmtTime(_time)}';
-    final methods = _allOptions
-        .where((m) => _selectedMethods.contains(m))
-        .toList();
+    final methods =
+        _allOptions.where((m) => _selectedMethods.contains(m)).toList();
     Navigator.pop(
       context,
       SexRecord(
@@ -943,8 +1010,7 @@ class _RecordEditSheetState extends State<_RecordEditSheet> {
                 Expanded(
                   child: _SheetField(
                     label: '日期',
-                    value:
-                        '${_time.year}年${_time.month}月${_time.day}日',
+                    value: '${_time.year}年${_time.month}月${_time.day}日',
                     icon: Icons.calendar_today_rounded,
                     onTap: _pickDate,
                   ),
@@ -1109,9 +1175,7 @@ class _PeriodEditSheetState extends State<_PeriodEditSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final days = _end.isBefore(_start)
-        ? 1
-        : _end.difference(_start).inDays + 1;
+    final days = _end.isBefore(_start) ? 1 : _end.difference(_start).inDays + 1;
     return SingleChildScrollView(
       child: Column(
         mainAxisSize: MainAxisSize.min,

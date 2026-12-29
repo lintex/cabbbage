@@ -179,7 +179,6 @@ class _DiaryEditorDialogState extends State<_DiaryEditorDialog> {
                           border: InputBorder.none,
                           enabledBorder: InputBorder.none,
                           focusedBorder: InputBorder.none,
-                          hintText: '写下此刻的想法…',
                           hintStyle: TextStyle(
                             fontSize: 17,
                             height: 1.45,

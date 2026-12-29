@@ -1,3 +1,7 @@
+import 'dart:async';
+
+import 'package:cabbbage/components/app_search_field.dart';
+import 'package:cabbbage/components/app_search_result_tile.dart';
 import 'package:cabbbage/components/my_card_content.dart';
 import 'package:cabbbage/components/my_dashboard_tile.dart';
 import 'package:cabbbage/components/my_markdown_text.dart';
@@ -9,6 +13,7 @@ import 'package:cabbbage/controllers/health_controller.dart';
 import 'package:cabbbage/controllers/weather_controller.dart';
 import 'package:cabbbage/models/database.dart';
 import 'package:cabbbage/models/health_models.dart';
+import 'package:cabbbage/services/app_search_service.dart';
 import 'package:cabbbage/services/widget_bridge.dart';
 import 'package:cabbbage/tools/diary_input_parser.dart';
 import 'package:cabbbage/tools/tools.dart';
@@ -38,6 +43,15 @@ class DashboardPage extends StatefulWidget {
 class _DashboardPageState extends State<DashboardPage> {
   late final Database db;
 
+  // 全局搜索状态
+  final TextEditingController _searchCtrl = TextEditingController();
+  final FocusNode _searchFocus = FocusNode();
+  Timer? _searchDebounce;
+  String _query = '';
+  bool _searching = false;
+  List<AppSearchResult> _searchResults = const [];
+  int _searchSeq = 0;
+
   @override
   void initState() {
     super.initState();
@@ -50,6 +64,57 @@ class _DashboardPageState extends State<DashboardPage> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       WidgetBridge.onDashboardReady();
     });
+  }
+
+  @override
+  void dispose() {
+    _searchDebounce?.cancel();
+    _searchCtrl.dispose();
+    _searchFocus.dispose();
+    super.dispose();
+  }
+
+  void _onSearchChanged(String value) {
+    final query = value.trim();
+    _searchDebounce?.cancel();
+    _searchSeq++;
+    if (query.isEmpty) {
+      setState(() {
+        _query = '';
+        _searching = false;
+        _searchResults = const [];
+      });
+      return;
+    }
+    setState(() {
+      _query = query;
+      _searching = true;
+      _searchResults = const [];
+    });
+    _searchDebounce = Timer(const Duration(milliseconds: 180), _runSearch);
+  }
+
+  Future<void> _runSearch() async {
+    final query = _query;
+    if (query.isEmpty) return;
+    final seq = ++_searchSeq;
+    List<AppSearchResult> results;
+    try {
+      results = await searchAllData(query);
+    } catch (e) {
+      debugPrint('[搜索] 全局搜索失败：$e');
+      results = const [];
+    }
+    if (!mounted || seq != _searchSeq || _query != query) return;
+    setState(() {
+      _searchResults = results;
+      _searching = false;
+    });
+  }
+
+  void _openSearchResult(AppSearchResult result) {
+    _searchFocus.unfocus();
+    Get.toNamed(result.route, arguments: result.arguments);
   }
 
   void _snack(String title, String msg) {
@@ -188,8 +253,44 @@ class _DashboardPageState extends State<DashboardPage> {
     );
   }
 
-  Widget _emptyHint(String text, IconData icon) {
-    return Padding(
+  /// 卡片标题右侧可点击的「全部 ›」动作（44dp 触控区 + 按压反馈）
+  Widget _actionLink(String label, VoidCallback onTap) {
+    return Semantics(
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(12),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Theme.of(context).colorScheme.tertiary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _emptyHint(String text, IconData icon, {VoidCallback? onTap}) {
+    final content = Padding(
       padding: const EdgeInsets.only(top: 14, bottom: 4),
       child: Row(
         children: [
@@ -202,6 +303,219 @@ class _DashboardPageState extends State<DashboardPage> {
                   fontSize: 12.5, color: Theme.of(context).colorScheme.tertiary),
             ),
           ),
+        ],
+      ),
+    );
+    if (onTap == null) return content;
+    return Semantics(
+      button: true,
+      label: text,
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(12),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44),
+            child: content,
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// ⑤ 随机笔记：固定展示 3 条，点击任意一条进入对应的笔记详情页
+  Widget _buildRandomNotesTile() {
+    // randomNotes 里存了 4 条候选（第 4 条留给桌面小组件按剩余空间备用），仪表盘固定展示前 3 条
+    final allNotes = db.randomNotes;
+    final notes = allNotes.take(3).toList();
+    return MyDashboardTile(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _tileHeader(
+            title: '随机笔记',
+            icon: Icons.auto_stories_outlined,
+            accent: _accentNote,
+            trailing: _actionLink('全部 ›', () async {
+              await Get.toNamed('/note');
+              db.fetchRandomNotes();
+            }),
+          ),
+          if (notes.isEmpty)
+            _emptyHint('还没有笔记，点击记一条 ›', Icons.sticky_note_2_outlined,
+                onTap: () => Get.toNamed('/newNote'))
+          else
+            ...List.generate(notes.length, (i) {
+              final note = notes[i];
+              // 去掉 Markdown 标记（## / ** / 反引号等），压成单行预览
+              final text = notePreviewText(note.text);
+              return Padding(
+                padding: const EdgeInsets.only(top: 9),
+                child: Material(
+                  color: appInset(context),
+                  borderRadius: BorderRadius.circular(12),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () async {
+                      await Get.toNamed('/noteDetail', arguments: note.id);
+                      // 看完笔记返回后重新随机候选（4 条）
+                      db.fetchRandomNotes();
+                    },
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 44),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(10, 9, 8, 9),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.only(top: 6),
+                              child: Container(
+                                width: 6,
+                                height: 6,
+                                decoration: BoxDecoration(
+                                  color:
+                                      _accentNote.base.withValues(alpha: 0.7),
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                text,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  height: 1.45,
+                                  color: _ink,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            Padding(
+                              padding: const EdgeInsets.only(top: 2),
+                              child: Icon(
+                                Icons.chevron_right_rounded,
+                                size: 18,
+                                color: Theme.of(context).colorScheme.tertiary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            }),
+        ],
+      ),
+    );
+  }
+
+  /// 全局搜索结果：按数据类型分组，关键词高亮，点击跳转到对应数据页面
+  Widget _buildSearchResults(BuildContext context) {
+    if (_searching && _searchResults.isEmpty) {
+      return Center(
+        child: SizedBox(
+          width: 22,
+          height: 22,
+          child: CircularProgressIndicator(
+            strokeWidth: 2.2,
+            color: kAccentPurple.ink(context),
+          ),
+        ),
+      );
+    }
+    if (_searchResults.isEmpty) return _buildSearchEmpty(context);
+
+    final grouped = <AppSearchKind, List<AppSearchResult>>{};
+    for (final r in _searchResults) {
+      grouped.putIfAbsent(r.kind, () => []).add(r);
+    }
+    final children = <Widget>[];
+    grouped.forEach((kind, list) {
+      children.add(_searchGroupHeader(context, kind, list.length));
+      for (final r in list) {
+        children.add(Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: AppSearchResultTile(
+            result: r,
+            query: _query,
+            onTap: () => _openSearchResult(r),
+          ),
+        ));
+      }
+    });
+    return ListView(
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
+      children: children,
+    );
+  }
+
+  Widget _searchGroupHeader(
+      BuildContext context, AppSearchKind kind, int count) {
+    final accent = kind.accent;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(2, 12, 2, 8),
+      child: Row(
+        children: [
+          Icon(kind.icon, size: 15, color: accent.ink(context)),
+          const SizedBox(width: 6),
+          Text(
+            kind.label,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: _ink,
+            ),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            '$count',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: accent.ink(context),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSearchEmpty(BuildContext context) {
+    final sub = Theme.of(context).colorScheme.tertiary;
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 76,
+            height: 76,
+            decoration: BoxDecoration(
+              color: kAccentPurple.tint(context, lightAlpha: 0.10, darkAlpha: 0.18),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(Icons.search_off_rounded,
+                size: 34, color: kAccentPurple.ink(context)),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            '没有找到相关内容',
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+              color: _ink,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text('换个关键词试试', style: TextStyle(fontSize: 12.5, color: sub)),
         ],
       ),
     );
@@ -236,7 +550,21 @@ class _DashboardPageState extends State<DashboardPage> {
         ),
       ),
       drawer: const MyDrawer(),
-      body: SingleChildScrollView(
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 2, 16, 4),
+            child: AppSearchField(
+              controller: _searchCtrl,
+              focusNode: _searchFocus,
+              onChanged: _onSearchChanged,
+              accent: _accentNote,
+              semanticLabel: '搜索全部数据',
+            ),
+          ),
+          Expanded(
+            child: _query.isEmpty
+                ? SingleChildScrollView(
         child: Column(
           children: [
             const SizedBox(height: 4),
@@ -575,79 +903,8 @@ class _DashboardPageState extends State<DashboardPage> {
               );
             }),
 
-            // ⑤ 随机笔记：单个方块、不滚动，随机展示 3 条，点击进入笔记页
-            Obx(() {
-              // randomNotes 里存了 4 条候选（第 4 条留给桌面小组件按剩余空间备用），仪表盘固定展示前 3 条
-              final allNotes = db.randomNotes;
-              final notes = allNotes.take(3).toList();
-              return GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () async {
-                  await Get.toNamed('/note');
-                  // 看完笔记返回后重新随机候选（4 条）
-                  db.fetchRandomNotes();
-                },
-                child: MyDashboardTile(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _tileHeader(
-                        title: '随机笔记',
-                        icon: Icons.auto_stories_outlined,
-                        accent: _accentNote,
-                        action: '全部 ›',
-                      ),
-                      if (notes.isEmpty)
-                        _emptyHint('还没有笔记，点击记一条 ›',
-                            Icons.sticky_note_2_outlined)
-                      else
-                        ...List.generate(notes.length, (i) {
-                          // 去掉 Markdown 标记（## / ** / 反引号等），压成单行预览
-                          final text = notePreviewText(notes[i].text);
-                          return Container(
-                            margin: const EdgeInsets.only(top: 9),
-                            padding:
-                                const EdgeInsets.fromLTRB(10, 9, 10, 9),
-                            decoration: BoxDecoration(
-                              color: appInset(context),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Padding(
-                                  padding: const EdgeInsets.only(top: 6),
-                                  child: Container(
-                                    width: 6,
-                                    height: 6,
-                                    decoration: BoxDecoration(
-                                      color: _accentNote.base.withValues(alpha: 0.7),
-                                      shape: BoxShape.circle,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    text,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 14,
-                                      height: 1.45,
-                                      color: _ink,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          );
-                        }),
-                    ],
-                  ),
-                ),
-              );
-            }),
+            // ⑤ 随机笔记：点击任意一条进入对应的笔记详情页
+            Obx(() => _buildRandomNotesTile()),
 
             const SizedBox(height: 12),
 
@@ -657,6 +914,10 @@ class _DashboardPageState extends State<DashboardPage> {
             const SizedBox(height: 20),
           ],
         ),
+      )
+                : _buildSearchResults(context),
+          ),
+        ],
       ),
     );
   }

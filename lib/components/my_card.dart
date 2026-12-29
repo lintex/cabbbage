@@ -50,8 +50,9 @@ class MyCard extends StatelessWidget {
             ),
           GestureDetector(
             behavior: HitTestBehavior.opaque,
-            // 单击直接打开编辑页
-            onTap: () => Get.toNamed('/editNote', arguments: note),
+            // 单击打开笔记详情页，双击直接进入编辑页
+            onTap: () => Get.toNamed('/noteDetail', arguments: note),
+            onDoubleTap: () => Get.toNamed('/editNote', arguments: note),
             // 长按弹出 bottomSheet
             onLongPress: () {
               Vibration.vibrate(duration: 100); // 震动一下

@@ -27,7 +27,6 @@ class TimelinePage extends StatefulWidget {
 }
 
 class _TimelinePageState extends State<TimelinePage> {
-
   late final Database _db;
   late final AiSummaryService _aiSummaryService;
   final HealthController _health = Get.find<HealthController>();
@@ -67,6 +66,9 @@ class _TimelinePageState extends State<TimelinePage> {
         ? Get.find<AiSummaryService>()
         : Get.put(AiSummaryService());
     _selectedDay = Tools.dateOnly(DateTime.now());
+    // 支持从全局搜索 / 别处带日期参数进入，直接定位到指定日期
+    final initialDate = _parseInitialDate(Get.arguments);
+    if (initialDate != null) _selectedDay = Tools.dateOnly(initialDate);
     _focusNode.addListener(_onFocusChanged);
 
     // 首次进入：加载今天的数据（倒序展示，最新一条在最上方）
@@ -75,6 +77,17 @@ class _TimelinePageState extends State<TimelinePage> {
       if (!mounted) return;
       await _scrollToTop(animate: false);
     });
+  }
+
+  DateTime? _parseInitialDate(dynamic arg) {
+    if (arg is DateTime) return arg;
+    if (arg is String) return DateTime.tryParse(arg);
+    if (arg is Map && arg['date'] != null) {
+      final v = arg['date'];
+      if (v is DateTime) return v;
+      if (v is String) return DateTime.tryParse(v);
+    }
+    return null;
   }
 
   void _onFocusChanged() {
@@ -469,7 +482,8 @@ class _TimelinePageState extends State<TimelinePage> {
   }
 
   /// 将某一天的全部笔记 + 健康记录拼成送给 AI 的纯文本
-  String _buildSummaryContent(List<Note> notes, List<_HealthEntry> healthItems) {
+  String _buildSummaryContent(
+      List<Note> notes, List<_HealthEntry> healthItems) {
     final lines = <String>[];
     for (final note in notes) {
       final text = note.text.trim();
@@ -483,7 +497,8 @@ class _TimelinePageState extends State<TimelinePage> {
       final t = item.time;
       final time = t == null ? '全天' : Tools.fmtTime(t);
       final note = item.note.trim();
-      lines.add('$time ${item.tag}：${item.text}${note.isEmpty ? '' : '（$note）'}');
+      lines.add(
+          '$time ${item.tag}：${item.text}${note.isEmpty ? '' : '（$note）'}');
     }
     return lines.join('\n');
   }
@@ -935,10 +950,6 @@ class _TimelinePageState extends State<TimelinePage> {
   }
 
   Widget _bottomInput() {
-    final today = _isToday;
-    final hint = today
-        ? '写下此刻的想法…'
-        : '补记 ${Tools.fmtMD(Tools.fmtYMD(_selectedDay))} 的片段…';
     return SafeArea(
       top: false,
       child: Padding(
@@ -950,7 +961,6 @@ class _TimelinePageState extends State<TimelinePage> {
               child: MyInputTextField(
                 controller: _controller,
                 focusNode: _focusNode,
-                hintText: hint,
                 header: _addTimeHeader(),
               ),
             ),
