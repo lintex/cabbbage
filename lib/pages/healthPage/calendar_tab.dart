@@ -1,21 +1,17 @@
-import 'dart:math' as math;
-
 import 'package:cabbbage/components/my_quote_footer.dart';
 import 'package:cabbbage/components/my_section_card.dart';
 import 'package:cabbbage/controllers/health_controller.dart';
-import 'package:cabbbage/models/health_models.dart';
 import 'package:cabbbage/pages/healthPage/health_style.dart';
 import 'package:cabbbage/theme/app_colors.dart';
-import 'package:cabbbage/theme/glass.dart';
 import 'package:cabbbage/tools/tools.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 /// 健康记录 · 日历视图
 ///
-/// 以月历格子展示每天的健康记录情况，每格用类似苹果健身三环的圆环表示：
-/// 外环 = 体重，中环 = 步数/锻炼，内环 = 饮食。
-/// 格子里只显示日期数字，不直接显示任何健康数值。
+/// 月历格子只显示日期数字；某一天有哪项健康数据，就在日期下方显示对应的小图标
+/// （体重 / 早餐·午餐·晚餐 / 步数 / 俯卧撑·仰卧起坐·深蹲·哑铃弯举·跑步·骑行），
+/// 没有数据的项目不显示图标。
 class HealthCalendarTab extends StatefulWidget {
   const HealthCalendarTab({super.key});
 
@@ -50,6 +46,29 @@ class _HealthCalendarTabState extends State<HealthCalendarTab> {
     return now.year == _month.year && now.month == _month.month;
   }
 
+  /// 某一天全部有数据项目的图标（在 Obx 同步构建时算好，避免 GridView 延迟
+  /// 构建时读 Rx 触发 GetX improper use）。
+  List<_CalendarMark> _marksFor(String key) {
+    final marks = <_CalendarMark>[];
+    if (c.weightOf(key) != null) marks.add(_markWeight);
+    if (c.dietOf(key) != null) {
+      marks.add(_markBreakfast);
+      marks.add(_markLunch);
+      marks.add(_markDinner);
+    }
+    final e = c.exerciseOf(key);
+    if (e != null) {
+      if (e.steps > 0) marks.add(_markSteps);
+      if (e.pushups > 0) marks.add(_markPushups);
+      if (e.situps > 0) marks.add(_markSitups);
+      if (e.squats > 0) marks.add(_markSquats);
+      if (e.curl > 0) marks.add(_markCurl);
+      if (e.run > 0) marks.add(_markRun);
+      if (e.ride > 0) marks.add(_markRide);
+    }
+    return marks;
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListView(
@@ -66,18 +85,11 @@ class _HealthCalendarTabState extends State<HealthCalendarTab> {
             final daysInMonth = DateTime(month.year, month.month + 1, 0).day;
             final totalCells = ((leading + daysInMonth + 6) ~/ 7) * 7;
 
-            // GridView.builder 的 itemBuilder 会延迟到布局阶段才执行，
-            // 那时已脱离 Obx 的依赖追踪，在里面读 Rx 数据会被判定为
-            // improper use，因此在这里把每天的三环进度一次性同步算好。
-            final cells = List<_DayRingData?>.generate(totalCells, (index) {
+            final cells = List<List<_CalendarMark>>.generate(totalCells, (index) {
               final day = index - leading + 1;
-              if (day < 1 || day > daysInMonth) return null;
+              if (day < 1 || day > daysInMonth) return const [];
               final key = Tools.fmtYMD(DateTime(month.year, month.month, day));
-              return _DayRingData(
-                weightProgress: c.weightOf(key) != null ? 1.0 : 0.0,
-                exerciseProgress: _exerciseProgress(c.exerciseOf(key)),
-                dietProgress: _dietProgress(c.dietOf(key)),
-              );
+              return _marksFor(key);
             });
 
             return Column(
@@ -86,10 +98,6 @@ class _HealthCalendarTabState extends State<HealthCalendarTab> {
                 const HealthCardHeader(
                   icon: Icons.calendar_month_rounded,
                   title: '健康日历',
-                  trailing: HealthPill(
-                    text: '三环视图',
-                    icon: Icons.donut_large_rounded,
-                  ),
                 ),
                 const SizedBox(height: 8),
                 Row(
@@ -170,46 +178,67 @@ class _HealthCalendarTabState extends State<HealthCalendarTab> {
                   ],
                 ),
                 const SizedBox(height: 6),
-                GridView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  padding: EdgeInsets.zero,
-                  itemCount: totalCells,
-                  gridDelegate:
-                      const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 7,
-                    childAspectRatio: 0.78,
-                    mainAxisSpacing: 4,
-                    crossAxisSpacing: 4,
-                  ),
-                  itemBuilder: (context, index) {
-                    final data = cells[index];
-                    if (data == null) return const SizedBox.shrink();
-                    final day = index - leading + 1;
-                    final date = DateTime(month.year, month.month, day);
-                    return _buildDayCell(
-                        context, day, date, data, todayKey, todayDate);
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    const gap = 4.0;
+                    const iconSize = 11.0;
+                    const iconGap = 2.0;
+                    // 按格子宽度估算一行能放几个小图标；高度按最坏情况（11 个
+                    // 图标全亮）预留，窄屏或大字号下也不会溢出。
+                    final cellWidth = (constraints.maxWidth - gap * 6) / 7;
+                    final innerWidth =
+                        (cellWidth - 4).clamp(1.0, double.infinity);
+                    final perRow = ((innerWidth + iconGap) / (iconSize + iconGap))
+                        .floor()
+                        .clamp(1, 11);
+                    final rows = (11 / perRow).ceil();
+                    final cellHeight = 4 +
+                        11 +
+                        2 +
+                        rows * iconSize +
+                        (rows - 1) * iconGap +
+                        4;
+                    return GridView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      padding: EdgeInsets.zero,
+                      itemCount: totalCells,
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 7,
+                        mainAxisSpacing: gap,
+                        crossAxisSpacing: gap,
+                        mainAxisExtent: cellHeight,
+                      ),
+                      itemBuilder: (context, index) {
+                        final marks = cells[index];
+                        final day = index - leading + 1;
+                        if (day < 1 || day > daysInMonth) {
+                          return const SizedBox.shrink();
+                        }
+                        final date = DateTime(month.year, month.month, day);
+                        return _buildDayCell(
+                            context, day, date, marks, todayKey, todayDate);
+                      },
+                    );
                   },
                 ),
                 const SizedBox(height: 12),
                 const Wrap(
-                  spacing: 12,
+                  spacing: 10,
                   runSpacing: 6,
                   children: [
-                    _RingLegend(accent: kWeightColor, label: '体重'),
-                    _RingLegend(accent: kStepColor, label: '步数 / 锻炼'),
-                    _RingLegend(accent: kDietLunch, label: '饮食'),
+                    _MarkLegend(mark: _markWeight, label: '体重'),
+                    _MarkLegend(mark: _markBreakfast, label: '早餐'),
+                    _MarkLegend(mark: _markLunch, label: '午餐'),
+                    _MarkLegend(mark: _markDinner, label: '晚餐'),
+                    _MarkLegend(mark: _markSteps, label: '步数'),
+                    _MarkLegend(mark: _markPushups, label: '俯卧撑'),
+                    _MarkLegend(mark: _markSitups, label: '仰卧起坐'),
+                    _MarkLegend(mark: _markSquats, label: '深蹲'),
+                    _MarkLegend(mark: _markCurl, label: '哑铃弯举'),
+                    _MarkLegend(mark: _markRun, label: '跑步'),
+                    _MarkLegend(mark: _markRide, label: '骑行'),
                   ],
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  '圆环的圈数只表示当天是否有记录及完成度，不显示具体数字。'
-                  '中环优先按步数计算，跑步、骑行或力量训练较多时也会点亮。',
-                  style: TextStyle(
-                    fontSize: 10,
-                    height: 1.4,
-                    color: healthSub(context),
-                  ),
                 ),
               ],
             );
@@ -221,108 +250,90 @@ class _HealthCalendarTabState extends State<HealthCalendarTab> {
   }
 
   Widget _buildDayCell(BuildContext context, int day, DateTime date,
-      _DayRingData data, String todayKey, DateTime todayDate) {
+      List<_CalendarMark> marks, String todayKey, DateTime todayDate) {
     final isToday = Tools.fmtYMD(date) == todayKey;
-    final hasData = data.hasData;
     final inFuture = date.isAfter(todayDate);
-
+    final dateColor = isToday
+        ? kHealthAccent.ink(context)
+        : (inFuture
+            ? healthSub(context).withValues(alpha: 0.45)
+            : (marks.isNotEmpty
+                ? healthInk(context)
+                : healthSub(context)));
     return Container(
       decoration: BoxDecoration(
-        color: isToday
-            ? kHealthAccent.tint(context)
-            : (hasData ? glassFill(context) : Colors.transparent),
-        borderRadius: BorderRadius.circular(11),
-        border: isToday
-            ? Border.all(
-                color: kHealthAccent.base.withValues(alpha: 0.55),
-                width: 1,
-              )
-            : (hasData
-                ? Border.all(color: glassStroke(context), width: 0.8)
-                : null),
+        color: isToday ? kHealthAccent.tint(context) : Colors.transparent,
+        borderRadius: BorderRadius.circular(10),
       ),
-      child: Stack(
+      child: Column(
         children: [
-          Positioned(
-            left: 5,
-            top: 3,
-            child: Text(
-              '$day',
-              style: TextStyle(
-                fontSize: 10,
-                height: 1.0,
-                fontWeight: isToday ? FontWeight.w800 : FontWeight.w500,
-                color: isToday
-                    ? kHealthAccent.ink(context)
-                    : (inFuture
-                        ? healthSub(context).withValues(alpha: 0.45)
-                        : healthSub(context)),
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
+          const SizedBox(height: 4),
+          Text(
+            '$day',
+            style: TextStyle(
+              fontSize: 10,
+              height: 1.0,
+              fontWeight: isToday ? FontWeight.w800 : FontWeight.w500,
+              color: dateColor,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
-          if (hasData)
-            Align(
-              alignment: const Alignment(0, 0.32),
-              child: SizedBox(
-                width: 34,
-                height: 34,
-                child: CustomPaint(
-                  painter: _HealthRingsPainter(
-                    weightProgress: data.weightProgress,
-                    exerciseProgress: data.exerciseProgress,
-                    dietProgress: data.dietProgress,
-                    weightColor: kWeightColor.ink(context),
-                    stepColor: kStepColor.ink(context),
-                    dietColor: kDietLunch.ink(context),
-                    trackColor: healthSub(context).withValues(alpha: 0.16),
-                  ),
+          const SizedBox(height: 2),
+          Expanded(
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 2),
+                child: Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 2,
+                  runSpacing: 2,
+                  children: [
+                    for (final mark in marks)
+                      Icon(
+                        mark.icon,
+                        size: 11,
+                        color: mark.accent.ink(context),
+                      ),
+                  ],
                 ),
               ),
             ),
+          ),
         ],
       ),
     );
   }
-
-  static double _exerciseProgress(ExerciseRecord? e) {
-    if (e == null || e.isEmpty) return 0;
-    // 步数达到 8000 步视为满环；手动锻炼按跑步/骑行 5km 或力量 100 次折算
-    final stepPart = (e.steps / 8000.0).clamp(0.0, 1.0);
-    final cardio = e.run + e.ride;
-    final strength =
-        (e.pushups + e.situps + e.squats + e.curl).toDouble();
-    final manual = (cardio / 5.0 + strength / 100.0).clamp(0.0, 1.0);
-    return math.max(stepPart, manual);
-  }
-
-  static double _dietProgress(DietRecord? d) {
-    if (d == null) return 0;
-    final avg = (d.breakfast + d.lunch + d.dinner) / 3.0;
-    return (avg / 10.0).clamp(0.0, 1.0);
-  }
 }
 
-/// 某一天的三个圆环进度（在 Obx 同步构建时预先算好）。
-class _DayRingData {
-  const _DayRingData({
-    required this.weightProgress,
-    required this.exerciseProgress,
-    required this.dietProgress,
-  });
+/// 日历小图标定义（图标 + 所属调色板色系）。
+class _CalendarMark {
+  const _CalendarMark(this.icon, this.accent);
 
-  final double weightProgress;
-  final double exerciseProgress;
-  final double dietProgress;
-
-  bool get hasData =>
-      weightProgress > 0 || exerciseProgress > 0 || dietProgress > 0;
-}
-
-class _RingLegend extends StatelessWidget {
-  const _RingLegend({required this.accent, required this.label});
-
+  final IconData icon;
   final AppAccent accent;
+}
+
+const _markWeight = _CalendarMark(Icons.monitor_weight_outlined, kWeightColor);
+const _markBreakfast =
+    _CalendarMark(Icons.free_breakfast_rounded, kDietBreakfast);
+const _markLunch = _CalendarMark(Icons.lunch_dining_rounded, kDietLunch);
+const _markDinner = _CalendarMark(Icons.dinner_dining_rounded, kDietDinner);
+const _markSteps = _CalendarMark(Icons.directions_walk_rounded, kStepColor);
+const _markPushups =
+    _CalendarMark(Icons.sports_gymnastics_rounded, kExercisePush);
+const _markSitups =
+    _CalendarMark(Icons.airline_seat_recline_normal_rounded, kExerciseSit);
+const _markSquats =
+    _CalendarMark(Icons.accessibility_new_rounded, kExerciseSquat);
+const _markCurl = _CalendarMark(Icons.fitness_center_rounded, kExerciseCurl);
+const _markRun = _CalendarMark(Icons.directions_run_rounded, kExerciseRun);
+const _markRide = _CalendarMark(Icons.directions_bike_rounded, kExerciseRide);
+
+class _MarkLegend extends StatelessWidget {
+  const _MarkLegend({required this.mark, required this.label});
+
+  final _CalendarMark mark;
   final String label;
 
   @override
@@ -330,13 +341,8 @@ class _RingLegend extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          width: 8,
-          height: 8,
-          decoration: BoxDecoration(
-              color: accent.ink(context), shape: BoxShape.circle),
-        ),
-        const SizedBox(width: 4),
+        Icon(mark.icon, size: 12, color: mark.accent.ink(context)),
+        const SizedBox(width: 3),
         Text(
           label,
           style: TextStyle(
@@ -347,90 +353,5 @@ class _RingLegend extends StatelessWidget {
         ),
       ],
     );
-  }
-}
-
-/// 苹果健身三环样式：从外到内分别为体重 / 步数与锻炼 / 饮食。
-class _HealthRingsPainter extends CustomPainter {
-  _HealthRingsPainter({
-    required this.weightProgress,
-    required this.exerciseProgress,
-    required this.dietProgress,
-    required this.weightColor,
-    required this.stepColor,
-    required this.dietColor,
-    required this.trackColor,
-  });
-
-  final double weightProgress;
-  final double exerciseProgress;
-  final double dietProgress;
-  final Color weightColor;
-  final Color stepColor;
-  final Color dietColor;
-  final Color trackColor;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    const stroke = 2.6;
-    final center = Offset(size.width / 2, size.height / 2);
-    final maxRadius = math.min(size.width, size.height) / 2;
-    const gap = 1.8;
-
-    final rings = <({double radius, Color color, double progress})>[
-      (
-        radius: maxRadius - stroke / 2,
-        color: weightColor,
-        progress: weightProgress
-      ),
-      (
-        radius: maxRadius - stroke - gap - stroke / 2,
-        color: stepColor,
-        progress: exerciseProgress
-      ),
-      (
-        radius: maxRadius - 2 * (stroke + gap) - stroke / 2,
-        color: dietColor,
-        progress: dietProgress
-      ),
-    ];
-
-    for (final ring in rings) {
-      final trackPaint = Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = stroke
-        ..color = trackColor;
-      canvas.drawCircle(center, ring.radius, trackPaint);
-
-      if (ring.progress <= 0) continue;
-      final arcPaint = Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = stroke
-        ..strokeCap = StrokeCap.round
-        ..color = ring.color;
-      final sweep = 2 * math.pi * ring.progress.clamp(0.0, 1.0);
-      if (ring.progress >= 0.999) {
-        canvas.drawCircle(center, ring.radius, arcPaint);
-      } else {
-        canvas.drawArc(
-          Rect.fromCircle(center: center, radius: ring.radius),
-          -math.pi / 2,
-          sweep,
-          false,
-          arcPaint,
-        );
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _HealthRingsPainter oldDelegate) {
-    return oldDelegate.weightProgress != weightProgress ||
-        oldDelegate.exerciseProgress != exerciseProgress ||
-        oldDelegate.dietProgress != dietProgress ||
-        oldDelegate.weightColor != weightColor ||
-        oldDelegate.stepColor != stepColor ||
-        oldDelegate.dietColor != dietColor ||
-        oldDelegate.trackColor != trackColor;
   }
 }
