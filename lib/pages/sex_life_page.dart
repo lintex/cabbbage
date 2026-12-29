@@ -1683,9 +1683,10 @@ class _OptionChip extends StatelessWidget {
         onTap: onTap,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 150),
-          constraints: const BoxConstraints(minHeight: 38),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          alignment: Alignment.center,
+          // 不设 alignment：Container 一旦带 alignment 在 Wrap 的宽松约束下会撑满整行，
+          // 每个胶囊被迫独占一行；去掉后按文字宽度自适应，一行排多个。
+          constraints: const BoxConstraints(minHeight: 36),
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
           decoration: BoxDecoration(
             color: selected ? accent.fill(context) : glassFill(context),
             borderRadius: BorderRadius.circular(18),
