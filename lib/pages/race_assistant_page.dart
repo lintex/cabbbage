@@ -579,6 +579,8 @@ class _RaceAssistantPageState extends State<RaceAssistantPage> {
     final statusAccent = raceStatusAccent(status);
     final cd = raceCountdown(m.time);
     final lotteryHint = status == '待抽签' ? raceLotteryHint(ex) : '';
+    final signupHint = raceSignupDeadlineHint(ex);
+    final signupClosed = raceSignupClosed(ex);
 
     final locationParts = <String>[];
     if ((m.start ?? '').isNotEmpty) locationParts.add(m.start!);
@@ -623,6 +625,12 @@ class _RaceAssistantPageState extends State<RaceAssistantPage> {
                           text: lotteryHint,
                           accent: statusAccent,
                           icon: Icons.hourglass_top_rounded,
+                        ),
+                      if (signupHint.isNotEmpty)
+                        RacePill(
+                          text: signupHint,
+                          accent: signupClosed ? kRaceGrey : kRaceYellow,
+                          icon: Icons.event_available_rounded,
                         ),
                     ],
                   ),

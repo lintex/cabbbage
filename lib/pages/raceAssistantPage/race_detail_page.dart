@@ -631,6 +631,15 @@ class _RaceDetailPageState extends State<RaceDetailPage> {
           ));
         }
       }
+      final exDeadline = ex ?? extraCtrl.effectiveExtra(m);
+      final signupHint = raceSignupDeadlineHint(exDeadline);
+      if (signupHint.isNotEmpty) {
+        pills.add(RacePill(
+          text: signupHint,
+          accent: raceSignupClosed(exDeadline) ? kRaceGrey : kRaceYellow,
+          icon: Icons.event_available_rounded,
+        ));
+      }
     }
     if (r != null) {
       pills.add(RacePill(text: '第 ${r.no} 场', accent: kRaceAccent));
@@ -929,6 +938,11 @@ class _RaceDetailPageState extends State<RaceDetailPage> {
     add('领物点', _firstNonEmpty([r?.packet, m?.packet]));
 
     if (m != null && ex != null) {
+      final signup = raceSignupDeadlineText(ex);
+      if (signup.isNotEmpty) {
+        final hint = raceSignupDeadlineHint(ex);
+        add('报名截止', hint.isEmpty ? signup : '$signup · $hint');
+      }
       final lottery = raceLotteryDateTimeText(ex);
       if (lottery.isNotEmpty) {
         final hint = status == '待抽签' ? raceLotteryHint(ex) : '';

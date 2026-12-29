@@ -140,6 +140,43 @@ String raceLotteryHint(RaceExtra ex) {
   return '距抽签 $days 天';
 }
 
+/// 报名截止日期 + 时间文案（空字段自动省略）。
+String raceSignupDeadlineText(RaceExtra ex) {
+  final d = ex.signupDeadlineDate.trim();
+  final t = ex.signupDeadlineTime.trim();
+  if (d.isEmpty) return t;
+  if (t.isEmpty) return d;
+  return '$d $t';
+}
+
+/// 距报名截止提示文案（未设置报名截止日期时为空）。
+String raceSignupDeadlineHint(RaceExtra ex) {
+  final d = ex.signupDeadlineDate.trim();
+  if (d.isEmpty) return '';
+  final t = ex.signupDeadlineTime.trim();
+  final deadline =
+      DateTime.tryParse('$d ${t.isEmpty ? '23:59' : t}');
+  if (deadline == null) return '';
+  final now = DateTime.now();
+  if (deadline.difference(now).isNegative) return '报名已截止';
+  final today = DateTime(now.year, now.month, now.day);
+  final deadlineDay = DateTime(deadline.year, deadline.month, deadline.day);
+  final days = deadlineDay.difference(today).inDays;
+  if (days <= 0) return '今天报名截止';
+  return '距报名截止 $days 天';
+}
+
+/// 报名截止是否已经过了（未填写截止日期时为 false）。
+bool raceSignupClosed(RaceExtra ex) {
+  final d = ex.signupDeadlineDate.trim();
+  if (d.isEmpty) return false;
+  final t = ex.signupDeadlineTime.trim();
+  final deadline =
+      DateTime.tryParse('$d ${t.isEmpty ? '23:59' : t}');
+  if (deadline == null) return false;
+  return deadline.difference(DateTime.now()).isNegative;
+}
+
 /// 详情页「机票式」票面顶部渐变：两种主题下都压得足够深，保证白色文字对比度 ≥ 4.5:1。
 List<Color> raceBandColors(BuildContext context) {
   final base = kRaceAccent.light;

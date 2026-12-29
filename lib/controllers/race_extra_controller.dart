@@ -61,6 +61,8 @@ class RaceExtraController extends GetxController {
         raceStatus: status,
         lotteryDate: saved.lotteryDate,
         lotteryTime: saved.lotteryTime,
+        signupDeadlineDate: saved.signupDeadlineDate,
+        signupDeadlineTime: saved.signupDeadlineTime,
       );
     }
     return RaceExtra(

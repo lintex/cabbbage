@@ -1,4 +1,4 @@
-// 马拉松赛事扩展信息：比赛类型、11 种比赛状态、抽签日期/时间。
+// 马拉松赛事扩展信息：比赛类型、11 种比赛状态、抽签日期/时间、报名截止日期/时间。
 // 由于 Isar 的 Marathon 模型保持原字段不动，扩展信息按赛事 id 存在本地 JSON 里。
 
 class RaceExtra {
@@ -6,12 +6,16 @@ class RaceExtra {
   String raceStatus; // 比赛状态
   String lotteryDate; // 抽签日期 yyyy-MM-dd（可为空）
   String lotteryTime; // 抽签时间 HH:mm（可为空）
+  String signupDeadlineDate; // 报名截止日期 yyyy-MM-dd（可为空）
+  String signupDeadlineTime; // 报名截止时间 HH:mm（可为空，空时按 23:59 计算）
 
   RaceExtra({
     this.events = '',
     this.raceStatus = '未开始',
     this.lotteryDate = '',
     this.lotteryTime = '',
+    this.signupDeadlineDate = '',
+    this.signupDeadlineTime = '',
   });
 
   factory RaceExtra.fromJson(Map<String, dynamic> json) {
@@ -20,6 +24,8 @@ class RaceExtra {
       raceStatus: (json['raceStatus'] ?? '未开始').toString(),
       lotteryDate: (json['lotteryDate'] ?? '').toString(),
       lotteryTime: (json['lotteryTime'] ?? '').toString(),
+      signupDeadlineDate: (json['signupDeadlineDate'] ?? '').toString(),
+      signupDeadlineTime: (json['signupDeadlineTime'] ?? '').toString(),
     );
   }
 
@@ -28,6 +34,8 @@ class RaceExtra {
         'raceStatus': raceStatus,
         'lotteryDate': lotteryDate,
         'lotteryTime': lotteryTime,
+        'signupDeadlineDate': signupDeadlineDate,
+        'signupDeadlineTime': signupDeadlineTime,
       };
 }
 

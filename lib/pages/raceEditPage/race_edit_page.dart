@@ -37,6 +37,8 @@ class _RaceEditPageState extends State<RaceEditPage> {
   String _status = '未开始';
   String _lotteryDate = '';
   String _lotteryTime = '';
+  String _signupDate = '';
+  String _signupTime = '';
   late DateTime _raceDateTime;
   bool _saving = false;
 
@@ -68,6 +70,8 @@ class _RaceEditPageState extends State<RaceEditPage> {
             : '未开始';
         _lotteryDate = ex.lotteryDate;
         _lotteryTime = ex.lotteryTime;
+        _signupDate = ex.signupDeadlineDate;
+        _signupTime = ex.signupDeadlineTime;
       }
       final dateArg = args['date'];
       if (m == null && dateArg is String && dateArg.isNotEmpty) {
@@ -156,6 +160,36 @@ class _RaceEditPageState extends State<RaceEditPage> {
     }
   }
 
+  Future<void> _pickSignupDate() async {
+    final initial = DateTime.tryParse(_signupDate) ?? _raceDateTime;
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2100),
+    );
+    if (picked != null && mounted) {
+      setState(() => _signupDate = _fmtDate(picked));
+    }
+  }
+
+  Future<void> _pickSignupTime() async {
+    var initial = const TimeOfDay(hour: 23, minute: 59);
+    if (_signupTime.isNotEmpty) {
+      final p = _signupTime.split(':');
+      if (p.length == 2) {
+        final h = int.tryParse(p[0]);
+        final m = int.tryParse(p[1]);
+        if (h != null && m != null) initial = TimeOfDay(hour: h, minute: m);
+      }
+    }
+    final picked = await showTimePicker(context: context, initialTime: initial);
+    if (picked != null && mounted) {
+      setState(() => _signupTime =
+          '${Tools.pad2(picked.hour)}:${Tools.pad2(picked.minute)}');
+    }
+  }
+
   void _snack(String title, String msg) {
     Get.snackbar(title, msg,
         duration: const Duration(seconds: 1), snackPosition: SnackPosition.BOTTOM);
@@ -177,6 +211,8 @@ class _RaceEditPageState extends State<RaceEditPage> {
       raceStatus: _status,
       lotteryDate: _lotteryDate,
       lotteryTime: _lotteryTime,
+      signupDeadlineDate: _signupDate,
+      signupDeadlineTime: _signupTime,
     );
     try {
       int id;
@@ -383,6 +419,41 @@ class _RaceEditPageState extends State<RaceEditPage> {
                           s, _status == s, () => setState(() => _status = s)))
                       .toList(),
                 ),
+                const SizedBox(height: 14),
+                _label('报名截止时间'),
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _pickerBox(
+                        label: '截止日期',
+                        value: _signupDate,
+                        icon: Icons.event_available_rounded,
+                        onTap: _pickSignupDate,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _pickerBox(
+                        label: '截止时间',
+                        value: _signupTime,
+                        icon: Icons.access_time_rounded,
+                        onTap: _pickSignupTime,
+                      ),
+                    ),
+                  ],
+                ),
+                if (_signupDate.isNotEmpty || _signupTime.isNotEmpty)
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      onPressed: () => setState(() {
+                        _signupDate = '';
+                        _signupTime = '';
+                      }),
+                      child: const Text('清除报名截止时间'),
+                    ),
+                  ),
               ],
             ),
           ),
