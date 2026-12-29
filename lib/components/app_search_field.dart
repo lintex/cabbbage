@@ -27,22 +27,20 @@ class AppSearchField extends StatelessWidget {
   Widget build(BuildContext context) {
     final ink = appInk(context);
     final sub = appSub(context);
-    final radius = BorderRadius.circular(16);
     return ValueListenableBuilder<TextEditingValue>(
       valueListenable: controller,
       builder: (context, value, _) {
         final hasText = value.text.isNotEmpty;
-        return Container(
+        // 与全 App 的液态玻璃卡片保持一致：玻璃面板 + 大圆角，不再自己画实色底与描边
+        return GlassPanel(
           height: 48,
-          decoration: BoxDecoration(
-            color: glassFill(context),
-            borderRadius: radius,
-            border: Border.all(color: glassStroke(context), width: 1),
-          ),
+          width: double.infinity,
+          borderRadius: 18,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
           child: Row(
             children: [
-              const SizedBox(width: 12),
-              Icon(Icons.search_rounded, size: 20, color: sub),
+              Icon(Icons.search_rounded,
+                  size: 20, color: accent.ink(context)),
               const SizedBox(width: 8),
               Expanded(
                 child: Semantics(
@@ -85,9 +83,7 @@ class AppSearchField extends StatelessWidget {
                       ),
                     ),
                   ),
-                )
-              else
-                const SizedBox(width: 8),
+                ),
             ],
           ),
         );

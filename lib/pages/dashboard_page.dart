@@ -420,18 +420,26 @@ class _DashboardPageState extends State<DashboardPage> {
   /// 全局搜索结果：按数据类型分组，关键词高亮，点击跳转到对应数据页面
   Widget _buildSearchResults(BuildContext context) {
     if (_searching && _searchResults.isEmpty) {
-      return Center(
-        child: SizedBox(
-          width: 22,
-          height: 22,
-          child: CircularProgressIndicator(
-            strokeWidth: 2.2,
-            color: kAccentPurple.ink(context),
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(16, 90, 16, 24),
+        child: Center(
+          child: SizedBox(
+            width: 22,
+            height: 22,
+            child: CircularProgressIndicator(
+              strokeWidth: 2.2,
+              color: kAccentPurple.ink(context),
+            ),
           ),
         ),
       );
     }
-    if (_searchResults.isEmpty) return _buildSearchEmpty(context);
+    if (_searchResults.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(16, 70, 16, 24),
+        child: _buildSearchEmpty(context),
+      );
+    }
 
     final grouped = <AppSearchKind, List<AppSearchResult>>{};
     for (final r in _searchResults) {
@@ -451,10 +459,9 @@ class _DashboardPageState extends State<DashboardPage> {
         ));
       }
     });
-    return ListView(
-      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+    return Padding(
       padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
-      children: children,
+      child: Column(children: children),
     );
   }
 
@@ -550,24 +557,22 @@ class _DashboardPageState extends State<DashboardPage> {
         ),
       ),
       drawer: const MyDrawer(),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 2, 16, 4),
-            child: AppSearchField(
-              controller: _searchCtrl,
-              focusNode: _searchFocus,
-              onChanged: _onSearchChanged,
-              accent: _accentNote,
-              semanticLabel: '搜索全部数据',
-            ),
-          ),
-          Expanded(
-            child: _query.isEmpty
-                ? SingleChildScrollView(
+      body: SingleChildScrollView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         child: Column(
           children: [
-            const SizedBox(height: 4),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+              child: AppSearchField(
+                controller: _searchCtrl,
+                focusNode: _searchFocus,
+                onChanged: _onSearchChanged,
+                accent: _accentNote,
+                semanticLabel: '搜索全部数据',
+              ),
+            ),
+            if (_query.isEmpty) ...[
+              const SizedBox(height: 2),
 
             // ① 赛事倒计时
             Obx(() {
@@ -912,12 +917,10 @@ class _DashboardPageState extends State<DashboardPage> {
             const MyQuoteFooter(),
 
             const SizedBox(height: 20),
+            ] else
+              _buildSearchResults(context),
           ],
         ),
-      )
-                : _buildSearchResults(context),
-          ),
-        ],
       ),
     );
   }
