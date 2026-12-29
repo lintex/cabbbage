@@ -30,7 +30,7 @@ class MyCheckbox extends StatelessWidget {
   /// 圆形选择框（未完成：灰色空心圆；已完成：主题绿实心圆 + 对勾）。
   /// 点击区域固定 32×32，与下方文字首行的对齐基准 `_checkboxSize` 一致。
   static const double _checkboxSize = 32;
-  static const double _circleSize = 20;
+  static const double _circleSize = 16;
   static const double _fullTextLineHeight = 1.35;
 
   void _toggle() {
@@ -90,7 +90,7 @@ class MyCheckbox extends StatelessWidget {
                         ? kAccentGreen.fill(context)
                         : Colors.transparent,
                     border: Border.all(
-                      width: 1.6,
+                      width: 1.4,
                       color: taskCompleted
                           ? kAccentGreen.fill(context)
                           : appSub(context),
@@ -99,7 +99,7 @@ class MyCheckbox extends StatelessWidget {
                   child: taskCompleted
                       ? Icon(
                           Icons.check_rounded,
-                          size: 15,
+                          size: 12,
                           color: kAccentGreen.on(context),
                         )
                       : null,
