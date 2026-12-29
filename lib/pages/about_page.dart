@@ -106,6 +106,8 @@ class _AboutPageState extends State<AboutPage> {
             onPressed: () => Get.back(),
           ),
         ],
+        actionsAlignment: MainAxisAlignment.center,
+        actionsPadding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
       ),
     );
   }
@@ -114,7 +116,7 @@ class _AboutPageState extends State<AboutPage> {
     Get.dialog(
       GlassAlertDialog(
         title: const Text('发现新版本'),
-        contentPadding: const EdgeInsets.fromLTRB(24, 12, 24, 4),
+        contentPadding: const EdgeInsets.fromLTRB(24, 12, 24, 16),
         content: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 260),
         child: Column(
@@ -139,7 +141,7 @@ class _AboutPageState extends State<AboutPage> {
                 ),
               ),
             ],
-            const SizedBox(height: 16),
+            const SizedBox(height: 18),
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
@@ -188,6 +190,8 @@ class _AboutPageState extends State<AboutPage> {
             onPressed: () => Get.back(),
           ),
         ],
+        actionsAlignment: MainAxisAlignment.center,
+        actionsPadding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
       ),
     );
   }
@@ -426,25 +430,57 @@ class _UpdateDownloadDialogState extends State<_UpdateDownloadDialog>
         final ratio = hasTotal
             ? (_received / _total).clamp(0.0, 1.0).toDouble()
             : null;
+        final green = kAccentGreen.ink(context);
         return Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('版本 ${widget.info.version}'),
-            const SizedBox(height: 16),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(6),
-              child: LinearProgressIndicator(value: ratio, minHeight: 8),
+            Text(
+              '版本 ${widget.info.version}',
+              style: TextStyle(fontSize: 12.5, color: appSub(context)),
             ),
             const SizedBox(height: 10),
-            Text(
-              hasTotal
-                  ? '${_formatBytes(_received)} / ${_formatBytes(_total)} · ${(ratio! * 100).toStringAsFixed(0)}%'
-                  : '已下载 ${_formatBytes(_received)}',
-              style: TextStyle(
-                fontSize: 12,
-                color: Theme.of(context).colorScheme.inversePrimary,
+            if (hasTotal)
+              Text(
+                '${(ratio! * 100).toStringAsFixed(0)}%',
+                style: TextStyle(
+                  fontSize: 28,
+                  fontWeight: FontWeight.w800,
+                  height: 1.1,
+                  color: green,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              )
+            else
+              Text(
+                '已下载 ${_formatBytes(_received)}',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: green,
+                ),
+              ),
+            const SizedBox(height: 14),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: LinearProgressIndicator(
+                value: ratio,
+                minHeight: 8,
+                color: kAccentGreen.fill(context),
+                backgroundColor:
+                    kAccentGreen.tint(context, lightAlpha: 0.16, darkAlpha: 0.24),
               ),
             ),
+            if (hasTotal) ...[
+              const SizedBox(height: 10),
+              Text(
+                '${_formatBytes(_received)} / ${_formatBytes(_total)}',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: appSub(context),
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ],
           ],
         );
       case _UpdatePhase.needPermission:
@@ -568,7 +604,6 @@ class _UpdateDownloadDialogState extends State<_UpdateDownloadDialog>
 
   @override
   Widget build(BuildContext context) {
-    final isDownloading = _phase == _UpdatePhase.downloading;
     return PopScope(
       onPopInvokedWithResult: (didPop, result) {
         if (didPop) _canceled = true;
@@ -581,12 +616,9 @@ class _UpdateDownloadDialogState extends State<_UpdateDownloadDialog>
           width: 260,
           child: _buildContent(),
         ),
-        // 下载中：按钮居中，并与进度文字留出间距；其他阶段保持原有右对齐
-        actionsAlignment:
-            isDownloading ? MainAxisAlignment.center : MainAxisAlignment.end,
-        actionsPadding: isDownloading
-            ? const EdgeInsets.fromLTRB(16, 18, 16, 16)
-            : const EdgeInsets.fromLTRB(16, 0, 16, 12),
+        // 所有阶段的按钮统一水平居中，并与上方文字 / 进度条留出足够间距
+        actionsAlignment: MainAxisAlignment.center,
+        actionsPadding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
         actions: _buildActions(),
       ),
     );
