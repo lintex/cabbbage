@@ -15,40 +15,36 @@ const double kGlassRadius = 22;
 
 /// App 全局液态玻璃主题（替换官方 `GlassThemeData.ios27()` 默认参数）。
 ///
-/// 官方 iOS 27 预设为了还原「气泡」质感：
-/// - 在垂直于光照轴的左右两侧保留 100% 强度的深色轮廓线（rimShade），
-///   在浅色壁纸上会看成两条很显眼的竖边线；
-/// - 玻璃底色只有约 53%（浅色）/ 12%（深色）不透明度，卡片过于通透，
-///   背景光斑会透上来影响文字阅读。
-///
-/// 这里在官方 ios27 预设上统一微调（全局生效，GlassPanel / GlassBar /
-/// GlassAlertDialog / showGlassSheet 等所有液态组件都会跟着变）：
-/// - 去掉轮廓线 `rimShade`、`rimShadeEnds`，减弱边缘高光 `rimLight` 与
-///   边缘折射带（`thickness` / `refractiveIndex` / `edgeAbsorption`），
-///   让卡片四周只留柔和过渡，不再有左右边线；
-/// - 提高底色不透明度（浅色为约 88% 的奶白、深色为约 88% 的深灰），
-///   做出参考图那种偏实色、文字清晰的卡片；
-/// - 用柔和的投影代替轮廓线，让卡片和壁纸之间有层次。
+/// 目标：白天、夜间都能一眼看出「液态玻璃」质感，同时文字保持清晰：
+/// - 玻璃底色保留约 60% 透明度，让壁纸的绿 / 蓝 / 暖色光斑从卡片下透出来
+///   （旧版浅色 88% / 深色 88% 近乎实色，玻璃感几乎消失）；
+/// - 恢复完整厚度 `thickness: 32` 与折射率 1.24，配合少量边缘吸收
+///   `edgeAbsorption`，卡片边缘重新出现一圈折光带；
+/// - 高光走 `rimLight` + `fresnelStrength`（斜边菲涅尔亮边），
+///   `rimShade` 只保留很淡的一圈，避免旧版左右两条明显的深色竖线；
+/// - 浅色投影略加深，让半透明卡片和壁纸之间有层次，不靠硬边线撑轮廓。
 final GlassThemeData appGlassTheme = GlassThemeData(
   style: GlassStyle.ios27,
   light: GlassThemeVariant(
     settings: GlassThemeSettings.ios27Light.copyWith(
-      // 约 88% 不透明的奶白，透出一点壁纸色调，但不再影响文字可读性
-      glassColor: const Color(0xE3F6F7F9),
-      // 减薄边缘折射带，避免卡片左右两侧出现一道明显的折射线
-      thickness: 24,
-      refractiveIndex: 1.15,
-      edgeAbsorption: 0.015,
-      // 去掉左右两侧的深色轮廓线，边缘高光也压低
-      rimShade: 0,
-      rimShadeEnds: 0,
-      rimLight: 0.2,
-      // 用柔和投影代替硬边线
+      // 约 62% 的透明白，能透出壁纸光斑，又不影响文字可读性
+      glassColor: const Color(0x9EF8FAFC),
+      // 完整玻璃厚度与折射，边缘恢复折光带
+      thickness: 32,
+      refractiveIndex: 1.24,
+      edgeAbsorption: 0.03,
+      chromaticAberration: 0.012,
+      // 边缘极淡的暗边 + 明显的高光、菲涅尔亮边
+      rimShade: 0.22,
+      rimShadeEnds: 0.1,
+      rimLight: 0.9,
+      fresnelStrength: 0.35,
+      // 柔和投影，让卡片浮起来
       shadow: const [
         BoxShadow(
-          color: Color(0x12000000),
-          blurRadius: 16,
-          offset: Offset(0, 6),
+          color: Color(0x14000000),
+          blurRadius: 20,
+          offset: Offset(0, 8),
         ),
       ],
     ),
@@ -57,19 +53,21 @@ final GlassThemeData appGlassTheme = GlassThemeData(
   ),
   dark: GlassThemeVariant(
     settings: GlassThemeSettings.ios27Dark.copyWith(
-      // 约 88% 不透明的深灰卡片
-      glassColor: const Color(0xE026282D),
-      thickness: 24,
-      refractiveIndex: 1.15,
-      edgeAbsorption: 0.015,
-      rimShade: 0,
-      rimShadeEnds: 0,
-      rimLight: 0.25,
+      // 约 60% 的深墨灰，夜间也能透出壁纸光斑
+      glassColor: const Color(0x991B1E24),
+      thickness: 32,
+      refractiveIndex: 1.24,
+      edgeAbsorption: 0.035,
+      chromaticAberration: 0.012,
+      rimShade: 0.35,
+      rimShadeEnds: 0.1,
+      rimLight: 1.0,
+      fresnelStrength: 0.4,
       shadow: const [
         BoxShadow(
-          color: Color(0x33000000),
-          blurRadius: 16,
-          offset: Offset(0, 6),
+          color: Color(0x40000000),
+          blurRadius: 20,
+          offset: Offset(0, 8),
         ),
       ],
     ),
@@ -99,9 +97,9 @@ class _GlassWallpaperLayer extends StatelessWidget {
 
   // 日间底色：偏冷的浅绿 → 浅蓝 → 暖米色
   static const List<Color> _lightBase = [
-    Color(0xFFF4F8F2),
-    Color(0xFFEAF2FA),
-    Color(0xFFF7F1E8),
+    Color(0xFFF1F7F2),
+    Color(0xFFE7F1FB),
+    Color(0xFFF8F0E4),
   ];
 
   // 夜间底色：深墨绿 → 深蓝 → 暗紫
@@ -125,16 +123,19 @@ class _GlassWallpaperLayer extends StatelessWidget {
         fit: StackFit.expand,
         children: dark
             ? [
-                _glow(const Alignment(-1.0, -1.0), 430, const Color(0xFF1F5237), 0.62),
-                _glow(const Alignment(1.0, -0.35), 400, const Color(0xFF1B3E6B), 0.55),
-                _glow(const Alignment(-0.95, 0.85), 380, const Color(0xFF4A3A1D), 0.48),
-                _glow(const Alignment(1.0, 1.0), 360, const Color(0xFF1F4A4A), 0.42),
+                _glow(const Alignment(-1.0, -1.0), 440, const Color(0xFF2B7A52), 0.68),
+                _glow(const Alignment(1.0, -0.4), 420, const Color(0xFF255C9E), 0.60),
+                _glow(const Alignment(-0.95, 0.9), 400, const Color(0xFF6B5024), 0.52),
+                _glow(const Alignment(1.0, 1.0), 380, const Color(0xFF2B6B6B), 0.48),
               ]
             : [
-                _glow(const Alignment(-1.0, -1.0), 430, const Color(0xFFB4E3C4), 0.62),
-                _glow(const Alignment(1.0, -0.35), 400, const Color(0xFFB4D5F5), 0.55),
-                _glow(const Alignment(-0.95, 0.85), 380, const Color(0xFFF6D8A4), 0.50),
-                _glow(const Alignment(1.0, 1.0), 360, const Color(0xFFD8EFC2), 0.48),
+                // 浅色光斑比旧版更饱和、更大，半透明玻璃卡片下能明显看到绿 / 蓝 /
+                // 暖橙的色块过渡，玻璃的折射与亮边才有内容可依托
+                _glow(const Alignment(-1.0, -1.0), 470, const Color(0xFF8FDCB2), 0.72),
+                _glow(const Alignment(1.0, -0.4), 430, const Color(0xFF8FC2F4), 0.66),
+                _glow(const Alignment(-0.95, 0.9), 420, const Color(0xFFF4C98D), 0.58),
+                _glow(const Alignment(1.0, 1.0), 400, const Color(0xFFA9E08A), 0.55),
+                _glow(const Alignment(0.05, 0.12), 320, const Color(0xFFEBC5E8), 0.32),
               ],
       ),
     );

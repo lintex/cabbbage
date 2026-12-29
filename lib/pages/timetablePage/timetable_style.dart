@@ -14,7 +14,11 @@ Color ttOnAccent(BuildContext context) => kTtAccent.on(context);
 
 Color ttAmberFg(BuildContext context) => kTtNowAccent.ink(context);
 
-Color ttCard(BuildContext context) => appSurface(context);
+/// 课表卡片 / 格子底色：浅色为透明白（不再是 4.5% 黑，避免整个表格发灰发暗），
+/// 深色为很淡的白色叠加。
+Color ttCard(BuildContext context) => appIsDark(context)
+    ? Colors.white.withValues(alpha: 0.08)
+    : Colors.white.withValues(alpha: 0.68);
 
 Color ttInk(BuildContext context) => appInk(context);
 
@@ -24,7 +28,7 @@ Color ttLine(BuildContext context) => appLine(context);
 
 Color ttGridLine(BuildContext context) => appIsDark(context)
     ? Colors.white.withValues(alpha: 0.10)
-    : Colors.black.withValues(alpha: 0.10);
+    : Colors.black.withValues(alpha: 0.08);
 
 Color ttSheetBg(BuildContext context) => appSurface(context);
 
@@ -37,7 +41,8 @@ Color ttAmberSoft(BuildContext context) =>
 
 Color ttDanger(BuildContext context) => appDanger(context);
 
-/// 课表单元格底色：今天所在列淡绿、当前节次所在行淡橙，交叉处叠加。
+/// 课表单元格底色：只输出一层半透明叠加色，铺在表格卡片底色（ttCard）上。
+/// 今天所在列淡绿、当前节次所在行淡橙，交叉处叠加。
 Color ttCellBg(
   BuildContext context, {
   bool today = false,
@@ -46,32 +51,30 @@ Color ttCellBg(
   bool timeCol = false,
 }) {
   final dark = ttDark(context);
-  var bg = ttCard(context);
+  var bg = Colors.transparent;
   if (header) {
     bg = Color.alphaBlend(
-      dark ? Colors.white.withValues(alpha: 0.035) : Colors.black.withValues(alpha: 0.025),
+      dark ? Colors.white.withValues(alpha: 0.04) : Colors.black.withValues(alpha: 0.028),
       bg,
     );
   }
   if (timeCol) {
     bg = Color.alphaBlend(
-      dark ? Colors.white.withValues(alpha: 0.025) : Colors.black.withValues(alpha: 0.02),
+      dark ? Colors.white.withValues(alpha: 0.03) : Colors.black.withValues(alpha: 0.022),
       bg,
     );
   }
   if (today) {
-    final alpha = header ? (dark ? 0.22 : 0.24) : (dark ? 0.13 : 0.16);
+    final alpha = header ? (dark ? 0.22 : 0.20) : (dark ? 0.13 : 0.15);
     bg = Color.alphaBlend(kTtAccent.base.withValues(alpha: alpha), bg);
   }
   if (now) {
-    final alpha = dark ? 0.14 : 0.15;
+    final alpha = dark ? 0.14 : 0.14;
     bg = Color.alphaBlend(kTtNowAccent.base.withValues(alpha: alpha), bg);
   }
   return bg;
 }
 
 /// 午休合并行底色。
-Color ttLunchBg(BuildContext context) => Color.alphaBlend(
-      kTtNowAccent.base.withValues(alpha: ttDark(context) ? 0.08 : 0.10),
-      ttCard(context),
-    );
+Color ttLunchBg(BuildContext context) =>
+    kTtNowAccent.base.withValues(alpha: ttDark(context) ? 0.09 : 0.10);

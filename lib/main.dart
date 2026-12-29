@@ -13,6 +13,7 @@ import 'package:get_storage/get_storage.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'theme/glass.dart';
 import 'controllers/font_scale_controller.dart';
+import 'controllers/page_menu_controller.dart';
 import 'controllers/health_controller.dart';
 import 'controllers/kit_controller.dart';
 import 'controllers/race_extra_controller.dart';
@@ -79,6 +80,7 @@ Future<void> main() async {
 
   // 注册全局控制器（本地 JSON 存储，不依赖 Isar 代码生成）
   Get.put(FontScaleController(), permanent: true);
+  Get.put(PageMenuController(), permanent: true);
   Get.put(WeatherController(), permanent: true);
   Get.put(HealthController(), permanent: true);
   Get.put(SexLifeController(), permanent: true);
@@ -106,8 +108,13 @@ Future<void> main() async {
     brightnessResolver: Theme.maybeBrightnessOf,
     // 用 App 自定义的液态玻璃主题：更不透明的奶白卡片 + 去掉左右轮廓线
     theme: appGlassTheme,
-    // 安卓机型差异大：自动按帧耗时在 minimal / standard / premium 之间调度
+    // 安卓机型差异大：自动按帧耗时在 minimal / standard / premium 之间调度，
+    // 下限锁在 standard —— 否则性能一般的机型会一路降到 minimal，玻璃只剩
+    // 一层纯色底，白天的液态玻璃效果就完全看不出来了
     adaptiveQuality: true,
+    adaptiveConfig: const GlassAdaptiveScopeConfig(
+      minQuality: GlassQuality.standard,
+    ),
     child: BetterFeedback(
     child: GetMaterialApp(
       title: '开笔记',

@@ -52,7 +52,7 @@
 | 笔记 | `/note` | 笔记列表（置顶优先、创建时间倒序，含图片记录），**每页 20 条，滚动到底部自动加载下一页**（取消原来的 50 条上限）；顶部**笔记搜索框**（160ms 防抖，按标题/正文/日期实时检索普通与置顶笔记，结果在列表位置展示，数据变化后自动刷新）。卡片为平铺半透明样式（不用液态玻璃边框，仅保留半透明底色 `glassFlatFill`）；卡片正文按编辑页同款所见即所得样式渲染 Markdown（标题 / 加粗 / 引用 / 行内代码），超过 5 行折叠为「… 展开 / 收起」；点击看详情、双击编辑、长按复制/删除，右上角菜单可置顶 |
 | 笔记详情 / 新建 / 编辑 | `/noteDetail`、`/newNote`、`/editNote` | **笔记详情页**（`/noteDetail`，支持 Note / id / Map 参数）：顶部标题栏 + 更多菜单（复制内容 / 转成笔记·待办·日记 / 删除），元信息卡（类型图标、置顶 / 喜欢 / 日记 / 待办 / 已完成 / 图片 / N图 / N字标签、创建时间、编辑时间），正文卡（17/1.85 阅读排版 Markdown、图片九宫格点击全屏预览、待办可勾选完成），底部固定操作栏（编辑 / 置顶 / 喜欢 / 分享），返回后自动刷新。编辑页：**300ms 防抖自动保存**、菜单支持 置顶 / 复制 / 保存 / 删除 / **笔记↔待办↔日记 互转**；工具栏支持加粗、行内代码、引用、粘贴；新建保存前校验非空；图片笔记详情直接显示图片 |
 | 待办 | `/todo` | 待办项为平铺半透明卡片（不用液态玻璃边框，仅保留半透明底色）、**圆形选择框**（未完成灰色空心圆 / 已完成主题绿实心圆 + 白色对勾）勾选切换完成、点击文字进入编辑弹窗（小标题 + 大输入框，灰色取消按钮 / 绿色保存按钮）、左滑删除（红色按钮内图标与「删除」一行显示，二次确认）或长按弹出编辑 / 删除面板、未完成优先排序；**每页 20 条，滚动到底部自动加载下一页**（取消原来的 50 条上限）；右下角浮动按钮新增 |
-| 健康记录 | `/health` | 四 Tab：**体重**（滑块记录 ±5 斤区间、可补录前 3 天、近 30 天曲线、历史日增减、删除）；**锻炼**（俯卧撑/仰卧起坐/深蹲/哑铃弯举/跑步 km/骑行 km + 每日步数 + 备注，力量与有氧两张归一化曲线，含均值虚线）；**饮食**（三餐饱腹度 0-10 + 备注，30 天三色曲线）；**日历**（按日格展示三环健康数据）。每天一条，按日期覆盖 |
+| 健康记录 | `/health` | 四 Tab：**体重**（单位统一为斤，滑块以上一次记录为基准 ±10 斤、0.1 斤步进，可补录前 3 天、近 30 天曲线、历史日增减、删除；旧版按公斤数值保存的记录读取时自动 ×2 换算为斤）；**锻炼**（俯卧撑/仰卧起坐/深蹲/哑铃弯举/跑步 km/骑行 km + 每日步数 + 备注，力量与有氧两张归一化曲线，含均值虚线）；**饮食**（三餐饱腹度 0-10 + 备注，30 天三色曲线）；**日历**（按日格展示三环健康数据）。每天一条，按日期覆盖 |
 | 性生活记录 | `/sexlife` | 日历视图记录每次性生活时间、方式多选（17 项）、硬度五星、愉悦度五星；支持记录月经开始/结束日期，并在日历中标记经期、推算排卵日与易孕期；已接入云同步 |
 | 喝酒记录 | `/drink` | 列表 / 日历双视图；记录日期、主人家、跟谁喝（多选，可搜索新增并保存常用人名）、地点、白酒(两)、白酒牌子、几瓶啤酒、啤酒品牌、醉酒程度五星、花费、备注；已接入云同步 |
 | 马拉松比赛助手 | `/marathon` | 升级版：**列表 / 月历双视图**；三组折叠（已确定 / 未确定 / 已过期）；**11 种比赛状态**（未开始/已中签/执裁/待抽签/已完赛/报名中/候补中签/未报名/未中签/弃赛/退赛）；抽签日期 + 「距抽签 N 天」提示；列表视图**每页 20 条，滚动到底部自动加载下一批**（日历视图仍用全量赛事）；新增 / 编辑 / 删除；点击日历里的周日空档可直接按该日期新建 |
@@ -63,12 +63,13 @@
 | 田协等级 | `/rank` | 内置中国田协大众选手等级标准（马拉松/半程马拉松/10公里/5公里 × 男/女 × 8 个年龄组）；输入年龄与完赛时间给出 精英级 / 一级 / 二级 / 未达标 及三档标准线 |
 | 参赛清单 | `/checklist` | 默认 6 大分类 65 项参赛物品；勾选、新增/编辑/删除、拖动排序（含跨分类拖动）、全部展开/收起、全部取消勾选（列表底部）；标题栏随列表滚动，无顶部进度概览与恢复默认；编辑模式开关 |
 | 小西语录 | `/quotes` | 语录增删（带日期）；仪表盘页脚随机展示一条 |
-| 课程表 | `/timeTable` | **可编辑**周课表：周一~周五（5 列）× 默认 8 节；点击左侧节次修改上课时间，点击格子编辑班级/老师/地点（可清空）；当前正在上课的节次自动淡红高亮；数据自动持久化 |
+| 课程表 | `/timeTable` | **可编辑**周课表：周一~周五（5 列）× 默认 8 节；顶部摘要条与整个课表网格都用 `GlassPanel` 液态玻璃卡片（浅色为透明白底，不再发灰发暗）；点击左侧节次修改上课时间，点击格子编辑班级/老师/地点（可清空）；当前正在上课的节次自动淡红高亮；数据自动持久化 |
 | 尺子 | `/ruler` | 按屏幕**真实物理 DPI** 换算的 `cm` / `inch` 双刻度尺（`CustomPainter` 绘制）；右下角校准按钮可对照真实尺子微调（倍率存 `rulerScaleFactor`） |
 | 设置 | `/settings` | 昵称修改、**云端同步入口**、**自动切换黑夜模式（真正跟随系统）**、手动黑夜模式、**字体三档（小 0.88× / 中 1.00× / 大 1.16×，全局生效）**、**导出全部数据为 Markdown（可选保存文件夹，各分类一个 .md）**、系统管理、关于 |
 | 云端同步 | `/cloud` | 注册 / 登录 / 登出（登录态本地持久化，重启免登录）；展示同步状态、待同步条数、上次同步时间；手动「立即同步」、自动同步开关、**清理云端孤儿图片**；账号冲突时按记录最后修改时间 LWW 合并；图片笔记连原图一起同步（Cloudflare R2，单张 ≤ 10MB）；换账号需确认清空本机数据。服务端代码在 `cloudflare/`，部署见 `docs/cloud-sync.md` |
 | 关于 | `/about` | 版本号、检查更新（读取 GitHub Releases 最新版本，可下载 APK 并调起系统安装器自动更新，下载中显示进度/支持取消，自动处理「安装未知应用」授权）；**连点 logo 7 次** 可进入隐藏的 `/manage` 管理页 |
-| 全部功能 | `/grid` | 功能宫格聚合入口（记录与效率 / 跑步工具 两组） |
+| 全部功能 | `/grid` | 功能宫格聚合入口：**按自定义分组与排序展示全部 18 个页面**（默认「记录与效率 / 跑步工具 / 更多」三组；空分组不显示）；右上角按钮直达自定义菜单 |
+| 自定义菜单 | `/pageMenu`、`/pageGroup` | **抽屉栏 Tab**：开关每个页面是否显示 + 拖动右侧手柄排序（「全部功能」「反馈」固定在抽屉底部）；**全部功能 Tab**：分组拖动排序、新建 / 重命名 / 删除分组（删除时组内页面并入剩余第一个分组），点进分组可拖动组内页面排序、添加页面（从其他分组移入）、移到其他分组；配置存 `page_menu_v1`（JSON 字符串）并随云端同步；入口：抽屉顶部调节按钮、设置 → 自定义菜单、全部功能右上角 |
 | 欢迎页 | `/welcome` | 首次运行 / 新构建号首次启动时展示，写入默认配置与示例数据（仅当本地无赛事/无笔记时） |
 | 404 | `/notFound` | 未知路由兜底 |
 
@@ -115,6 +116,7 @@ cabbbage/
 │   │   ├── timetable_controller.dart# 可编辑课程表
 │   │   ├── race_extra_controller.dart # 赛事扩展字段（状态/类型/抽签）
 │   │   ├── race_record_controller.dart # 参赛记录（本地 JSON 存储、已完赛自动添加/去重）
+│   │   ├── page_menu_controller.dart # 页面注册表 kAppPages + 抽屉显示/排序 + 全部功能分组/排序（page_menu_v1）
 │   │   └── font_scale_controller.dart # 全局字体档位
 │   ├── models/
 │   │   ├── database.dart            # Isar 封装 + 响应式列表 + 全部 CRUD（Note / Marathon）
@@ -148,7 +150,9 @@ cabbbage/
 │   │   ├── timetable_page.dart      # 可编辑课程表
 │   │   ├── ruler_page.dart          # 尺子
 │   │   ├── rulerPage/               # display_metrics.dart（读取真实 DPI）
-│   │   ├── grid_page.dart           # 全部功能宫格
+│   │   ├── grid_page.dart           # 全部功能宫格（按自定义分组与排序渲染）
+│   │   ├── page_menu_page.dart      # 自定义菜单（抽屉栏显示/排序 + 全部功能分组管理）
+│   │   ├── page_group_edit_page.dart # 分组编辑（组内页面排序、添加/移动、重命名、删除分组）
 │   │   ├── settings_page.dart       # 设置页
 │   │   ├── manage_page.dart         # 隐藏管理页（系统管理/测试用：本地版本号、设备 UUID 查看与复制等）
 │   │   ├── about_page.dart          # 关于 / 检查更新
@@ -266,13 +270,14 @@ Isar 的 `Marathon` 模型字段保持不变（避免手改生成代码），赛
 
 | 存储 key | Controller | 内容 |
 | --- | --- | --- |
-| `health_weights` / `health_exercises` / `health_diets` | `HealthController` | 体重（斤，date 唯一）、锻炼（6 项指标 + note）、饮食（三餐饱腹度 0-10 + note） |
+| `health_weights` / `health_exercises` / `health_diets` | `HealthController` | 体重（斤，date 唯一；旧版 <100 的公斤数值读取时自动换算为斤）、锻炼（6 项指标 + note）、饮食（三餐饱腹度 0-10 + note） |
 | `quotes_list` | `QuoteController` | 语录列表；首次为空时写入 5 条默认语录 |
 | `kit_panels` | `KitController` | 参赛清单分类与物品（首次为空时写入 6 类 65 项种子） |
 | `timetable_v1` | `TimetableController` | 课表：days（周一~周五）、periods（节次+时间）、cells（`"节次_星期"` → 班级/老师/地点） |
 | `race_extras` | `RaceExtraController` | 赛事 id → `{events, raceStatus, lotteryDate, lotteryTime}` |
 | `race_records` | `RaceRecordController` | 参赛记录列表（按 `no` 升序）；首次无数据时写入 66 场种子；字段与 `RaceRecord.toJson()` 一致；已接入云同步 |
 | `font_level` | `FontScaleController` | `small` / `medium` / `large` |
+| `page_menu_v1` | `PageMenuController` | 抽屉栏每个页面的显示开关与顺序、全部功能的分组与组内页面顺序（JSON 字符串；缺省/旧数据自动与 `kAppPages` 对齐，新页面归入「更多」） |
 | `rulerScaleFactor` | 尺子页 | 尺子刻度校准倍率（默认 `1.0`，范围 `0.85`–`1.15`） |
 | `autoDarkMode` / `isDarkMode` / `userName` / `uuid` 等 | 设置页 / 抽屉 | 主题与个人配置 |
 
@@ -320,7 +325,7 @@ Isar 的 `Marathon` 模型字段保持不变（避免手改生成代码），赛
 - **清理云端孤儿图片**：同步页手动按钮（确认后执行）：先同步一次拉全图片笔记，再用 `GET /api/files` 列出自己 R2 前缀下的文件，删除未被任何图片笔记引用且上传超过 24 小时的文件（上传时间未知的不删，本机图片不动）。
 - **离线与重试**：本地读写永远不依赖网络；网络异常 / 5xx 时按 10s、30s、1m、3m、5m 退避重试，回前台与每 45 秒也会自动同步（同步页可关自动同步或手动立即同步）。
 - **账号切换**：本机数据首次绑定账号后记录 `cloud_owner_uid`；登录其他账号会弹窗确认「清空本机数据并以新账号云端为准」，首轮只拉取不上传，避免串号。新设备 / 重装后首次登录已有账号时会先探测云端：云端为空则上传本机数据；云端已有数据则先拉取云端，语录 / 清单 / 课表以云端为准，不重复上传默认种子。
-- **同步范围**：笔记 / 待办 / 日记 / 图片记录（含图片附件）、马拉松赛事及扩展状态、参赛记录、体重 / 锻炼 / 饮食、语录、参赛清单、课程表、`userName` / `font_level` / `rulerScaleFactor` / `autoDarkMode` / `isDarkMode`；**不同步** `uuid` / 版本号等设备信息。
+- **同步范围**：笔记 / 待办 / 日记 / 图片记录（含图片附件）、马拉松赛事及扩展状态、参赛记录、体重 / 锻炼 / 饮食、语录、参赛清单、课程表、`userName` / `font_level` / `rulerScaleFactor` / `autoDarkMode` / `isDarkMode` / `page_menu_v1`；**不同步** `uuid` / 版本号等设备信息。
 - **集合与 record_id 映射**：`notes`、`marathons` 用本地 id → 云端 uuid 映射（`cloud_map_notes` / `cloud_map_marathons`）；`race_extras` 按赛事云端 uuid；`race_records` 用记录自身的 `id`（种子固定为 `rr_seed_001`–`rr_seed_066`，多设备不重复）；`health_*` 用日期；`quotes` / `kit_panels` 用条目 id；`timetable` 固定 `default`；`settings` 用设置 key（服务端数据写回本地时有白名单校验）；图片附件用 R2 文件名（本地 `cloud_image_paths` 记录映射、`cloud_uploaded_images` 记录已上传）。
 
 ---
@@ -414,8 +419,10 @@ flutter test
 | `glassFill` / `glassStroke` | 轻量半透明填充 / 描边色，给日历格子、分段条、输入框等大量重复的小色块用（不跑着色器，省性能） | `colorScheme.primary` / `surface` 纯色底 |
 | `glassFlatFill` | 平铺卡片的半透明底色（深色白 10% / 浅色白 58%），给待办、笔记等不用液态玻璃边框的列表卡片用 | `GlassPanel` |
 
-- 启动入口：`main.dart` 用 `LiquidGlassWidgets.wrap(theme: appGlassTheme, adaptiveQuality: true, brightnessResolver: Theme.maybeBrightnessOf, child: …)` 开启，全局主题 `lib/theme/theme.dart` 把 Scaffold / AppBar / Drawer 底色都设为透明，让壁纸透出来。
-- 全局玻璃主题 `appGlassTheme`（定义在 `lib/theme/glass.dart`，基于官方 ios27 预设微调）：去掉 `rimShade` 轮廓线并压低 `rimLight` / 边缘折射带，玻璃组件四周不再出现明显的左右边线；底色不透明度提高到约 88%（日间奶白 `0xE3F6F7F9`、夜间深灰 `0xE026282D`），文字更清晰，并用柔和投影区分卡片与壁纸；浅色 `glassFill` / `glassStroke` 改为极淡中性灰（黑 4.5% / 7%），在实色卡片上仍有层次。
+- 启动入口：`main.dart` 用 `LiquidGlassWidgets.wrap(theme: appGlassTheme, adaptiveQuality: true, adaptiveConfig: GlassAdaptiveScopeConfig(minQuality: GlassQuality.standard), brightnessResolver: Theme.maybeBrightnessOf, child: …)` 开启，全局主题 `lib/theme/theme.dart` 把 Scaffold / AppBar / Drawer 底色都设为透明，让壁纸透出来。质量下限锁在 `standard`，避免性能一般的机型被自适应降到 `minimal` 后玻璃只剩一层纯色底。
+- 全局玻璃主题 `appGlassTheme`（定义在 `lib/theme/glass.dart`，基于官方 ios27 预设微调）：白天/夜间都保留明显液态玻璃质感 —— 玻璃底色约 60% 透明度（日间透明白 `0x9EF8FAFC`、夜间深墨灰 `0x991B1E24`），能透出壁纸光斑；`thickness: 32` + `refractiveIndex: 1.24` + `edgeAbsorption` 恢复边缘折光带；`rimLight`（0.9 / 1.0）+ `fresnelStrength`（0.35 / 0.4）做通透亮边，`rimShade` 只留很淡的暗边（0.22 / 0.35）避免旧版左右两条深色竖线；浅色壁纸光斑（绿 / 蓝 / 暖橙 / 黄绿 + 少量粉紫）比旧版更饱和、更大，给玻璃提供可折射的底色层次。
+- 课程表网格用 `GlassPanel` + 透明白底；单元格只叠半透明高亮（今天淡绿、当前节淡橙、表头/时间列极淡灰），不再叠在 4.5% 黑底上，浅色模式表格不再发灰发暗。
+- 浅色 `glassFill` / `glassStroke` 仍为极淡中性灰（黑 4.5% / 7%），用在卡片内的输入框、小色块上。
 - 按钮形状：`GlassButton.custom` 不传 `shape` 时默认是 `LiquidOval`（正椭圆），宽按钮会被拉成扁椭圆，所以 `MyButton` 统一显式指定超椭圆胶囊 `LiquidRoundedSuperellipse(borderRadius: 1000)`；FAB / 圆形图标按钮保持 1:1 正方形 + `LiquidOval`（正圆）。
 - 依赖：`liquid_glass_widgets: ^1.33.0`（要求 **Flutter ≥ 3.41**；Flutter 官方 `flutter/packages` 的 `liquid_glass` 分支（`cupertino_ui` 包内）尚未发布到 pub.dev，社区包是目前可用的事实标准）。
 - 工具链：已从 Flutter 3.24.5 升级到 **Flutter 3.50.4（Dart 3.14.4）**，配套 Gradle 9.5 / AGP 9.3.1 / Kotlin 2.4.20 / compileSdk 36（Android SDK 新增 `platforms;android-36`、`build-tools;36.0.0`）；旧 SDK 保留在 `~/development/flutter-3.24.5-old`。
@@ -480,7 +487,8 @@ flutter pub cache clean  # 清 Flutter 包缓存（谨慎，会影响其他项�
 | 课程表默认时间 / 单元格 / 高亮 | `lib/controllers/timetable_controller.dart`、`lib/pages/timetable_page.dart` |
 | 尺子刻度绘制 | `lib/pages/ruler_page.dart` |
 | 设置页 / 字体档位 / 主题切换 | `lib/pages/settings_page.dart`、`lib/controllers/font_scale_controller.dart` |
-| 新增页面 | `lib/pages/` 新建 + `lib/routes.dart` 注册路由 + 在 `my_drawer.dart` 或 `grid_page.dart` 加入口 |
+| 新增页面 | `lib/pages/` 新建 + `lib/routes.dart` 注册路由 + 在 `lib/controllers/page_menu_controller.dart` 的 `kAppPages` 加一条（自动进入抽屉自定义、全部功能分组与自定义菜单） |
+| 抽屉栏 / 全部功能分组与排序 | `lib/controllers/page_menu_controller.dart`、`lib/pages/page_menu_page.dart`、`lib/pages/page_group_edit_page.dart`、`lib/components/my_drawer.dart`、`lib/pages/grid_page.dart`、`lib/components/my_reorder_tile.dart` |
 | 全局配色 / 日夜主题 | `lib/theme/app_colors.dart`（统一调色板）、`lib/theme/theme.dart`（Material 主题映射） |
 | 通用组件 | `lib/components/my_*.dart` |
 | 日期/倒计时/UUID/图片落盘 | `lib/tools/tools.dart` |
@@ -492,7 +500,7 @@ flutter pub cache clean  # 清 Flutter 包缓存（谨慎，会影响其他项�
 
 1. 在 `lib/pages/` 下创建页面（遵循 `const XxxPage({super.key})` 写法）；
 2. 在 `lib/routes.dart` 的 `Routes.pages` 中新增 `GetPage`，通常带上 `binding: ControllerBind()`；
-3. 在抽屉 `lib/components/my_drawer.dart` 或宫格 `lib/pages/grid_page.dart` 添加入口；
+3. 在 `lib/controllers/page_menu_controller.dart` 的 `kAppPages` 注册一条（抽屉栏 / 全部功能 / 自定义菜单共用这一份注册表）；
 4. 页内 AppBar 优先用 `MyAppBar(title: '标题')`，并复用 `MySectionCard` / `MyInputField` / `MyLineChart` 保持风格统一。
 
 ### 组件命名约定

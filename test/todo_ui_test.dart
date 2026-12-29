@@ -35,7 +35,7 @@ void main() {
           ),
           textScale: scale,
         ));
-        final checkboxCenter = tester.getCenter(find.byType(Checkbox)).dy;
+        final checkboxCenter = tester.getCenter(find.byKey(const ValueKey('my-checkbox-circle'))).dy;
         final textCenter = tester.getCenter(find.text('玻璃界面')).dy;
         expect((checkboxCenter - textCenter).abs(), lessThan(0.6));
       });
@@ -51,7 +51,7 @@ void main() {
           fullText: true,
         ),
       ));
-      final checkboxCenter = tester.getCenter(find.byType(Checkbox)).dy;
+      final checkboxCenter = tester.getCenter(find.byKey(const ValueKey('my-checkbox-circle'))).dy;
       final paragraph = tester.renderObject<RenderParagraph>(find.text(text));
       final firstCharBox = paragraph.getBoxesForSelection(
         const TextSelection(baseOffset: 0, extentOffset: 1),

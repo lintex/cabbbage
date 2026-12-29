@@ -177,61 +177,60 @@ class _TimetablePageState extends State<TimetablePage> {
       child: Obx(() {
         final count = c.periods.length;
         final dayLabel = c.visibleDaysLabel;
-        return Material(
-          color: ttCard(context),
-          borderRadius: BorderRadius.circular(14),
+        return GlassPanel(
+          width: double.infinity,
+          borderRadius: 14,
           clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: _openSettings,
-            child: Container(
-              padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: ttLine(context), width: 0.8),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 28,
-                    height: 28,
-                    decoration: BoxDecoration(
-                      color: ttAccentSoft(context),
-                      borderRadius: BorderRadius.circular(9),
-                    ),
-                    child: Icon(
-                      Icons.tune_rounded,
-                      size: 16,
-                      color: ttAccent(context),
-                    ),
-                  ),
-                  const SizedBox(width: 9),
-                  Expanded(
-                    child: Text(
-                      '每天 $count 节 · $dayLabel',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: ttInk(context),
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: _openSettings,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 28,
+                      height: 28,
+                      decoration: BoxDecoration(
+                        color: ttAccentSoft(context),
+                        borderRadius: BorderRadius.circular(9),
+                      ),
+                      child: Icon(
+                        Icons.tune_rounded,
+                        size: 16,
+                        color: ttAccent(context),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    '设置',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
+                    const SizedBox(width: 9),
+                    Expanded(
+                      child: Text(
+                        '每天 $count 节 · $dayLabel',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: ttInk(context),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      '设置',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: ttAccent(context),
+                      ),
+                    ),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      size: 17,
                       color: ttAccent(context),
                     ),
-                  ),
-                  Icon(
-                    Icons.chevron_right_rounded,
-                    size: 17,
-                    color: ttAccent(context),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -245,11 +244,8 @@ class _TimetablePageState extends State<TimetablePage> {
     final today = _now.weekday - 1;
     final current = _currentPeriodIndex(periods);
     final compact = days.length >= 6;
-    return Container(
-      decoration: BoxDecoration(
-        color: ttCard(context),
-        borderRadius: BorderRadius.circular(16),
-      ),
+    return GlassPanel(
+      borderRadius: 16,
       clipBehavior: Clip.antiAlias,
       child: DecoratedBox(
         position: DecorationPosition.foreground,

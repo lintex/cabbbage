@@ -79,6 +79,7 @@ class MyCheckbox extends StatelessWidget {
               height: _checkboxSize,
               child: Center(
                 child: AnimatedContainer(
+                  key: const ValueKey('my-checkbox-circle'),
                   duration: const Duration(milliseconds: 180),
                   curve: Curves.easeOut,
                   width: _circleSize,
