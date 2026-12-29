@@ -310,59 +310,54 @@ class _NoteDetailPageState extends State<NoteDetailPage> {
     final created = note.createdTime;
     final edited = note.lastEditedTime;
     final sub = noteSub(context);
-    return GlassPanel(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(14, 13, 14, 13),
-      borderRadius: 20,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: noteTint(context, accent),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(_typeIcon(note), size: 21, color: accent.ink(context)),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: noteTint(context, accent),
+                borderRadius: BorderRadius.circular(12),
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 2),
-                  child: Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: _statusPills(note, charCount),
-                  ),
+              child: Icon(_typeIcon(note), size: 21, color: accent.ink(context)),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: _statusPills(note, charCount),
                 ),
               ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Icon(Icons.schedule_rounded, size: 13, color: sub),
-              const SizedBox(width: 4),
-              Expanded(
-                child: Text(
-                  created == null ? '' : _dateTimeText(created),
-                  style: TextStyle(fontSize: 11.5, color: sub, height: 1.3),
-                ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Icon(Icons.schedule_rounded, size: 13, color: sub),
+            const SizedBox(width: 4),
+            Expanded(
+              child: Text(
+                created == null ? '' : _dateTimeText(created),
+                style: TextStyle(fontSize: 11.5, color: sub, height: 1.3),
               ),
-              if (_isEdited(note) && edited != null)
-                Text(
-                  '编辑于 ${_dateTimeText(edited)}',
-                  style: TextStyle(fontSize: 11.5, color: sub, height: 1.3),
-                ),
-            ],
-          ),
-        ],
-      ),
+            ),
+            if (_isEdited(note) && edited != null)
+              Text(
+                '编辑于 ${_dateTimeText(edited)}',
+                style: TextStyle(fontSize: 11.5, color: sub, height: 1.3),
+              ),
+          ],
+        ),
+      ],
     );
   }
 
@@ -421,7 +416,7 @@ class _NoteDetailPageState extends State<NoteDetailPage> {
     );
   }
 
-  Widget _contentCard(Note note) {
+  Widget _contentCard(Note note, int charCount) {
     final ink = noteInk(context);
     final sub = noteSub(context);
     final isImageNote = note.cabId == 8;
@@ -472,11 +467,15 @@ class _NoteDetailPageState extends State<NoteDetailPage> {
 
     return GlassPanel(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 18),
       borderRadius: 22,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          _metaHeader(note, charCount),
+          const SizedBox(height: 12),
+          Container(height: 1, color: appLine(context)),
+          const SizedBox(height: 14),
           if (isTodo) ...[
             _todoToggle(note),
             if (hasText || hasImages) const SizedBox(height: 14),
@@ -656,13 +655,7 @@ class _NoteDetailPageState extends State<NoteDetailPage> {
           Expanded(
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-              child: Column(
-                children: [
-                  _metaHeader(note, charCount),
-                  const SizedBox(height: 12),
-                  _contentCard(note),
-                ],
-              ),
+              child: _contentCard(note, charCount),
             ),
           ),
           _bottomBar(note, canShare),
