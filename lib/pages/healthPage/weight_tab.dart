@@ -124,46 +124,54 @@ class _WeightTabState extends State<WeightTab> {
                 child: Column(
                   children: [
                     Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         _StepButton(
                           icon: Icons.remove_rounded,
                           onTap: () => _step(-0.1),
                         ),
-                        const SizedBox(width: 16),
-                        Column(
-                          children: [
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.baseline,
-                              textBaseline: TextBaseline.alphabetic,
-                              children: [
-                                Text(
-                                  _value.toStringAsFixed(2),
-                                  style: TextStyle(
-                                    fontSize: 42,
-                                    fontWeight: FontWeight.w700,
-                                    height: 1.0,
-                                    color: healthInk(context),
-                                    fontFeatures: const [
-                                      FontFeature.tabularFigures()
-                                    ],
-                                  ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            children: [
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Row(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.baseline,
+                                  textBaseline: TextBaseline.alphabetic,
+                                  children: [
+                                    Text(
+                                      _value.toStringAsFixed(2),
+                                      style: TextStyle(
+                                        fontSize: 42,
+                                        fontWeight: FontWeight.w700,
+                                        height: 1.0,
+                                        color: healthInk(context),
+                                        fontFeatures: const [
+                                          FontFeature.tabularFigures()
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(width: 5),
+                                    Text(
+                                      '斤',
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        color: healthSub(context),
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                                const SizedBox(width: 5),
-                                Text(
-                                  '斤',
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    color: healthSub(context),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 5),
-                            _DeltaLine(delta: delta),
-                          ],
+                              ),
+                              const SizedBox(height: 5),
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: _DeltaLine(delta: delta),
+                              ),
+                            ],
+                          ),
                         ),
-                        const SizedBox(width: 16),
+                        const SizedBox(width: 10),
                         _StepButton(
                           icon: Icons.add_rounded,
                           onTap: () => _step(0.1),
@@ -198,12 +206,16 @@ class _WeightTabState extends State<WeightTab> {
                       padding: const EdgeInsets.symmetric(horizontal: 6),
                       child: Row(
                         children: [
-                          Text(
-                            '每天一条 · 松手自动保存',
-                            style: TextStyle(
-                                fontSize: 10.5, color: healthSub(context)),
+                          Expanded(
+                            child: Text(
+                              '每天一条 · 松手自动保存',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                  fontSize: 10.5, color: healthSub(context)),
+                            ),
                           ),
-                          const Spacer(),
+                          const SizedBox(width: 8),
                           Text(
                             '${_min.toStringAsFixed(0)} ~ ${_max.toStringAsFixed(0)} 斤',
                             style: TextStyle(
@@ -349,7 +361,10 @@ class _WeightTabState extends State<WeightTab> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Row(
+                              Wrap(
+                                spacing: 5,
+                                runSpacing: 2,
+                                crossAxisAlignment: WrapCrossAlignment.center,
                                 children: [
                                   Text(
                                     healthWeekday(rec.date),
@@ -359,8 +374,7 @@ class _WeightTabState extends State<WeightTab> {
                                       color: healthInk(context),
                                     ),
                                   ),
-                                  if (rel.isNotEmpty) ...[
-                                    const SizedBox(width: 5),
+                                  if (rel.isNotEmpty)
                                     Text(
                                       rel,
                                       style: TextStyle(
@@ -369,7 +383,6 @@ class _WeightTabState extends State<WeightTab> {
                                         color: kHealthAccent.ink(context),
                                       ),
                                     ),
-                                  ],
                                 ],
                               ),
                               const SizedBox(height: 2),

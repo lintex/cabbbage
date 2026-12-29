@@ -3,6 +3,7 @@ import 'package:cabbbage/components/my_section_card.dart';
 import 'package:cabbbage/controllers/health_controller.dart';
 import 'package:cabbbage/pages/healthPage/health_style.dart';
 import 'package:cabbbage/theme/app_colors.dart';
+import 'package:cabbbage/theme/glass.dart';
 import 'package:cabbbage/tools/tools.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -178,49 +179,42 @@ class _HealthCalendarTabState extends State<HealthCalendarTab> {
                   ],
                 ),
                 const SizedBox(height: 6),
-                LayoutBuilder(
-                  builder: (context, constraints) {
-                    const gap = 4.0;
-                    const iconSize = 11.0;
-                    const iconGap = 2.0;
-                    // 按格子宽度估算一行能放几个小图标；高度按最坏情况（11 个
-                    // 图标全亮）预留，窄屏或大字号下也不会溢出。
-                    final cellWidth = (constraints.maxWidth - gap * 6) / 7;
-                    final innerWidth =
-                        (cellWidth - 4).clamp(1.0, double.infinity);
-                    final perRow = ((innerWidth + iconGap) / (iconSize + iconGap))
-                        .floor()
-                        .clamp(1, 11);
-                    final rows = (11 / perRow).ceil();
-                    final cellHeight = 4 +
-                        11 +
-                        2 +
-                        rows * iconSize +
-                        (rows - 1) * iconGap +
-                        4;
-                    return GridView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      padding: EdgeInsets.zero,
-                      itemCount: totalCells,
-                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 7,
-                        mainAxisSpacing: gap,
-                        crossAxisSpacing: gap,
-                        mainAxisExtent: cellHeight,
-                      ),
-                      itemBuilder: (context, index) {
-                        final marks = cells[index];
-                        final day = index - leading + 1;
-                        if (day < 1 || day > daysInMonth) {
-                          return const SizedBox.shrink();
-                        }
-                        final date = DateTime(month.year, month.month, day);
-                        return _buildDayCell(
-                            context, day, date, marks, todayKey, todayDate);
-                      },
-                    );
-                  },
+                MediaQuery(
+                  data: MediaQuery.of(context)
+                      .copyWith(textScaler: TextScaler.noScaling),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      const gap = 4.0;
+                      const iconSize = 11.0;
+                      const iconGap = 2.0;
+                      final cellWidth = (constraints.maxWidth - gap * 6) / 7;
+                      final innerWidth =
+                          (cellWidth - 4).clamp(1.0, double.infinity);
+                      final perRow = ((innerWidth + iconGap) /
+                              (iconSize + iconGap))
+                          .floor()
+                          .clamp(1, 11);
+                      final weekCount = (totalCells / 7).ceil();
+                      return Column(
+                        children: [
+                          for (var w = 0; w < weekCount; w++) ...[
+                            if (w > 0) const SizedBox(height: gap),
+                            _buildWeekRow(
+                              context,
+                              w,
+                              cells,
+                              leading,
+                              month,
+                              daysInMonth,
+                              todayKey,
+                              todayDate,
+                              perRow,
+                            ),
+                          ],
+                        ],
+                      );
+                    },
+                  ),
                 ),
                 const SizedBox(height: 12),
                 const Wrap(
@@ -249,8 +243,86 @@ class _HealthCalendarTabState extends State<HealthCalendarTab> {
     );
   }
 
-  Widget _buildDayCell(BuildContext context, int day, DateTime date,
-      List<_CalendarMark> marks, String todayKey, DateTime todayDate) {
+  /// 一行 7 天。这一周里图标最多的一天决定整行高度：没有图标或图标少的周
+  /// 会明显变矮，不再按「每天都有 11 个图标」预留一大块空白。
+  Widget _buildWeekRow(
+    BuildContext context,
+    int weekIndex,
+    List<List<_CalendarMark>> cells,
+    int leading,
+    DateTime month,
+    int daysInMonth,
+    String todayKey,
+    DateTime todayDate,
+    int perRow,
+  ) {
+    const gap = 4.0;
+    const iconSize = 11.0;
+    const iconGap = 2.0;
+    final start = weekIndex * 7;
+    var maxMarks = 0;
+    for (var i = 0; i < 7; i++) {
+      final idx = start + i;
+      if (idx >= cells.length) break;
+      final n = cells[idx].length;
+      if (n > maxMarks) maxMarks = n;
+    }
+    final rows = maxMarks == 0 ? 0 : (maxMarks / perRow).ceil();
+    final double height = 5.0 +
+        11.0 +
+        (rows == 0 ? 0.0 : 2.0 + rows * iconSize + (rows - 1) * iconGap) +
+        5.0;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (var i = 0; i < 7; i++) ...[
+          if (i > 0) const SizedBox(width: gap),
+          Expanded(
+            child: _buildWeekCell(
+              context,
+              start + i,
+              cells,
+              leading,
+              month,
+              daysInMonth,
+              todayKey,
+              todayDate,
+              height,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildWeekCell(
+    BuildContext context,
+    int idx,
+    List<List<_CalendarMark>> cells,
+    int leading,
+    DateTime month,
+    int daysInMonth,
+    String todayKey,
+    DateTime todayDate,
+    double height,
+  ) {
+    if (idx >= cells.length) return SizedBox(height: height);
+    final day = idx - leading + 1;
+    if (day < 1 || day > daysInMonth) return SizedBox(height: height);
+    final date = DateTime(month.year, month.month, day);
+    return _buildDayCell(
+        context, day, date, cells[idx], todayKey, todayDate, height);
+  }
+
+  Widget _buildDayCell(
+    BuildContext context,
+    int day,
+    DateTime date,
+    List<_CalendarMark> marks,
+    String todayKey,
+    DateTime todayDate,
+    double height,
+  ) {
     final isToday = Tools.fmtYMD(date) == todayKey;
     final inFuture = date.isAfter(todayDate);
     final dateColor = isToday
@@ -261,13 +333,16 @@ class _HealthCalendarTabState extends State<HealthCalendarTab> {
                 ? healthInk(context)
                 : healthSub(context)));
     return Container(
+      height: height,
       decoration: BoxDecoration(
-        color: isToday ? kHealthAccent.tint(context) : Colors.transparent,
+        color: isToday
+            ? kHealthAccent.tint(context, lightAlpha: 0.18, darkAlpha: 0.26)
+            : glassFill(context),
         borderRadius: BorderRadius.circular(10),
       ),
       child: Column(
         children: [
-          const SizedBox(height: 4),
+          const SizedBox(height: 5),
           Text(
             '$day',
             style: TextStyle(
@@ -278,28 +353,25 @@ class _HealthCalendarTabState extends State<HealthCalendarTab> {
               fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
-          const SizedBox(height: 2),
-          Expanded(
-            child: Align(
-              alignment: Alignment.topCenter,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 2),
-                child: Wrap(
-                  alignment: WrapAlignment.center,
-                  spacing: 2,
-                  runSpacing: 2,
-                  children: [
-                    for (final mark in marks)
-                      Icon(
-                        mark.icon,
-                        size: 11,
-                        color: mark.accent.ink(context),
-                      ),
-                  ],
-                ),
+          if (marks.isNotEmpty) ...[
+            const SizedBox(height: 2),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 2),
+              child: Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 2,
+                runSpacing: 2,
+                children: [
+                  for (final mark in marks)
+                    Icon(
+                      mark.icon,
+                      size: 11,
+                      color: mark.accent.ink(context),
+                    ),
+                ],
               ),
             ),
-          ),
+          ],
         ],
       ),
     );

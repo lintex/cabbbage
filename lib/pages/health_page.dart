@@ -66,22 +66,26 @@ class _HealthPageState extends State<HealthPage>
         centerTitle: true,
         leading: const GlassBackButton(),
       ),
-      body: Column(
-        children: [
-          _HealthOverview(controller: _c, onTapTab: _goTab),
-          _HealthTabBar(index: _index, onChanged: _goTab),
-          Expanded(
-            child: TabBarView(
-              controller: _tabCtrl,
-              children: const [
-                WeightTab(),
-                ExerciseTab(),
-                DietTab(),
-                HealthCalendarTab(),
-              ],
-            ),
+      // 顶部概览与 Tab 切换条不再固定：放在 NestedScrollView 的头部 sliver 里，
+      // 随下方各记录 Tab 的滚动一起滚走，滚回顶部时重新出现。
+      body: NestedScrollView(
+        headerSliverBuilder: (context, innerBoxIsScrolled) => [
+          SliverToBoxAdapter(
+            child: _HealthOverview(controller: _c, onTapTab: _goTab),
+          ),
+          SliverToBoxAdapter(
+            child: _HealthTabBar(index: _index, onChanged: _goTab),
           ),
         ],
+        body: TabBarView(
+          controller: _tabCtrl,
+          children: const [
+            WeightTab(),
+            ExerciseTab(),
+            DietTab(),
+            HealthCalendarTab(),
+          ],
+        ),
       ),
     );
   }
