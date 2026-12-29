@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:cabbbage/components/my_quote_footer.dart';
 import 'package:cabbbage/controllers/race_extra_controller.dart';
 import 'package:cabbbage/controllers/race_record_controller.dart';
@@ -12,12 +10,12 @@ import 'package:cabbbage/theme/glass.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-/// 比赛参赛记录列表：按「第几次比赛」（表格 ID）升序排列。
+/// 比赛参赛记录列表：按比赛日期倒序排列，最新比赛在最上面。
 /// 数据来自用户表格的 66 场种子记录，也支持手动新增 / 编辑 / 删除；
 /// 比赛助手里标记为「已完赛」的赛事会自动追加到这里。
 ///
-/// 每张记录卡做成「参赛存根」：左侧票根是场次编号，撕票虚线右侧是
-/// 赛事名称、项目/级别标签、日期地点与整合后的成绩 + 完赛比例。
+/// 每张记录卡是一张液态玻璃卡片：顶部项目 / 级别标签与日期，中间赛事名称、
+/// 地点与备注，底部「完赛成绩 ｜ 完赛比例 + 排名 / 人数」整合展示。
 class RaceRecordPage extends StatefulWidget {
   const RaceRecordPage({super.key});
 
@@ -29,9 +27,6 @@ class _RaceRecordPageState extends State<RaceRecordPage> {
   late final Database db;
   late final RaceRecordController ctrl;
   late final RaceExtraController extraCtrl;
-
-  /// 左侧票根宽度
-  static const double _stubWidth = 70;
 
   @override
   void initState() {
@@ -116,10 +111,7 @@ class _RaceRecordPageState extends State<RaceRecordPage> {
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
                 child: Obx(() {
-                  final list = ctrl.records;
-                  final n = list.length;
-                  final finished =
-                      list.where((r) => r.finishTime.trim().isNotEmpty).length;
+                  final n = ctrl.records.length;
                   return Container(
                     height: 44,
                     padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -142,26 +134,6 @@ class _RaceRecordPageState extends State<RaceRecordPage> {
                             color: raceInk(context),
                           ),
                         ),
-                        if (finished > 0) ...[
-                          const SizedBox(width: 7),
-                          Container(
-                            width: 3,
-                            height: 3,
-                            decoration: BoxDecoration(
-                              color: raceSub(context),
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                          const SizedBox(width: 7),
-                          Text(
-                            '完赛 $finished 场',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
-                              color: raceSub(context),
-                            ),
-                          ),
-                        ],
                       ],
                     ),
                   );
@@ -291,8 +263,12 @@ class _RaceRecordPageState extends State<RaceRecordPage> {
   }
 
   String _semanticsLabel(RaceRecord r) {
-    final parts = <String>['第 ${r.no} 场', r.name];
-    if (r.dateShortLabel.trim().isNotEmpty) parts.add(r.dateShortLabel);
+    final parts = <String>[r.name];
+    if (r.dateShortLabel.trim().isNotEmpty) {
+      parts.add(r.dateShortLabel.trim());
+    }
+    final location = _locationText(r);
+    if (location.isNotEmpty) parts.add(location);
     final finish = r.finishTime.trim();
     if (finish.isNotEmpty) parts.add('完赛成绩 $finish');
     if (r.finishPercent != null) parts.add('完赛比例 ${r.finishPercentText}');
@@ -301,110 +277,29 @@ class _RaceRecordPageState extends State<RaceRecordPage> {
   }
 
   Widget _recordCard(BuildContext context, RaceRecord r) {
-    final surface = raceTicketSurface(context);
-    final stubTint = kRaceAccent.tint(
-      context,
-      lightAlpha: 0.10,
-      darkAlpha: 0.18,
-    );
-    final seamColor = raceSub(context).withValues(alpha: 0.35);
-
     return Semantics(
       button: true,
       label: _semanticsLabel(r),
       onTap: () => _openDetail(r),
       excludeSemantics: true,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-        child: PhysicalShape(
-          clipper: const _RecordStubClipper(seamX: _stubWidth),
-          color: surface,
-          elevation: raceDark(context) ? 1 : 2,
-          shadowColor: Colors.black.withValues(alpha: 0.18),
-          clipBehavior: Clip.antiAlias,
-          child: Material(
-            type: MaterialType.transparency,
-            child: InkWell(
-              onTap: () => _openDetail(r),
-              splashColor: kRaceAccent.base.withValues(alpha: 0.10),
-              highlightColor: kRaceAccent.base.withValues(alpha: 0.05),
-              child: Stack(
-                children: [
-                  Positioned(
-                    left: 0,
-                    top: 0,
-                    bottom: 0,
-                    width: _stubWidth,
-                    child: ColoredBox(color: stubTint),
-                  ),
-                  Positioned(
-                    left: _stubWidth - 0.5,
-                    top: 10,
-                    bottom: 10,
-                    width: 1,
-                    child: CustomPaint(
-                      painter: _VerticalDashedPainter(color: seamColor),
-                    ),
-                  ),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      SizedBox(
-                        width: _stubWidth,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                              vertical: 14, horizontal: 6),
-                          child: _stub(context, r),
-                        ),
-                      ),
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-                          child: _content(context, r),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
+      child: GlassPanel(
+        margin: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+        padding: EdgeInsets.zero,
+        borderRadius: 20,
+        clipBehavior: Clip.antiAlias,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: () => _openDetail(r),
+            splashColor: kRaceAccent.base.withValues(alpha: 0.10),
+            highlightColor: kRaceAccent.base.withValues(alpha: 0.05),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(15, 13, 15, 13),
+              child: _content(context, r),
             ),
           ),
         ),
       ),
-    );
-  }
-
-  /// 左侧票根：大号场次编号（第 / 66 / 场）。
-  Widget _stub(BuildContext context, RaceRecord r) {
-    final color = kRaceAccent.ink(context);
-    final sideStyle = TextStyle(
-      fontSize: 10.5,
-      fontWeight: FontWeight.w600,
-      height: 1.2,
-      color: color,
-    );
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text('第', style: sideStyle),
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 2),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              '${r.no}',
-              style: TextStyle(
-                fontSize: 26,
-                fontWeight: FontWeight.w800,
-                height: 1.0,
-                color: color,
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
-            ),
-          ),
-        ),
-        Text('场', style: sideStyle),
-      ],
     );
   }
 
@@ -450,7 +345,7 @@ class _RaceRecordPageState extends State<RaceRecordPage> {
         Text(
           r.name,
           style: TextStyle(
-            fontSize: 15.5,
+            fontSize: 16.5,
             fontWeight: FontWeight.w700,
             height: 1.25,
             color: raceInk(context),
@@ -624,60 +519,4 @@ class _RaceRecordPageState extends State<RaceRecordPage> {
       ],
     );
   }
-}
-
-/// 存根卡片轮廓：圆角矩形，在票根撕票线位置上下各切出半圆缺口。
-class _RecordStubClipper extends CustomClipper<Path> {
-  const _RecordStubClipper({required this.seamX});
-
-  final double seamX;
-
-  static const double _radius = 20;
-  static const double _notchRadius = 8;
-
-  @override
-  Path getClip(Size size) {
-    final body = Path()
-      ..addRRect(RRect.fromRectAndRadius(
-        Offset.zero & size,
-        const Radius.circular(_radius),
-      ));
-    final holes = Path()
-      ..addOval(Rect.fromCircle(center: Offset(seamX, 0), radius: _notchRadius))
-      ..addOval(Rect.fromCircle(
-          center: Offset(seamX, size.height), radius: _notchRadius));
-    return Path.combine(PathOperation.difference, body, holes);
-  }
-
-  @override
-  bool shouldReclip(covariant _RecordStubClipper oldClipper) =>
-      oldClipper.seamX != seamX;
-}
-
-/// 竖向虚线（票根撕票线）。
-class _VerticalDashedPainter extends CustomPainter {
-  const _VerticalDashedPainter({required this.color});
-
-  final Color color;
-
-  static const double _dash = 4;
-  static const double _gap = 4;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..strokeWidth = 1
-      ..strokeCap = StrokeCap.round;
-    final x = size.width / 2;
-    const step = _dash + _gap;
-    for (double y = 0; y < size.height; y += step) {
-      final end = math.min(y + _dash, size.height);
-      canvas.drawLine(Offset(x, y), Offset(x, end), paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _VerticalDashedPainter oldDelegate) =>
-      oldDelegate.color != color;
 }

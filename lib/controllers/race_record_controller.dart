@@ -11,7 +11,7 @@ import 'package:get_storage/get_storage.dart';
 /// 比赛参赛记录控制器：本地 JSON 列表（GetStorage），可随云端同步。
 ///
 /// - 首次没有本地数据时写入用户表格里的 66 场种子记录；
-/// - 列表始终按 [RaceRecord.no]（参加的第几次比赛）升序排列；
+/// - 列表始终按比赛日期倒序排列（最新比赛排在最上面），同一天按场次倒序；
 /// - 「马拉松比赛助手」里标记为「已完赛」的赛事会自动追加到这里（按赛事名称 + 日期去重）。
 class RaceRecordController extends GetxController {
   final GetStorage _box = GetStorage();
@@ -31,11 +31,12 @@ class RaceRecordController extends GetxController {
   }
 
   static int _compare(RaceRecord a, RaceRecord b) {
-    final c = a.no.compareTo(b.no);
-    if (c != 0) return c;
-    final d = a.date.compareTo(b.date);
+    // 最新比赛排最上面：先按比赛日期倒序，日期相同按场次倒序，再按 id 兜底
+    final d = b.date.compareTo(a.date);
     if (d != 0) return d;
-    return a.id.compareTo(b.id);
+    final n = b.no.compareTo(a.no);
+    if (n != 0) return n;
+    return b.id.compareTo(a.id);
   }
 
   void _load() {

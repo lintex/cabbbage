@@ -62,22 +62,14 @@ void main() {
   }
 
   group('参赛记录模型与种子数据', () {
-    test('种子里 66 场比赛按 ID（第几次比赛）升序排列', () {
+    test('种子里 66 场比赛按日期逆序排列（最新在前）', () {
       final ctrl = freshCtrl();
       expect(ctrl.records.length, 66);
-      for (var i = 0; i < 66; i++) {
-        expect(ctrl.records[i].no, i + 1);
-      }
       expect(ctrl.nextNo, 67);
 
-      final r1 = ctrl.records.first;
-      expect(r1.name, '2017襄阳马拉松');
-      expect(r1.event, '健康跑');
-      expect(r1.province, '湖北省');
-      expect(r1.city, '襄阳市');
-      expect(r1.finishPercentText, '--');
-
-      final r66 = ctrl.records.last;
+      // 最新的 2026 福州马拉松排在最上面
+      final r66 = ctrl.records.first;
+      expect(r66.no, 66);
       expect(r66.name, '2026福州马拉松');
       expect(r66.date, '2026-12-27');
       expect(r66.startTime, '07:42');
@@ -95,6 +87,21 @@ void main() {
       expect(r66.finishPercent, 49);
       expect(r66.ratioBasisLabel, '项目人数');
       expect(r66.finishPercentText, '49%');
+
+      // 日期最早的 2017 襄阳马拉松排在最后
+      final r1 = ctrl.records.last;
+      expect(r1.no, 1);
+      expect(r1.name, '2017襄阳马拉松');
+      expect(r1.event, '健康跑');
+      expect(r1.province, '湖北省');
+      expect(r1.city, '襄阳市');
+      expect(r1.finishPercentText, '--');
+
+      // 整体日期不递增（最新 → 最早）
+      for (var i = 1; i < ctrl.records.length; i++) {
+        expect(ctrl.records[i - 1].date.compareTo(ctrl.records[i].date),
+            greaterThanOrEqualTo(0));
+      }
     });
 
     test('完赛比例：优先完赛人数，缺失时依次退回项目人数、总人数', () {
@@ -184,7 +191,7 @@ void main() {
       }
     });
 
-    test('新增 / 编辑 / 删除会写入本地存储并按 ID 排序', () {
+    test('新增 / 编辑 / 删除会写入本地存储并按日期逆序排序', () {
       final ctrl = freshCtrl();
       final added = RaceRecord(
         id: 'custom_1',
@@ -196,22 +203,24 @@ void main() {
       );
       ctrl.upsertRecord(added);
       expect(ctrl.records.length, 67);
-      expect(ctrl.records.last.id, 'custom_1');
+      // 日期最新，排在最上面
+      expect(ctrl.records.first.id, 'custom_1');
       expect(ctrl.nextNo, 68);
 
-      // 改序号后重新排序
+      // 把日期改成更早的日期后重新排序到末尾
       ctrl.upsertRecord(RaceRecord(
         id: 'custom_1',
-        no: 0,
+        no: 67,
         name: '2027测试马拉松',
+        date: '2016-01-01',
         event: '半马',
       ));
-      expect(ctrl.records.first.id, 'custom_1');
-      expect(ctrl.records.first.event, '半马');
+      expect(ctrl.records.last.id, 'custom_1');
+      expect(ctrl.records.last.event, '半马');
 
       // 重新读到持久化后的数据
       final reloaded = RaceRecordController()..reload();
-      expect(reloaded.records.first.id, 'custom_1');
+      expect(reloaded.records.last.id, 'custom_1');
 
       ctrl.deleteRecord('custom_1');
       expect(ctrl.records.length, 66);
@@ -318,8 +327,9 @@ void main() {
       final added = ctrl.syncCompletedMarathons([done, upcoming], extra);
       expect(added, 1);
       expect(ctrl.records.length, 67);
-      expect(ctrl.records.last.name, '2027武汉马拉松');
-      expect(ctrl.records.last.event, '全马');
+      // 2027-04-11 比种子里最新的 2026-12-27 新，排在第一条
+      expect(ctrl.records.first.name, '2027武汉马拉松');
+      expect(ctrl.records.first.event, '全马');
 
       // 再同步一次不重复
       expect(ctrl.syncCompletedMarathons([done, upcoming], extra), 0);
@@ -360,29 +370,18 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
     }
 
-    testWidgets('列表按 ID 升序展示 66 场，可进入详情、编辑并保存', (tester) async {
+    testWidgets('列表按日期逆序展示 66 场，可进入详情、编辑并保存', (tester) async {
       await pumpPages(tester, marathons: const []);
 
       expect(find.text('共 66 场'), findsOneWidget);
+      expect(find.textContaining('完赛 '), findsNothing);
+      // 最新一场在最上面，卡片不再显示「第 N 场」票根
       expect(
-        find.bySemanticsLabel(RegExp('^第 1 场，2017襄阳马拉松')),
+        find.bySemanticsLabel(RegExp('^2026福州马拉松')),
         findsOneWidget,
       );
-      expect(find.text('2017襄阳马拉松'), findsOneWidget);
-
-      // 滚动到最后一场（ID 66）
-      final scrollable = find.byType(Scrollable).first;
-      await tester.scrollUntilVisible(
-        find.text('2026福州马拉松'),
-        700,
-        scrollable: scrollable,
-        maxScrolls: 80,
-      );
-      expect(
-        find.bySemanticsLabel(RegExp('^第 66 场，2026福州马拉松')),
-        findsOneWidget,
-      );
-      expect(find.text('49%'), findsWidgets);
+      expect(find.text('2026福州马拉松'), findsOneWidget);
+      expect(find.text('第'), findsNothing);
 
       // 进入详情（共用的机票式比赛详情页）
       await tester.tap(find.text('2026福州马拉松'));
@@ -471,7 +470,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
 
       expect(ctrl.records.length, 67);
-      expect(ctrl.records.last.name, '2027襄马测试赛');
+      // 2027-10-24 比种子里最新的比赛都新，排在最上面
+      expect(ctrl.records.first.name, '2027襄马测试赛');
 
       // 等「已同步完赛记录」提示条结束，避免留下待处理定时器 / 动画
       await tester.pump(const Duration(seconds: 3));
