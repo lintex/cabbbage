@@ -5,10 +5,16 @@ import 'package:cabbbage/components/my_circle_tool_button.dart';
 import 'package:cabbbage/components/my_input_textfield.dart';
 import 'package:cabbbage/components/my_quote_footer.dart';
 import 'package:cabbbage/components/my_timeline_tile.dart';
+import 'package:cabbbage/controllers/drink_controller.dart';
 import 'package:cabbbage/controllers/health_controller.dart';
+import 'package:cabbbage/controllers/race_record_controller.dart';
+import 'package:cabbbage/controllers/sex_life_controller.dart';
 import 'package:cabbbage/models/database.dart';
+import 'package:cabbbage/models/drink_models.dart';
 import 'package:cabbbage/models/health_models.dart';
 import 'package:cabbbage/models/note.dart';
+import 'package:cabbbage/models/race_record.dart';
+import 'package:cabbbage/models/sex_life_models.dart';
 import 'package:cabbbage/services/ai_summary_service.dart';
 import 'package:cabbbage/services/cloud/cloud_api.dart';
 import 'package:cabbbage/tools/diary_input_parser.dart';
@@ -30,6 +36,9 @@ class _TimelinePageState extends State<TimelinePage> {
   late final Database _db;
   late final AiSummaryService _aiSummaryService;
   final HealthController _health = Get.find<HealthController>();
+  late final SexLifeController _sex;
+  late final DrinkController _drink;
+  late final RaceRecordController _race;
   final TextEditingController _controller = TextEditingController();
   final FocusNode _focusNode = FocusNode();
   final ScrollController _scrollController = ScrollController();
@@ -65,6 +74,15 @@ class _TimelinePageState extends State<TimelinePage> {
     _aiSummaryService = Get.isRegistered<AiSummaryService>()
         ? Get.find<AiSummaryService>()
         : Get.put(AiSummaryService());
+    _sex = Get.isRegistered<SexLifeController>()
+        ? Get.find<SexLifeController>()
+        : Get.put(SexLifeController());
+    _drink = Get.isRegistered<DrinkController>()
+        ? Get.find<DrinkController>()
+        : Get.put(DrinkController());
+    _race = Get.isRegistered<RaceRecordController>()
+        ? Get.find<RaceRecordController>()
+        : Get.put(RaceRecordController());
     _selectedDay = Tools.dateOnly(DateTime.now());
     // 支持从全局搜索 / 别处带日期参数进入，直接定位到指定日期
     final initialDate = _parseInitialDate(Get.arguments);
@@ -313,7 +331,88 @@ class _TimelinePageState extends State<TimelinePage> {
     return parts.isEmpty ? '已记录' : parts.join(' · ');
   }
 
-  /// 所选日期的体重 / 锻炼 / 饮食记录，转为时间线条目（带添加时间）
+  String _stars(int value) {
+    final v = value.clamp(0, 5);
+    return '${'★' * v}${'☆' * (5 - v)}';
+  }
+
+  String _md(DateTime d) => '${d.month}月${d.day}日';
+
+  String _dietViewText(DietRecord diet) {
+    final food = diet.foodSummary;
+    if (food.isNotEmpty) return food;
+    return '早 ${diet.breakfast} · 午 ${diet.lunch} · 晚 ${diet.dinner}（饱腹度）';
+  }
+
+  String _dietViewNote(DietRecord diet) {
+    final parts = <String>[];
+    if (diet.hasFood) {
+      parts.add('饱腹 早 ${diet.breakfast} · 午 ${diet.lunch} · 晚 ${diet.dinner}');
+      if (diet.totalKcal > 0) parts.add('合计 ${diet.totalKcal} kcal');
+    }
+    final note = diet.note.trim();
+    if (note.isNotEmpty) parts.add(note);
+    return parts.join(' · ');
+  }
+
+  String _sexViewText(SexRecord s) {
+    final methods = s.methods.join('、');
+    return methods.isEmpty ? '已记录' : methods;
+  }
+
+  String _drinkViewText(DrinkRecord d) {
+    final parts = <String>[];
+    if (d.hosts.isNotEmpty) parts.add('主人 ${d.hosts.join('、')}');
+    if (d.companions.isNotEmpty) parts.add('同喝 ${d.companions.join('、')}');
+    final place = d.place.trim();
+    if (place.isNotEmpty) parts.add(place);
+    if (d.baijiuLiang > 0) {
+      final brand = d.baijiuBrand.trim();
+      parts.add('白酒 ${_trimNum(d.baijiuLiang)} 两${brand.isEmpty ? '' : '（$brand）'}');
+    }
+    if (d.beerBottles > 0) {
+      final brand = d.beerBrand.trim();
+      parts.add('啤酒 ${d.beerBottles} 瓶${brand.isEmpty ? '' : '（$brand）'}');
+    }
+    return parts.isEmpty ? '已记录' : parts.join(' · ');
+  }
+
+  String _drinkViewNote(DrinkRecord d) {
+    final parts = <String>[];
+    if (d.drunkenness > 0) parts.add('醉酒 ${_stars(d.drunkenness)}');
+    if (d.cost > 0) parts.add('花费 ${_trimNum(d.cost)} 元');
+    final note = d.note.trim();
+    if (note.isNotEmpty) parts.add(note);
+    return parts.join(' · ');
+  }
+
+  String _raceViewText(RaceRecord r) {
+    final name = r.name.trim();
+    final event = r.event.trim();
+    if (name.isEmpty) return event.isEmpty ? '已记录' : event;
+    return event.isEmpty ? name : '$name · $event';
+  }
+
+  String _raceViewNote(RaceRecord r) {
+    final parts = <String>[];
+    final location = '${r.province.trim()}${r.city.trim()}';
+    if (location.isNotEmpty) parts.add(location);
+    final finish = r.finishTime.trim();
+    if (finish.isNotEmpty) parts.add('成绩 $finish');
+    if (r.rank != null) {
+      parts.add(r.finishers == null
+          ? '排名 ${r.rank}'
+          : '排名 ${r.rank} / ${r.finishers}');
+    }
+    final percent = r.finishPercentText;
+    if (percent != '--') parts.add('完赛比例 $percent');
+    final note = r.note.trim();
+    if (note.isNotEmpty) parts.add(note);
+    return parts.join(' · ');
+  }
+
+  /// 所选日期的全部记录：健康（体重 / 锻炼 / 饮食）、性生活、经期、喝酒、参赛。
+  /// 页面上的任何新增或修改都会在下一次构建时直接反映到时间线中。
   List<_HealthEntry> _healthItems(String date) {
     final items = <_HealthEntry>[];
     final weight = _health.weightOf(date);
@@ -324,6 +423,7 @@ class _TimelinePageState extends State<TimelinePage> {
         icon: Icons.monitor_weight_outlined,
         color: kAccentGreen.ink(context),
         time: weight.recordedAt,
+        route: '/health',
       ));
     }
     final exercise = _health.exerciseOf(date);
@@ -335,23 +435,91 @@ class _TimelinePageState extends State<TimelinePage> {
         icon: Icons.fitness_center_rounded,
         color: kAccentOrange.ink(context),
         time: exercise.recordedAt,
+        route: '/health',
       ));
     }
     final diet = _health.dietOf(date);
     if (diet != null) {
       items.add(_HealthEntry(
         tag: '饮食',
-        text: '早 ${diet.breakfast} · 午 ${diet.lunch} · 晚 ${diet.dinner}（饱腹度）',
-        note: diet.note.trim(),
+        text: _dietViewText(diet),
+        note: _dietViewNote(diet),
         icon: Icons.restaurant_rounded,
         color: kAccentAmber.ink(context),
         time: diet.recordedAt,
+        route: '/health',
+      ));
+    }
+
+    for (final s in _sex.records) {
+      if (s.dateKey != date) continue;
+      items.add(_HealthEntry(
+        tag: '性生活',
+        text: _sexViewText(s),
+        note: '硬度 ${_stars(s.hardness)} · 愉悦 ${_stars(s.pleasure)}',
+        icon: Icons.favorite_rounded,
+        color: kAccentPink.ink(context),
+        time: s.dateTime,
+        route: '/sexlife',
+      ));
+    }
+
+    for (final p in _sex.periods) {
+      final start = p.startDate;
+      var end = p.endDate.isEmpty ? start : p.endDate;
+      if (end.compareTo(start) < 0) end = start;
+      if (date.compareTo(start) < 0 || date.compareTo(end) > 0) continue;
+      final sd = DateTime.tryParse(start.length >= 10 ? start.substring(0, 10) : start);
+      final ed = DateTime.tryParse(end.length >= 10 ? end.substring(0, 10) : end);
+      final day = DateTime.tryParse(date);
+      var index = 1;
+      if (sd != null && day != null) {
+        index = DateTime(day.year, day.month, day.day)
+                .difference(DateTime(sd.year, sd.month, sd.day))
+                .inDays +
+            1;
+      }
+      final range = sd != null && ed != null
+          ? '${_md(sd)} — ${_md(ed)}'
+          : '$start — $end';
+      items.add(_HealthEntry(
+        tag: '经期',
+        text: '经期第 $index 天',
+        note: range,
+        icon: Icons.water_drop_rounded,
+        color: kAccentRed.ink(context),
+        route: '/sexlife',
+      ));
+    }
+
+    for (final d in _drink.records) {
+      if (d.date != date) continue;
+      items.add(_HealthEntry(
+        tag: '喝酒',
+        text: _drinkViewText(d),
+        note: _drinkViewNote(d),
+        icon: Icons.local_bar_rounded,
+        color: kAccentAmber.ink(context),
+        route: '/drink',
+      ));
+    }
+
+    for (final r in _race.records) {
+      if (r.date != date) continue;
+      items.add(_HealthEntry(
+        tag: '参赛',
+        text: _raceViewText(r),
+        note: _raceViewNote(r),
+        icon: Icons.emoji_events_rounded,
+        color: kAccentOrange.ink(context),
+        route: '/raceRecords',
       ));
     }
     return items;
   }
 
-  /// 日期条圆点计数同时纳入健康记录，避免只有健康数据的日期没有圆点
+  /// 日期条圆点计数纳入所有记录（健康 / 性生活 / 经期 / 喝酒 / 参赛），
+  /// 避免只有这些记录、没有日记文本的日期没有圆点。
   void _mergeHealthCounts(Map<String, int> counts) {
     void add(String date) {
       if (date.isEmpty) return;
@@ -366,6 +534,32 @@ class _TimelinePageState extends State<TimelinePage> {
     }
     for (final d in _health.diets) {
       add(d.date);
+    }
+    for (final s in _sex.records) {
+      add(s.dateKey);
+    }
+    for (final p in _sex.periods) {
+      DateTime? cur = DateTime.tryParse(
+          p.startDate.length >= 10 ? p.startDate.substring(0, 10) : p.startDate);
+      final endStr = p.endDate.isEmpty ? p.startDate : p.endDate;
+      final DateTime? end = DateTime.tryParse(
+          endStr.length >= 10 ? endStr.substring(0, 10) : endStr);
+      if (cur == null || end == null || end.isBefore(cur)) {
+        add(p.startDate);
+        continue;
+      }
+      var guard = 0;
+      while (!cur!.isAfter(end) && guard < 400) {
+        add(Tools.fmtYMD(cur));
+        cur = cur.add(const Duration(days: 1));
+        guard++;
+      }
+    }
+    for (final d in _drink.records) {
+      add(d.date);
+    }
+    for (final r in _race.records) {
+      add(r.date);
     }
   }
 
@@ -441,7 +635,7 @@ class _TimelinePageState extends State<TimelinePage> {
               ),
           ],
         ),
-        onTap: () => Get.toNamed('/health'),
+        onTap: () => Get.toNamed(item.route),
         order: order++,
       ));
     }
@@ -1159,6 +1353,7 @@ class _HealthEntry {
   final IconData icon;
   final Color color;
   final DateTime? time;
+  final String route;
   const _HealthEntry({
     required this.tag,
     required this.text,
@@ -1166,6 +1361,7 @@ class _HealthEntry {
     required this.icon,
     required this.color,
     this.time,
+    this.route = '/health',
   });
 }
 
