@@ -107,6 +107,12 @@ class DietRecord {
   final int lunch;
   final int dinner;
   final String note;
+  final String breakfastFood; // 早餐食物内容
+  final String lunchFood;
+  final String dinnerFood;
+  final int breakfastKcal; // AI 估算的早餐热量（千卡，0 = 未分析）
+  final int lunchKcal;
+  final int dinnerKcal;
   final DateTime? recordedAt; // 添加记录的时间（旧数据可能为空）
 
   DietRecord({
@@ -115,17 +121,48 @@ class DietRecord {
     this.lunch = 7,
     this.dinner = 7,
     this.note = '',
+    this.breakfastFood = '',
+    this.lunchFood = '',
+    this.dinnerFood = '',
+    this.breakfastKcal = 0,
+    this.lunchKcal = 0,
+    this.dinnerKcal = 0,
     this.recordedAt,
   });
 
+  /// 当天全部餐次的热量合计（千卡）
+  int get totalKcal => breakfastKcal + lunchKcal + dinnerKcal;
+
+  /// 是否填写了任意一餐的食物内容
+  bool get hasFood =>
+      breakfastFood.trim().isNotEmpty ||
+      lunchFood.trim().isNotEmpty ||
+      dinnerFood.trim().isNotEmpty;
+
+  /// 历史记录里展示的食物摘要（早 / 午 / 晚 拼接）
+  String get foodSummary {
+    final parts = <String>[];
+    if (breakfastFood.trim().isNotEmpty) parts.add('早 ${breakfastFood.trim()}');
+    if (lunchFood.trim().isNotEmpty) parts.add('午 ${lunchFood.trim()}');
+    if (dinnerFood.trim().isNotEmpty) parts.add('晚 ${dinnerFood.trim()}');
+    return parts.join(' · ');
+  }
+
   factory DietRecord.fromJson(Map<String, dynamic> json) {
     final rawTime = (json['recordedAt'] ?? '').toString();
+    int readInt(String key) => (json[key] as num?)?.toInt() ?? 0;
     return DietRecord(
       date: (json['date'] ?? '').toString(),
       breakfast: (json['breakfast'] as num?)?.toInt() ?? 0,
       lunch: (json['lunch'] as num?)?.toInt() ?? 7,
       dinner: (json['dinner'] as num?)?.toInt() ?? 7,
       note: (json['note'] ?? '').toString(),
+      breakfastFood: (json['breakfastFood'] ?? '').toString(),
+      lunchFood: (json['lunchFood'] ?? '').toString(),
+      dinnerFood: (json['dinnerFood'] ?? '').toString(),
+      breakfastKcal: readInt('breakfastKcal'),
+      lunchKcal: readInt('lunchKcal'),
+      dinnerKcal: readInt('dinnerKcal'),
       recordedAt: rawTime.isEmpty ? null : DateTime.tryParse(rawTime),
     );
   }
@@ -136,6 +173,12 @@ class DietRecord {
         'lunch': lunch,
         'dinner': dinner,
         'note': note,
+        'breakfastFood': breakfastFood,
+        'lunchFood': lunchFood,
+        'dinnerFood': dinnerFood,
+        'breakfastKcal': breakfastKcal,
+        'lunchKcal': lunchKcal,
+        'dinnerKcal': dinnerKcal,
         if (recordedAt != null) 'recordedAt': recordedAt!.toIso8601String(),
       };
 }

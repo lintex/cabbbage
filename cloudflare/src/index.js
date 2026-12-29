@@ -20,6 +20,8 @@
  *   HEAD   /api/files/:name                    检查图片是否存在（返回 Content-Length / Content-Type）
  *   DELETE /api/files/:name                    删除图片附件
  *   POST   /api/ai/summary                     AI 日记总结：{ date, content } → { summary, model }
+ *   POST   /api/ai/calories                    AI 饮食热量分析：{ date, meals: { breakfast, lunch, dinner } }
+ *                                              → { meals: { breakfast, lunch, dinner }, total, model }
  *                                              由服务端用 ZHIPU_API_KEY 调智谱 GLM Flash（免费模型），不向客户端暴露 Key
  *
  * 文件存储（Cloudflare R2，绑定变量 BUCKET）：
@@ -83,6 +85,14 @@ const AI_SYSTEM_PROMPT =
   '你是一位温和、简洁的中文日记总结助手。请根据用户当天记录的日记、笔记和健康数据，' +
   '写一段 80～150 字的中文总结：概括这一天做了什么、状态如何。只依据给出的事实，' +
   '不要编造没有出现的内容，不要评判或说教，不要使用标题、列表或 Markdown 格式，直接输出总结正文。';
+
+// AI 饮食热量分析（同样走智谱 GLM Flash；只输出严格 JSON，服务端解析后再返回客户端）
+const AI_CALORIE_MAX_INPUT_CHARS = 500; // 单餐食物描述最大字数
+const AI_CALORIE_SYSTEM_PROMPT =
+  '你是一位严谨的中文营养热量估算助手。请根据用户提供的早、午、晚三餐食物描述，' +
+  '估算每一餐的热量（单位：千卡，kcal）。只输出一个 JSON 对象，不要输出任何解释、' +
+  '前后缀或 Markdown 代码块，格式固定为：{"breakfast":整数,"lunch":整数,"dinner":整数}。' +
+  '某餐未填写时该餐填 0；描述不完整时按常见份量合理估算；数值四舍五入取整数。';
 
 const RECORD_COLUMNS = 'SELECT collection, record_id, data, updated_at, deleted, seq FROM records';
 
@@ -980,11 +990,69 @@ function hitAiQuota(userId) {
   bucket.count += 1;
 }
 
-async function handleAiSummary(request, env, user) {
+function getZhipuApiKey(env) {
   const apiKey = env && typeof env.ZHIPU_API_KEY === 'string' ? env.ZHIPU_API_KEY.trim() : '';
   if (!apiKey) {
     throw new HttpError(503, 'AI_NOT_CONFIGURED', '服务端尚未配置智谱 API Key（ZHIPU_API_KEY）');
   }
+  return apiKey;
+}
+
+function getAiModel(env) {
+  return (env && typeof env.AI_MODEL === 'string' && env.AI_MODEL.trim()) || AI_DEFAULT_MODEL;
+}
+
+/** 调用智谱 GLM 对话接口并返回助手回复正文（失败时抛出统一的 HttpError） */
+async function callZhipuChat(apiKey, model, messages, { temperature = 0.5, maxTokens = AI_MAX_OUTPUT_TOKENS } = {}) {
+  let resp;
+  try {
+    resp = await fetch(AI_API_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        model,
+        messages,
+        temperature,
+        max_tokens: maxTokens,
+        stream: false,
+      }),
+      signal: AbortSignal.timeout(AI_UPSTREAM_TIMEOUT_MS),
+    });
+  } catch (err) {
+    console.error('[cabbbage-sync] ai upstream fetch failed:', err && err.message ? err.message : err);
+    throw new HttpError(502, 'AI_UPSTREAM_UNAVAILABLE', 'AI 服务暂时连不上，请稍后再试');
+  }
+
+  let data = null;
+  try {
+    data = await resp.json();
+  } catch {
+    data = null;
+  }
+
+  if (!resp.ok) {
+    console.error('[cabbbage-sync] ai upstream error:', resp.status, data && data.error ? JSON.stringify(data.error) : '');
+    if (resp.status === 429) {
+      throw new HttpError(429, 'AI_RATE_LIMITED', 'AI 服务繁忙，请稍后再试');
+    }
+    if (resp.status === 401 || resp.status === 403) {
+      throw new HttpError(502, 'AI_AUTH_FAILED', 'AI 服务鉴权失败，请检查 Worker 的 ZHIPU_API_KEY 是否正确');
+    }
+    if (resp.status === 400) {
+      throw new HttpError(502, 'AI_BAD_REQUEST', 'AI 请求被拒绝，请检查模型名称 AI_MODEL 是否可用');
+    }
+    throw new HttpError(502, 'AI_UPSTREAM_ERROR', 'AI 服务暂时不可用，请稍后再试');
+  }
+
+  const message = data && data.choices && data.choices[0] && data.choices[0].message;
+  return message && typeof message.content === 'string' ? message.content.trim() : '';
+}
+
+async function handleAiSummary(request, env, user) {
+  const apiKey = getZhipuApiKey(env);
 
   const body = await readJson(request);
   const rawContent = typeof body.content === 'string' ? body.content.trim() : '';
@@ -998,61 +1066,95 @@ async function handleAiSummary(request, env, user) {
 
   hitAiQuota(user.id);
 
-  const model = (env && typeof env.AI_MODEL === 'string' && env.AI_MODEL.trim()) || AI_DEFAULT_MODEL;
+  const model = getAiModel(env);
   const userPrompt = (date ? `日期：${date}\n` : '') + `以下是这一天的记录：\n${content}`;
-
-  let resp;
-  try {
-    resp = await fetch(AI_API_URL, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${apiKey}`,
-      },
-      body: JSON.stringify({
-        model,
-        messages: [
-          { role: 'system', content: AI_SYSTEM_PROMPT },
-          { role: 'user', content: userPrompt },
-        ],
-        temperature: 0.5,
-        max_tokens: AI_MAX_OUTPUT_TOKENS,
-        stream: false,
-      }),
-      signal: AbortSignal.timeout(AI_UPSTREAM_TIMEOUT_MS),
-    });
-  } catch (err) {
-    console.error('[cabbbage-sync] ai upstream fetch failed:', err && err.message ? err.message : err);
-    throw new HttpError(502, 'AI_UPSTREAM_UNAVAILABLE', 'AI 总结服务暂时连不上，请稍后再试');
-  }
-
-  let data = null;
-  try {
-    data = await resp.json();
-  } catch {
-    data = null;
-  }
-
-  if (!resp.ok) {
-    console.error('[cabbbage-sync] ai upstream error:', resp.status, data && data.error ? JSON.stringify(data.error) : '');
-    if (resp.status === 429) {
-      throw new HttpError(429, 'AI_RATE_LIMITED', 'AI 总结服务繁忙，请稍后再试');
-    }
-    if (resp.status === 401 || resp.status === 403) {
-      throw new HttpError(502, 'AI_AUTH_FAILED', 'AI 服务鉴权失败，请检查 Worker 的 ZHIPU_API_KEY 是否正确');
-    }
-    if (resp.status === 400) {
-      throw new HttpError(502, 'AI_BAD_REQUEST', 'AI 总结请求被拒绝，请检查模型名称 AI_MODEL 是否可用');
-    }
-    throw new HttpError(502, 'AI_UPSTREAM_ERROR', 'AI 总结服务暂时不可用，请稍后再试');
-  }
-
-  const message = data && data.choices && data.choices[0] && data.choices[0].message;
-  const summary = message && typeof message.content === 'string' ? message.content.trim() : '';
+  const summary = await callZhipuChat(apiKey, model, [
+    { role: 'system', content: AI_SYSTEM_PROMPT },
+    { role: 'user', content: userPrompt },
+  ]);
   if (!summary) {
     throw new HttpError(502, 'AI_EMPTY_RESULT', 'AI 没有返回总结内容，请稍后重试');
   }
   return json({ summary, model });
+}
+
+/** 解析模型返回的热量 JSON（容忍 ```json 代码块与前后废话）；解析失败返回 null */
+function parseCalorieResult(raw) {
+  let text = String(raw || '').trim();
+  if (!text) return null;
+  text = text.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '').trim();
+  const start = text.indexOf('{');
+  const end = text.lastIndexOf('}');
+  if (start < 0 || end <= start) return null;
+  let parsed = null;
+  try {
+    parsed = JSON.parse(text.slice(start, end + 1));
+  } catch {
+    return null;
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+  const readKcal = (value) => {
+    const n = Number(value);
+    if (!Number.isFinite(n) || n <= 0) return 0;
+    return Math.min(20000, Math.round(n));
+  };
+  return {
+    breakfast: readKcal(parsed.breakfast),
+    lunch: readKcal(parsed.lunch),
+    dinner: readKcal(parsed.dinner),
+  };
+}
+
+async function handleAiCalories(request, env, user) {
+  const apiKey = getZhipuApiKey(env);
+
+  const body = await readJson(request);
+  const date = typeof body.date === 'string' ? body.date.trim().slice(0, 20) : '';
+  const rawMeals = body.meals && typeof body.meals === 'object' && !Array.isArray(body.meals)
+    ? body.meals
+    : {};
+  const readMeal = (value) =>
+    typeof value === 'string' ? value.trim().slice(0, AI_CALORIE_MAX_INPUT_CHARS) : '';
+  const meals = {
+    breakfast: readMeal(rawMeals.breakfast),
+    lunch: readMeal(rawMeals.lunch),
+    dinner: readMeal(rawMeals.dinner),
+  };
+  if (!meals.breakfast && !meals.lunch && !meals.dinner) {
+    throw new HttpError(400, 'EMPTY_CONTENT', '这一天还没有可分析的食物内容');
+  }
+
+  hitAiQuota(user.id);
+
+  const model = getAiModel(env);
+  const userPrompt =
+    (date ? `日期：${date}\n` : '') +
+    `早餐：${meals.breakfast || '未填写'}\n午餐：${meals.lunch || '未填写'}\n晚餐：${meals.dinner || '未填写'}`;
+  const content = await callZhipuChat(
+    apiKey,
+    model,
+    [
+      { role: 'system', content: AI_CALORIE_SYSTEM_PROMPT },
+      { role: 'user', content: userPrompt },
+    ],
+    { temperature: 0.2, maxTokens: 300 },
+  );
+  const parsed = parseCalorieResult(content);
+  if (!parsed) {
+    console.error('[cabbbage-sync] ai calorie bad response:', String(content || '').slice(0, 200));
+    throw new HttpError(502, 'AI_BAD_RESPONSE', 'AI 热量分析结果异常，请稍后重试');
+  }
+  // 未填写的那一餐强制记 0，避免模型自行脑补
+  const result = {
+    breakfast: meals.breakfast ? parsed.breakfast : 0,
+    lunch: meals.lunch ? parsed.lunch : 0,
+    dinner: meals.dinner ? parsed.dinner : 0,
+  };
+  return json({
+    meals: result,
+    total: result.breakfast + result.lunch + result.dinner,
+    model,
+  });
 }
 
 // ============================================================
@@ -1095,6 +1197,7 @@ export default {
             'HEAD /api/files/:name',
             'DELETE /api/files/:name',
             'POST /api/ai/summary',
+            'POST /api/ai/calories',
           ],
         });
       }
@@ -1158,6 +1261,11 @@ export default {
       if (path === '/api/ai/summary') {
         if (method !== 'POST') throw methodNotAllowed();
         return await handleAiSummary(request, env, user);
+      }
+
+      if (path === '/api/ai/calories') {
+        if (method !== 'POST') throw methodNotAllowed();
+        return await handleAiCalories(request, env, user);
       }
 
       if (path === '/api/files') {

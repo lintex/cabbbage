@@ -771,3 +771,65 @@ test('AI 日记总结：鉴权、配置校验、上游调用与错误映射', as
     globalThis.fetch = originalFetch;
   }
 });
+
+test('AI 饮食热量分析：鉴权、空内容、JSON 解析与错误映射', async () => {
+  const env = makeEnv();
+  const user = await register(env, 'ai-calorie@example.com', 'password123');
+
+  // 未登录不能调用
+  assert.equal((await api(env, 'POST', '/api/ai/calories', { body: { date: '2026-12-29', meals: { breakfast: '鸡蛋牛奶' } } })).status, 401);
+
+  // 服务端未配置智谱 Key → 503
+  const noKey = await api(env, 'POST', '/api/ai/calories', {
+    token: user.token,
+    body: { date: '2026-12-29', meals: { breakfast: '鸡蛋牛奶' } },
+  });
+  assert.equal(noKey.status, 503);
+  assert.equal(noKey.json.error.code, 'AI_NOT_CONFIGURED');
+
+  // 配置 Key 后，三餐都为空 → 400
+  env.ZHIPU_API_KEY = 'test-zhipu-key';
+  const empty = await api(env, 'POST', '/api/ai/calories', {
+    token: user.token,
+    body: { date: '2026-12-29', meals: { breakfast: '  ', lunch: '', dinner: '' } },
+  });
+  assert.equal(empty.status, 400);
+  assert.equal(empty.json.error.code, 'EMPTY_CONTENT');
+
+  const originalFetch = globalThis.fetch;
+  let captured = null;
+  try {
+    // 模型输出带代码块包裹的 JSON，也应能解析；未填写的晚餐强制为 0
+    globalThis.fetch = async (url, init) => {
+      captured = { url, init, body: JSON.parse(init.body) };
+      return new Response(JSON.stringify({
+        choices: [{ message: { content: '```json\n{"breakfast":320,"lunch":650,"dinner":540}\n```' } }],
+      }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    };
+    const ok = await api(env, 'POST', '/api/ai/calories', {
+      token: user.token,
+      body: { date: '2026-12-29', meals: { breakfast: '两个鸡蛋一杯牛奶', lunch: '牛肉面', dinner: '' } },
+    });
+    assert.equal(ok.status, 200);
+    assert.deepEqual(ok.json.meals, { breakfast: 320, lunch: 650, dinner: 0 });
+    assert.equal(ok.json.total, 970);
+    assert.equal(ok.json.model, 'glm-4-flash');
+    assert.equal(captured.url, 'https://open.bigmodel.cn/api/paas/v4/chat/completions');
+    assert.equal(captured.init.headers.Authorization, 'Bearer test-zhipu-key');
+    assert.ok(captured.body.messages[1].content.includes('牛肉面'));
+    assert.ok(captured.body.messages[1].content.includes('晚餐：未填写'));
+
+    // 无法解析的模型输出 → 502 AI_BAD_RESPONSE
+    globalThis.fetch = async () => new Response(JSON.stringify({
+      choices: [{ message: { content: '大概一千卡左右' } }],
+    }), { status: 200 });
+    const bad = await api(env, 'POST', '/api/ai/calories', {
+      token: user.token,
+      body: { date: '2026-12-29', meals: { breakfast: '两个鸡蛋' } },
+    });
+    assert.equal(bad.status, 502);
+    assert.equal(bad.json.error.code, 'AI_BAD_RESPONSE');
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});

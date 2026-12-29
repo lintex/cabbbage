@@ -5,12 +5,14 @@ import 'package:cabbbage/components/my_section_card.dart';
 import 'package:cabbbage/controllers/health_controller.dart';
 import 'package:cabbbage/models/health_models.dart';
 import 'package:cabbbage/pages/healthPage/health_style.dart';
+import 'package:cabbbage/services/ai_calories_service.dart';
+import 'package:cabbbage/services/cloud/cloud_api.dart';
 import 'package:cabbbage/theme/app_colors.dart';
 import 'package:cabbbage/tools/tools.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-/// 饮食记录：每天一条（三餐饱腹度 0-10 + 备注）
+/// 饮食记录：每天一条（三餐饱腹度 0-10 + 每餐食物内容 + 备注 + AI 热量分析）
 class DietTab extends StatefulWidget {
   const DietTab({super.key});
 
@@ -20,11 +22,25 @@ class DietTab extends StatefulWidget {
 
 class _DietTabState extends State<DietTab> {
   final HealthController c = Get.find<HealthController>();
+  late final AiCaloriesService _aiService = Get.isRegistered<AiCaloriesService>()
+      ? Get.find<AiCaloriesService>()
+      : Get.put(AiCaloriesService());
+
   String _date = Tools.dateStr(0);
   int _breakfast = 0;
   int _lunch = 7;
   int _dinner = 7;
+  int _breakfastKcal = 0;
+  int _lunchKcal = 0;
+  int _dinnerKcal = 0;
+  bool _aiLoading = false;
+  int _aiSeq = 0;
   final _note = TextEditingController();
+  final _breakfastFood = TextEditingController();
+  final _lunchFood = TextEditingController();
+  final _dinnerFood = TextEditingController();
+
+  int get _totalKcal => _breakfastKcal + _lunchKcal + _dinnerKcal;
 
   @override
   void initState() {
@@ -35,6 +51,9 @@ class _DietTabState extends State<DietTab> {
   @override
   void dispose() {
     _note.dispose();
+    _breakfastFood.dispose();
+    _lunchFood.dispose();
+    _dinnerFood.dispose();
     super.dispose();
   }
 
@@ -44,6 +63,14 @@ class _DietTabState extends State<DietTab> {
     _lunch = rec?.lunch ?? 7;
     _dinner = rec?.dinner ?? 7;
     _note.text = rec?.note ?? '';
+    _breakfastFood.text = rec?.breakfastFood ?? '';
+    _lunchFood.text = rec?.lunchFood ?? '';
+    _dinnerFood.text = rec?.dinnerFood ?? '';
+    _breakfastKcal = rec?.breakfastKcal ?? 0;
+    _lunchKcal = rec?.lunchKcal ?? 0;
+    _dinnerKcal = rec?.dinnerKcal ?? 0;
+    _aiLoading = false;
+    _aiSeq++;
   }
 
   void _selectDate(String d) {
@@ -66,15 +93,29 @@ class _DietTabState extends State<DietTab> {
     return '偏饿';
   }
 
-  void _submit() {
-    final existed = c.dietOf(_date) != null;
-    c.upsertDiet(DietRecord(
+  DietRecord _currentDiet({
+    int? breakfastKcal,
+    int? lunchKcal,
+    int? dinnerKcal,
+  }) {
+    return DietRecord(
       date: _date,
       breakfast: _breakfast,
       lunch: _lunch,
       dinner: _dinner,
       note: _note.text.trim(),
-    ));
+      breakfastFood: _breakfastFood.text.trim(),
+      lunchFood: _lunchFood.text.trim(),
+      dinnerFood: _dinnerFood.text.trim(),
+      breakfastKcal: breakfastKcal ?? _breakfastKcal,
+      lunchKcal: lunchKcal ?? _lunchKcal,
+      dinnerKcal: dinnerKcal ?? _dinnerKcal,
+    );
+  }
+
+  void _submit() {
+    final existed = c.dietOf(_date) != null;
+    c.upsertDiet(_currentDiet());
     setState(() {});
     Get.snackbar(
       existed ? '已更新' : '已记录',
@@ -82,6 +123,69 @@ class _DietTabState extends State<DietTab> {
       duration: const Duration(seconds: 1),
       snackPosition: SnackPosition.BOTTOM,
     );
+  }
+
+  /// 调用云端 AI 分析三餐及全天热量；成功后连同食物内容一起保存（可随饮食记录云同步）
+  Future<void> _analyzeCalories() async {
+    if (_aiLoading) return;
+    final date = _date;
+    final b = _breakfastFood.text.trim();
+    final l = _lunchFood.text.trim();
+    final d = _dinnerFood.text.trim();
+    if (b.isEmpty && l.isEmpty && d.isEmpty) return;
+    final seq = ++_aiSeq;
+    setState(() => _aiLoading = true);
+    try {
+      final res = await _aiService.analyze(
+        date: date,
+        breakfast: b,
+        lunch: l,
+        dinner: d,
+      );
+      if (!mounted || seq != _aiSeq) return;
+      // 分析期间食物内容被改过：丢弃这次结果，避免热量和文字对不上
+      if (_breakfastFood.text.trim() != b ||
+          _lunchFood.text.trim() != l ||
+          _dinnerFood.text.trim() != d) {
+        setState(() => _aiLoading = false);
+        return;
+      }
+      c.upsertDiet(_currentDiet(
+        breakfastKcal: res.breakfast,
+        lunchKcal: res.lunch,
+        dinnerKcal: res.dinner,
+      ));
+      setState(() {
+        _breakfastKcal = res.breakfast;
+        _lunchKcal = res.lunch;
+        _dinnerKcal = res.dinner;
+        _aiLoading = false;
+      });
+      Get.snackbar(
+        '热量分析完成',
+        '当日合计 ${res.total} 千卡',
+        duration: const Duration(seconds: 1),
+        snackPosition: SnackPosition.BOTTOM,
+      );
+    } on CloudApiException catch (e) {
+      if (!mounted || seq != _aiSeq) return;
+      setState(() => _aiLoading = false);
+      Get.snackbar(
+        'AI 分析失败',
+        e.message,
+        duration: const Duration(seconds: 2),
+        snackPosition: SnackPosition.BOTTOM,
+      );
+    } catch (_) {
+      if (!mounted || seq != _aiSeq) return;
+      setState(() => _aiLoading = false);
+      Get.snackbar(
+        'AI 分析失败',
+        '请稍后重试',
+        duration: const Duration(seconds: 2),
+        snackPosition: SnackPosition.BOTTOM,
+      );
+    }
   }
 
   Future<void> _confirmDelete(String date) async {
@@ -112,12 +216,15 @@ class _DietTabState extends State<DietTab> {
     required AppAccent mealAccent,
     required int value,
     required ValueChanged<int> onChanged,
+    required TextEditingController foodController,
+    required int kcal,
+    required VoidCallback onFoodEdited,
   }) {
     final satAccent = _satAccent(value);
     final satColor = satAccent.ink(context);
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.fromLTRB(12, 10, 10, 2),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
       decoration: BoxDecoration(
         color: healthSurface(context),
         borderRadius: BorderRadius.circular(13),
@@ -160,6 +267,26 @@ class _DietTabState extends State<DietTab> {
                   ),
                 ),
               ),
+              if (kcal > 0) ...[
+                const SizedBox(width: 5),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: kAccentOrange.tint(context),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    '$kcal kcal',
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      color: kAccentOrange.ink(context),
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ),
+              ],
               const Spacer(),
               Text(
                 '$value',
@@ -196,6 +323,115 @@ class _DietTabState extends State<DietTab> {
               divisions: 10,
               label: '$value',
               onChanged: (v) => onChanged(v.round()),
+            ),
+          ),
+          MyInputField(
+            controller: foodController,
+            label: '$label食物',
+            onChanged: (_) => setState(onFoodEdited),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 当日热量合计 + AI 分析按钮
+  Widget _caloriePanel(BuildContext context) {
+    final hasFood = _breakfastFood.text.trim().isNotEmpty ||
+        _lunchFood.text.trim().isNotEmpty ||
+        _dinnerFood.text.trim().isNotEmpty;
+    final enabled = hasFood && !_aiLoading;
+    const accent = kHealthAccent;
+    final fg = accent.ink(context);
+    final orange = kAccentOrange.ink(context);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 11),
+      decoration: BoxDecoration(
+        color: healthSurface(context),
+        borderRadius: BorderRadius.circular(13),
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Icon(Icons.local_fire_department_rounded, size: 18, color: orange),
+              const SizedBox(width: 6),
+              Text(
+                '当日热量',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: healthInk(context),
+                ),
+              ),
+              const Spacer(),
+              if (_totalKcal > 0) ...[
+                Text(
+                  '$_totalKcal',
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    height: 1.0,
+                    color: orange,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+                Text(
+                  ' kcal',
+                  style: TextStyle(fontSize: 10, color: healthSub(context)),
+                ),
+              ] else
+                Text(
+                  '--',
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    height: 1.0,
+                    color: healthSub(context),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Material(
+            color: accent.tint(context),
+            borderRadius: BorderRadius.circular(12),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: enabled ? _analyzeCalories : null,
+              child: SizedBox(
+                height: 44,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    if (_aiLoading)
+                      SizedBox(
+                        width: 15,
+                        height: 15,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 1.8,
+                          color: fg,
+                        ),
+                      )
+                    else
+                      Icon(
+                        Icons.auto_awesome_rounded,
+                        size: 16,
+                        color: fg.withValues(alpha: hasFood ? 1 : 0.4),
+                      ),
+                    const SizedBox(width: 6),
+                    Text(
+                      _aiLoading ? '分析中' : 'AI 分析热量',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: fg.withValues(alpha: enabled ? 1 : 0.45),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
         ],
@@ -237,6 +473,9 @@ class _DietTabState extends State<DietTab> {
                 mealAccent: kDietBreakfast,
                 value: _breakfast,
                 onChanged: (v) => setState(() => _breakfast = v),
+                foodController: _breakfastFood,
+                kcal: _breakfastKcal,
+                onFoodEdited: () => _breakfastKcal = 0,
               ),
               _mealTile(
                 context: context,
@@ -245,6 +484,9 @@ class _DietTabState extends State<DietTab> {
                 mealAccent: kDietLunch,
                 value: _lunch,
                 onChanged: (v) => setState(() => _lunch = v),
+                foodController: _lunchFood,
+                kcal: _lunchKcal,
+                onFoodEdited: () => _lunchKcal = 0,
               ),
               _mealTile(
                 context: context,
@@ -253,7 +495,11 @@ class _DietTabState extends State<DietTab> {
                 mealAccent: kDietDinner,
                 value: _dinner,
                 onChanged: (v) => setState(() => _dinner = v),
+                foodController: _dinnerFood,
+                kcal: _dinnerKcal,
+                onFoodEdited: () => _dinnerKcal = 0,
               ),
+              _caloriePanel(context),
               const SizedBox(height: 2),
               MyInputField(controller: _note, label: '备注'),
               const SizedBox(height: 14),
@@ -438,8 +684,25 @@ class _DietTabState extends State<DietTab> {
                                     HealthLegendChip(
                                         label: '晚餐 ${rec.dinner}',
                                         accent: kDietDinner),
+                                    if (rec.totalKcal > 0)
+                                      HealthLegendChip(
+                                        label: '合计 ${rec.totalKcal} kcal',
+                                        accent: kAccentOrange,
+                                      ),
                                   ],
                                 ),
+                                if (rec.hasFood) ...[
+                                  const SizedBox(height: 5),
+                                  Text(
+                                    rec.foodSummary,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      color: healthSub(context),
+                                    ),
+                                  ),
+                                ],
                                 if (rec.note.isNotEmpty) ...[
                                   const SizedBox(height: 5),
                                   Row(

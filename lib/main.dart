@@ -24,6 +24,7 @@ import 'controllers/timetable_controller.dart';
 import 'controllers/weather_controller.dart';
 import 'routes.dart';
 import 'services/ai_summary_service.dart';
+import 'services/ai_calories_service.dart';
 import 'services/cloud/cloud_auth_service.dart';
 import 'services/cloud/cloud_sync_service.dart';
 import 'services/widget_bridge.dart';
@@ -95,6 +96,8 @@ Future<void> main() async {
   Get.put(CloudSyncService(), permanent: true);
   // 日记 AI 总结（走云同步 Worker 中转，结果按天缓存在本地）
   Get.put(AiSummaryService(), permanent: true);
+  // 饮食热量 AI 分析（走云同步 Worker 中转，结果随饮食记录本地保存并同步）
+  Get.put(AiCaloriesService(), permanent: true);
 
   final storage = GetStorage();
   final bool autoDarkMode = storage.read('autoDarkMode') ?? true;

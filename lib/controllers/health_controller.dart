@@ -168,19 +168,38 @@ class HealthController extends GetxController with WidgetsBindingObserver {
   }
 
   // ---------------- 体重 ----------------
+  /// 旧版本把按公斤填写的数值（如 69）直接当成「斤」保存，
+  /// 读取时把小于该阈值的记录换算为斤（×2）。换算后的正常体重（>100 斤）
+  /// 不会再次触发，天然幂等，也能兜住云同步拉回的旧数据。
+  static const double _kLegacyKgThreshold = 100;
+
   void _loadWeights() {
     final raw = _box.read(_kWeights);
     final list = <WeightRecord>[];
+    var migrated = false;
     if (raw is List) {
       for (final e in raw) {
         if (e is Map) {
           final r = WeightRecord.fromJson(Map<String, dynamic>.from(e));
-          if (r.date.isNotEmpty) list.add(r);
+          if (r.date.isEmpty) continue;
+          if (r.value > 0 && r.value < _kLegacyKgThreshold) {
+            list.add(WeightRecord(
+              date: r.date,
+              value: ((r.value * 2) * 100).round() / 100,
+              recordedAt: r.recordedAt,
+            ));
+            migrated = true;
+          } else {
+            list.add(r);
+          }
         }
       }
     }
     list.sort((a, b) => a.date.compareTo(b.date));
     weights.assignAll(list);
+    if (migrated) {
+      _box.write(_kWeights, weights.map((e) => e.toJson()).toList());
+    }
   }
 
   void _saveWeights() {
@@ -322,6 +341,12 @@ class HealthController extends GetxController with WidgetsBindingObserver {
       lunch: record.lunch,
       dinner: record.dinner,
       note: record.note,
+      breakfastFood: record.breakfastFood,
+      lunchFood: record.lunchFood,
+      dinnerFood: record.dinnerFood,
+      breakfastKcal: record.breakfastKcal,
+      lunchKcal: record.lunchKcal,
+      dinnerKcal: record.dinnerKcal,
       recordedAt: record.recordedAt ??
           old?.recordedAt ??
           _recordedTimeForDate(record.date),
