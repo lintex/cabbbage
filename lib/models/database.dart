@@ -577,6 +577,18 @@ class Database extends GetxController {
     }
   }
 
+  // 修改记录时间（日记时间线可调整记录日期 / 时刻；不改动最后编辑时间）
+  Future<void> updateNoteCreatedTime(int id, DateTime createdTime) async {
+    final existingNote = await isar.notes.get(id);
+    if (existingNote == null) return;
+    existingNote.createdTime = createdTime;
+    await isar.writeTxn(() => isar.notes.put(existingNote));
+    notifyCloudLocalChanged();
+    debugPrint("[成功][Note]记录时间修改成功！");
+    await fetchNotes();
+    update();
+  }
+
   // 置顶note
   Future<void> setTopNote(int id) async {
     await changeCabId(id, 255);

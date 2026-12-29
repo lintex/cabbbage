@@ -772,13 +772,139 @@ class _TimelinePageState extends State<TimelinePage> {
     );
   }
 
+  /// 当前日期已经到达的时间段标记（晚上 18:00 / 中午 12:00 / 早上 8:00，按时间倒序）。
+  /// 只有当前时刻已经到达对应时间点才显示；历史日期三个都会显示，未来日期不显示。
+  List<_PeriodMarker> _activePeriodMarkers() {
+    final now = DateTime.now();
+    final day = _selectedDay;
+    const defs = <({int hour, String label, IconData icon, AppAccent accent})>[
+      (
+        hour: 18,
+        label: '晚上',
+        icon: Icons.nights_stay_rounded,
+        accent: kAccentPurple
+      ),
+      (
+        hour: 12,
+        label: '中午',
+        icon: Icons.light_mode_rounded,
+        accent: kAccentOrange
+      ),
+      (
+        hour: 8,
+        label: '早上',
+        icon: Icons.wb_sunny_outlined,
+        accent: kAccentAmber
+      ),
+    ];
+    final markers = <_PeriodMarker>[];
+    for (final d in defs) {
+      final at = DateTime(day.year, day.month, day.day, d.hour);
+      if (!at.isAfter(now)) {
+        markers.add(_PeriodMarker(
+          label: d.label,
+          icon: d.icon,
+          accent: d.accent,
+          at: at,
+        ));
+      }
+    }
+    return markers;
+  }
+
+  /// 把时间段标记按时间位置插进倒序的条目列表：标记位于它对应时刻的位置，
+  /// 没有条目的日期也会保留已经到达的时间段标记。
+  List<Object> _mergeMarkerItems(
+    List<_TimelineEntry> entries,
+    List<_PeriodMarker> markers,
+  ) {
+    final items = <Object>[];
+    var mi = 0;
+    for (final e in entries) {
+      final t = e.time;
+      if (t != null) {
+        while (mi < markers.length && !markers[mi].at.isBefore(t)) {
+          items.add(markers[mi++]);
+        }
+      } else {
+        while (mi < markers.length) {
+          items.add(markers[mi++]);
+        }
+      }
+      items.add(e);
+    }
+    while (mi < markers.length) {
+      items.add(markers[mi++]);
+    }
+    return items;
+  }
+
+  Widget _periodMarkerRow(_PeriodMarker marker) {
+    final color = marker.accent.ink(context);
+    final line = appLine(context);
+    return SizedBox(
+      height: 32,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            width: 44,
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.only(right: 7),
+                child: Text(
+                  marker.label,
+                  textAlign: TextAlign.right,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    color: color,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          SizedBox(
+            width: 14,
+            child: Column(
+              children: [
+                Expanded(child: Container(width: 1.2, color: line)),
+                Container(
+                  width: 18,
+                  height: 18,
+                  decoration: BoxDecoration(
+                    color: marker.accent.tint(context,
+                        lightAlpha: 0.18, darkAlpha: 0.28),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(marker.icon, size: 11, color: color),
+                ),
+                Expanded(child: Container(width: 1.2, color: line)),
+              ],
+            ),
+          ),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.only(left: 4),
+              child: Center(
+                child: Container(
+                  height: 1,
+                  color: line.withValues(alpha: 0.65),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _dayContent(ColorScheme scheme) {
     return Obx(() {
       final notes = _db.dayNotes;
       final hasMore = _db.hasMoreDayNotes;
       final healthItems = _healthItems(_dateStr);
       _scheduleSummarySync(notes, healthItems);
-      if (notes.isEmpty && healthItems.isEmpty) return _emptyState(scheme);
 
       // 还有更早的笔记未加载完时，先按页展示笔记并继续加载，避免健康条目插入导致跳动
       if (hasMore) {
@@ -816,22 +942,36 @@ class _TimelinePageState extends State<TimelinePage> {
       }
 
       final entries = _buildEntries(scheme, notes, healthItems);
+      final markers = _activePeriodMarkers();
+      if (entries.isEmpty && markers.isEmpty) return _emptyState(scheme);
+      final displayItems = _mergeMarkerItems(entries, markers);
+      final showEmpty = entries.isEmpty;
+      final emptyIndex = showEmpty ? displayItems.length + 1 : null;
+      final footerIndex = displayItems.length + 1 + (showEmpty ? 1 : 0);
       return MyAutoLoadMore(
         hasMore: false,
         onLoadMore: _db.loadMoreDayNotes,
         child: ListView.builder(
           controller: _scrollController,
           padding: const EdgeInsets.fromLTRB(0, 6, 16, 12),
-          // 顶部：AI 总结卡片；末尾：随机语录，随列表一起滚动
-          itemCount: entries.length + 2,
+          // 顶部：AI 总结卡片；中间：时间段标记与记录条目；末尾：随机语录
+          itemCount: footerIndex + 1,
           itemBuilder: (context, index) {
             if (index == 0) return _aiSummaryCard(scheme);
-            if (index == entries.length + 1) {
+            if (index == footerIndex) {
               return const MyQuoteFooter(
                 padding: EdgeInsets.fromLTRB(62, 18, 20, 8),
               );
             }
-            final entry = entries[index - 1];
+            if (emptyIndex != null && index == emptyIndex) {
+              return Padding(
+                padding: const EdgeInsets.only(top: 6, bottom: 10),
+                child: _emptyState(scheme),
+              );
+            }
+            final item = displayItems[index - 1];
+            if (item is _PeriodMarker) return _periodMarkerRow(item);
+            final entry = item as _TimelineEntry;
             return GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: entry.onTap,
@@ -842,7 +982,7 @@ class _TimelinePageState extends State<TimelinePage> {
                 tagIcon: entry.icon,
                 tagColor: entry.color,
                 isFirst: index == 1,
-                isLast: index == entries.length,
+                isLast: index == displayItems.length,
               ),
             );
           },
@@ -974,6 +1114,21 @@ class _TimelinePageState extends State<TimelinePage> {
       ),
     );
   }
+}
+
+/// 时间线上的时间段标记（早上 8:00 / 中午 12:00 / 晚上 18:00）。
+class _PeriodMarker {
+  const _PeriodMarker({
+    required this.label,
+    required this.icon,
+    required this.accent,
+    required this.at,
+  });
+
+  final String label;
+  final IconData icon;
+  final AppAccent accent;
+  final DateTime at;
 }
 
 class _TimelineEntry {

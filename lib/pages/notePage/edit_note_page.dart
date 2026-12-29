@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:cabbbage/components/my_quote_footer.dart';
 import 'package:cabbbage/components/note_image.dart';
+import 'package:cabbbage/components/record_time_sheet.dart';
 import 'package:cabbbage/models/database.dart';
 import 'package:cabbbage/models/note.dart';
 import 'package:cabbbage/pages/notePage/note_editor.dart';
@@ -34,6 +35,7 @@ class _EditNotePageState extends State<EditNotePage> {
   int _cabId = 250;
   bool _isLiked = false;
   bool _picking = false;
+  late DateTime _createdAt;
 
   /// 打开页面时没有拿到有效的笔记参数：提示并自动返回，避免类型转换崩溃
   bool _invalidArgument = false;
@@ -60,6 +62,7 @@ class _EditNotePageState extends State<EditNotePage> {
     _note = arg;
     _cabId = _note.cabId;
     _isLiked = _note.isLiked;
+    _createdAt = _note.createdTime ?? DateTime.now();
     _controller = NoteEditingController(text: _note.text);
     _savedText = _note.text;
     _images = List<String>.from(_note.images);
@@ -199,12 +202,27 @@ class _EditNotePageState extends State<EditNotePage> {
     await _flush();
     final current = Note()
       ..text = _controller.text
-      ..createdTime = _note.createdTime
+      ..createdTime = _createdAt
       ..lastEditedTime = _note.lastEditedTime
       ..cabId = _cabId
       ..isLiked = _isLiked
       ..images = List<String>.from(_images);
     Get.toNamed('/shareNote', arguments: current);
+  }
+
+  /// 修改日记的记录时间（日期 + 时分），确认后立即写入数据库
+  Future<void> _pickRecordTime() async {
+    final picked = await showRecordTimeSheet(
+      context,
+      initial: _createdAt,
+      title: '修改记录时间',
+    );
+    if (picked == null || !mounted) return;
+    if (picked == _createdAt) return;
+    setState(() => _createdAt = picked);
+    await ndb.updateNoteCreatedTime(_note.id, picked);
+    if (!mounted) return;
+    _snack('记录时间已修改');
   }
 
   Future<void> _copyContent() async {
@@ -272,6 +290,61 @@ class _EditNotePageState extends State<EditNotePage> {
       ));
     }
     return pills;
+  }
+
+  /// 日记记录时间条：点击可修改记录日期 / 时间
+  Widget _recordTimeBar(BuildContext context) {
+    final accent = kAccentAmber.ink(context);
+    final dateText =
+        '${_createdAt.year}年${_createdAt.month}月${_createdAt.day}日 ${Tools.fmtTime(_createdAt)}';
+    return Semantics(
+      button: true,
+      label: '修改记录时间 $dateText',
+      excludeSemantics: true,
+      child: Material(
+        color: kAccentAmber.tint(context, lightAlpha: 0.10, darkAlpha: 0.18),
+        borderRadius: BorderRadius.circular(14),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: _pickRecordTime,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            child: Row(
+              children: [
+                Icon(Icons.schedule_rounded, size: 16, color: accent),
+                const SizedBox(width: 6),
+                Text(
+                  '记录时间',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: noteInk(context),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    dateText,
+                    textAlign: TextAlign.right,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: accent,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 2),
+                Icon(Icons.chevron_right_rounded,
+                    size: 18, color: noteSub(context)),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   PopupMenuItem<String> _menuItem({
@@ -421,6 +494,10 @@ class _EditNotePageState extends State<EditNotePage> {
               padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
               child: Column(
                 children: [
+                  if (_cabId == 10) ...[
+                    _recordTimeBar(context),
+                    const SizedBox(height: 10),
+                  ],
                   NoteEditorCard(
                     controller: _controller,
                     autofocus: true,
