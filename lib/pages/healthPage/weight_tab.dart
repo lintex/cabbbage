@@ -20,10 +20,14 @@ class WeightTab extends StatefulWidget {
 
 class _WeightTabState extends State<WeightTab> {
   final HealthController c = Get.find<HealthController>();
+  static const double _kDefaultWeight = 130; // 斤
+  static const double _kMinWeight = 40; // 斤
+  static const double _kMaxWeight = 400; // 斤
+  static const double _kRangeHalfWidth = 10; // 以上一次记录为中心 ±10 斤
   String _date = Tools.dateStr(0);
-  double _value = 70;
-  double _min = 40;
-  double _max = 400;
+  double _value = _kDefaultWeight;
+  double _min = _kDefaultWeight - _kRangeHalfWidth;
+  double _max = _kDefaultWeight + _kRangeHalfWidth;
 
   @override
   void initState() {
@@ -33,11 +37,11 @@ class _WeightTabState extends State<WeightTab> {
 
   void _resetBounds() {
     final rec = c.weightOf(_date);
-    final base = rec?.value ?? c.latestWeight?.value ?? 70.0;
-    _value = base.clamp(40.0, 400.0).toDouble();
-    _min = (base - 5).clamp(40.0, 400.0).toDouble();
-    _max = (base + 5).clamp(40.0, 400.0).toDouble();
+    final base = rec?.value ?? c.latestWeight?.value ?? _kDefaultWeight;
+    _min = (base - _kRangeHalfWidth).clamp(_kMinWeight, _kMaxWeight).toDouble();
+    _max = (base + _kRangeHalfWidth).clamp(_kMinWeight, _kMaxWeight).toDouble();
     if (_max <= _min) _max = _min + 0.1;
+    _value = base.clamp(_min, _max).toDouble();
   }
 
   void _selectDate(String d) {

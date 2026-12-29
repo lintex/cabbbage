@@ -4,6 +4,7 @@ import 'package:cabbbage/components/my_quote_footer.dart';
 import 'package:cabbbage/controllers/drink_controller.dart';
 import 'package:cabbbage/controllers/font_scale_controller.dart';
 import 'package:cabbbage/controllers/health_controller.dart';
+import 'package:cabbbage/controllers/page_menu_controller.dart';
 import 'package:cabbbage/controllers/kit_controller.dart';
 import 'package:cabbbage/controllers/race_extra_controller.dart';
 import 'package:cabbbage/controllers/race_record_controller.dart';
@@ -83,6 +84,7 @@ class CloudAdapters {
     'rulerScaleFactor',
     'autoDarkMode',
     'isDarkMode',
+    'page_menu_v1',
   ];
 
   // ============================================================
@@ -248,6 +250,7 @@ class CloudAdapters {
     var timetableChanged = false;
     var fontChanged = false;
     var themeChanged = false;
+    var menuChanged = false;
 
     final noteChanges = grouped[CloudConfig.colNotes] ?? const <CloudChange>[];
     if (noteChanges.isNotEmpty) {
@@ -345,6 +348,9 @@ class CloudAdapters {
         if (c.id == 'autoDarkMode' || c.id == 'isDarkMode') {
           themeChanged = true;
         }
+        if (c.id == PageMenuController.storageKey) {
+          menuChanged = true;
+        }
       }
     }
 
@@ -378,6 +384,9 @@ class CloudAdapters {
     }
     if (fontChanged && Get.isRegistered<FontScaleController>()) {
       Get.find<FontScaleController>().reload();
+    }
+    if (menuChanged && Get.isRegistered<PageMenuController>()) {
+      Get.find<PageMenuController>().reload();
     }
     if (themeChanged) {
       final autoDark = _box.read('autoDarkMode') ?? true;
@@ -421,6 +430,9 @@ class CloudAdapters {
     }
     if (Get.isRegistered<FontScaleController>()) {
       Get.find<FontScaleController>().reload();
+    }
+    if (Get.isRegistered<PageMenuController>()) {
+      Get.find<PageMenuController>().reload();
     }
   }
 

@@ -366,6 +366,11 @@ class _SettingPageState extends State<SettingPage> {
           ),
           const SizedBox(height: 14),
           MySettingsTile(
+            title: '自定义菜单',
+            trailing: const MyTrailing(),
+            onPressed: () => Get.toNamed('/pageMenu'),
+          ),
+          MySettingsTile(
             title: '桌面小组件',
             trailing: const MyTrailing(),
             onPressed: _showWidgetGuide,

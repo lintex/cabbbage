@@ -31,6 +31,8 @@ import 'pages/ruler_page.dart';
 import 'pages/settings_page.dart';
 import 'pages/timetable_page.dart';
 import 'pages/cloud_sync_page.dart';
+import 'pages/page_menu_page.dart';
+import 'pages/page_group_edit_page.dart';
 import 'pages/welcome_page.dart';
 
 class ControllerBind extends Bindings {
@@ -134,6 +136,18 @@ class Routes {
       name: '/grid',
       page: () => const GridPage(),
       binding: ControllerBind(),
+    ),
+    GetPage(
+      name: '/pageMenu',
+      page: () => const PageMenuPage(),
+      binding: ControllerBind(),
+      transition: Transition.cupertino,
+    ),
+    GetPage(
+      name: '/pageGroup',
+      page: () => const PageGroupEditPage(),
+      binding: ControllerBind(),
+      transition: Transition.cupertino,
     ),
     GetPage(
       name: '/manage',

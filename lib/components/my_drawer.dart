@@ -1,4 +1,5 @@
 import 'package:cabbbage/components/my_icon.dart';
+import 'package:cabbbage/controllers/page_menu_controller.dart';
 import 'package:cabbbage/controllers/settings_controller.dart';
 import 'package:cabbbage/theme/app_colors.dart';
 import 'package:cabbbage/theme/glass.dart';
@@ -10,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_email_sender/flutter_email_sender.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 class MyDrawer extends StatelessWidget {
   const MyDrawer({super.key});
@@ -37,6 +39,7 @@ class MyDrawer extends StatelessWidget {
         : Get.put(SettingsController());
     final GetStorage box = GetStorage();
     sc.userName.value = (box.read('userName') ?? 'Guest').toString();
+    final menu = Get.find<PageMenuController>();
 
     return Drawer(
       width: 268,
@@ -51,76 +54,71 @@ class MyDrawer extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            GestureDetector(
-              onTap: () => Get.toNamed('/settings'),
-              child: Padding(
-                padding: const EdgeInsets.only(left: 18),
-                child: Obx(() => Text(
-                      sc.userName.value.isEmpty ? 'Guest' : sc.userName.value,
-                      style:
-                          const TextStyle(fontSize: 25),
-                    )),
-              ),
+            Row(
+              children: [
+                Expanded(
+                  child: GestureDetector(
+                    onTap: () => Get.toNamed('/settings'),
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 18),
+                      child: Obx(() => Text(
+                            sc.userName.value.isEmpty
+                                ? 'Guest'
+                                : sc.userName.value,
+                            style: const TextStyle(fontSize: 25),
+                          )),
+                    ),
+                  ),
+                ),
+                Tooltip(
+                  message: '自定义菜单',
+                  child: GlassIconButton(
+                    icon: const Icon(Icons.tune_rounded),
+                    size: 36,
+                    iconSize: 18,
+                    onPressed: () {
+                      Navigator.of(context).pop();
+                      Get.toNamed('/pageMenu');
+                    },
+                  ),
+                ),
+                const SizedBox(width: 6),
+              ],
             ),
             const SizedBox(height: 10),
             Expanded(
-              child: ListView(
-                padding: EdgeInsets.zero,
-                children: [
-                  _item(context,
-                      icon: Icons.space_dashboard_outlined,
-                      title: '仪表盘',
-                      accent: kAccentGreen,
-                      onTap: () => Get.back()),
-                  _item(context,
-                      icon: Icons.insights_outlined,
-                      title: '日记',
-                      accent: kAccentBlue,
-                      onTap: () => Get.toNamed('/timeline')),
-                  _item(context,
-                      icon: CupertinoIcons.doc_text,
-                      title: '笔记',
-                      accent: kAccentPurple,
-                      onTap: () => Get.toNamed('/note')),
-                  _item(context,
-                      icon: Icons.check_box_outlined,
-                      title: '待办',
-                      accent: kAccentBlue,
-                      onTap: () => Get.toNamed('/todo')),
-                  _item(context,
-                      icon: Icons.monitor_heart_outlined,
-                      title: '健康记录',
-                      accent: kAccentGreen,
-                      onTap: () => Get.toNamed('/health')),
-                  _item(context,
-                      icon: Icons.favorite_outline_rounded,
-                      title: '性生活记录',
-                      accent: kAccentPink,
-                      onTap: () => Get.toNamed('/sexlife')),
-                  _item(context,
-                      icon: Icons.local_bar_outlined,
-                      title: '喝酒记录',
-                      accent: kAccentAmber,
-                      onTap: () => Get.toNamed('/drink')),
-                  _item(context,
-                      icon: Icons.run_circle_outlined,
-                      title: '比赛助手',
-                      accent: kAccentOrange,
-                      onTap: () => Get.toNamed('/marathon')),
-                  _item(context,
-                      icon: Icons.emoji_events_outlined,
-                      title: '参赛记录',
-                      accent: kAccentOrange,
-                      onTap: () => Get.toNamed('/raceRecords')),
-                  _item(context,
+              child: Obx(() {
+                final pages = menu.drawerPages;
+                return ListView(
+                  padding: EdgeInsets.zero,
+                  children: [
+                    // 自定义显示与排序的页面
+                    for (final entry in pages)
+                      _item(
+                        context,
+                        icon: entry.icon,
+                        title: entry.title,
+                        accent: entry.accent,
+                        onTap: () {
+                          Navigator.of(context).pop();
+                          // 仪表盘就是打开抽屉的当前页，关掉抽屉即可
+                          if (entry.id != 'dashboard') {
+                            Get.toNamed(entry.route);
+                          }
+                        },
+                      ),
+                    // 固定入口：全部功能（隐藏页面的兜底入口）与反馈
+                    _item(
+                      context,
                       icon: Icons.apps_rounded,
                       title: '全部功能',
-                      onTap: () => Get.toNamed('/grid')),
-                  _item(context,
-                      icon: CupertinoIcons.gear_alt,
-                      title: '设置',
-                      onTap: () => Get.toNamed('/settings')),
-                  _item(context,
+                      onTap: () {
+                        Navigator.of(context).pop();
+                        Get.toNamed('/grid');
+                      },
+                    ),
+                    _item(
+                      context,
                       icon: CupertinoIcons.ellipses_bubble,
                       title: '反馈',
                       onTap: () {
@@ -150,9 +148,11 @@ class MyDrawer extends StatelessWidget {
                             Get.snackbar("Thanks", "感谢你的反馈!");
                           }
                         });
-                      }),
-                ],
-              ),
+                      },
+                    ),
+                  ],
+                );
+              }),
             ),
             Padding(
               padding: const EdgeInsets.only(left: 15),
