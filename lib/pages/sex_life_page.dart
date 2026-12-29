@@ -353,9 +353,11 @@ class _SexLifePageState extends State<SexLifePage> {
       background =
           kOvulationColor.tint(context, lightAlpha: 0.13, darkAlpha: 0.24);
     } else if (hasSex) {
-      background = kSexAccent.tint(context, lightAlpha: 0.10, darkAlpha: 0.18);
+      background = kSexAccent.tint(context, lightAlpha: 0.12, darkAlpha: 0.20);
     } else if (selected) {
-      background = kSexAccent.tint(context, lightAlpha: 0.07, darkAlpha: 0.14);
+      background = kSexAccent.tint(context, lightAlpha: 0.16, darkAlpha: 0.24);
+    } else if (isToday) {
+      background = kSexAccent.tint(context, lightAlpha: 0.08, darkAlpha: 0.14);
     } else {
       background = glassFill(context);
     }
@@ -365,17 +367,23 @@ class _SexLifePageState extends State<SexLifePage> {
       onTap: () => setState(() => _selectedDate = key),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 160),
+        // 不再给每个格子画灰黑描边：普通日期只靠柔和底色分区；
+        // 选中日期用主题粉色细环 + 淡粉光晕，今天用淡粉底 + 粉色粗体数字区分。
         decoration: BoxDecoration(
           color: background,
-          borderRadius: BorderRadius.circular(11),
-          border: Border.all(
-            color: selected
-                ? kSexAccent.ink(context)
-                : (isToday
-                    ? kSexAccent.base.withValues(alpha: 0.60)
-                    : glassStroke(context).withValues(alpha: 0.55)),
-            width: selected ? 1.6 : (isToday ? 1.1 : 0.7),
-          ),
+          borderRadius: BorderRadius.circular(12),
+          border: selected
+              ? Border.all(color: kSexAccent.ink(context), width: 1.5)
+              : null,
+          boxShadow: selected
+              ? [
+                  BoxShadow(
+                    color: kSexAccent.base.withValues(alpha: 0.22),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ]
+              : null,
         ),
         child: MediaQuery(
           data:
@@ -547,10 +555,7 @@ class _SexLifePageState extends State<SexLifePage> {
     return Container(
       decoration: BoxDecoration(
         color: glassFill(context),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: glassStroke(context).withValues(alpha: 0.55),
-        ),
+        borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -824,10 +829,7 @@ class _SexLifePageState extends State<SexLifePage> {
     return Container(
       decoration: BoxDecoration(
         color: glassFill(context),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: glassStroke(context).withValues(alpha: 0.55),
-        ),
+        borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
         children: [
@@ -1318,7 +1320,7 @@ class _MonthArrow extends StatelessWidget {
         message: tooltip,
         child: Material(
           color: glassFill(context),
-          shape: CircleBorder(side: BorderSide(color: glassStroke(context))),
+          shape: const CircleBorder(),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: onTap,
@@ -1624,7 +1626,6 @@ class _SheetField extends StatelessWidget {
         decoration: BoxDecoration(
           color: glassFill(context),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: glassStroke(context)),
         ),
         child: Row(
           children: [
@@ -1690,11 +1691,6 @@ class _OptionChip extends StatelessWidget {
           decoration: BoxDecoration(
             color: selected ? accent.fill(context) : glassFill(context),
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(
-              color: selected
-                  ? accent.base
-                  : glassStroke(context).withValues(alpha: 0.8),
-            ),
           ),
           child: Text(
             label,
