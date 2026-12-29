@@ -571,6 +571,7 @@ class HealthMetricField extends StatelessWidget {
     required this.accent,
     this.unit = '次',
     this.decimal = false,
+    this.onChanged,
   });
 
   final TextEditingController controller;
@@ -578,6 +579,7 @@ class HealthMetricField extends StatelessWidget {
   final AppAccent accent;
   final String unit;
   final bool decimal;
+  final ValueChanged<String>? onChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -621,6 +623,7 @@ class HealthMetricField extends StatelessWidget {
           TextField(
             controller: controller,
             keyboardType: TextInputType.numberWithOptions(decimal: decimal),
+            onChanged: onChanged,
             cursorColor: kHealthAccent.ink(context),
             style: TextStyle(
               fontSize: 19,

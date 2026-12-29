@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cabbbage/components/my_input_field.dart';
 import 'package:cabbbage/components/my_line_chart.dart';
 import 'package:cabbbage/components/my_quote_footer.dart';
@@ -39,6 +41,7 @@ class _DietTabState extends State<DietTab> {
   final _breakfastFood = TextEditingController();
   final _lunchFood = TextEditingController();
   final _dinnerFood = TextEditingController();
+  Timer? _saveTimer;
 
   int get _totalKcal => _breakfastKcal + _lunchKcal + _dinnerKcal;
 
@@ -50,6 +53,8 @@ class _DietTabState extends State<DietTab> {
 
   @override
   void dispose() {
+    _saveTimer?.cancel();
+    _autoSave(rebuild: false);
     _note.dispose();
     _breakfastFood.dispose();
     _lunchFood.dispose();
@@ -74,6 +79,7 @@ class _DietTabState extends State<DietTab> {
   }
 
   void _selectDate(String d) {
+    _flushAutoSave();
     setState(() {
       _date = d;
       _loadForDate(d);
@@ -113,16 +119,42 @@ class _DietTabState extends State<DietTab> {
     );
   }
 
-  void _submit() {
-    final existed = c.dietOf(_date) != null;
-    c.upsertDiet(_currentDiet());
-    setState(() {});
-    Get.snackbar(
-      existed ? '已更新' : '已记录',
-      '${Tools.fmtMD(_date)} 的饮食数据已保存',
-      duration: const Duration(seconds: 1),
-      snackPosition: SnackPosition.BOTTOM,
-    );
+  /// 输入 / 滑块变化后延迟自动保存，避免连续操作时频繁写存储与同步
+  void _scheduleAutoSave() {
+    _saveTimer?.cancel();
+    _saveTimer = Timer(const Duration(milliseconds: 450), () {
+      _saveTimer = null;
+      _autoSave();
+    });
+  }
+
+  /// 切换日期 / 离开页面前把未落盘的改动立即保存
+  void _flushAutoSave() {
+    if (_saveTimer == null) return;
+    _saveTimer!.cancel();
+    _saveTimer = null;
+    _autoSave(rebuild: false);
+  }
+
+  /// 页面数据变化时自动保存当天饮食记录（内容没变则跳过）
+  void _autoSave({bool rebuild = true}) {
+    final record = _currentDiet();
+    final old = c.dietOf(_date);
+    if (old != null &&
+        old.breakfast == record.breakfast &&
+        old.lunch == record.lunch &&
+        old.dinner == record.dinner &&
+        old.note == record.note &&
+        old.breakfastFood == record.breakfastFood &&
+        old.lunchFood == record.lunchFood &&
+        old.dinnerFood == record.dinnerFood &&
+        old.breakfastKcal == record.breakfastKcal &&
+        old.lunchKcal == record.lunchKcal &&
+        old.dinnerKcal == record.dinnerKcal) {
+      return;
+    }
+    c.upsertDiet(record);
+    if (rebuild && mounted) setState(() {});
   }
 
   /// 调用云端 AI 分析三餐及全天热量；成功后连同食物内容一起保存（可随饮食记录云同步）
@@ -322,13 +354,19 @@ class _DietTabState extends State<DietTab> {
               max: 10,
               divisions: 10,
               label: '$value',
-              onChanged: (v) => onChanged(v.round()),
+              onChanged: (v) {
+                onChanged(v.round());
+                _scheduleAutoSave();
+              },
             ),
           ),
           MyInputField(
             controller: foodController,
             label: '$label食物',
-            onChanged: (_) => setState(onFoodEdited),
+            onChanged: (_) {
+              setState(onFoodEdited);
+              _scheduleAutoSave();
+            },
           ),
         ],
       ),
@@ -501,11 +539,10 @@ class _DietTabState extends State<DietTab> {
               ),
               _caloriePanel(context),
               const SizedBox(height: 2),
-              MyInputField(controller: _note, label: '备注'),
-              const SizedBox(height: 14),
-              HealthPrimaryButton(
-                label: hasRecord ? '更新当天饮食' : '保存当天饮食',
-                onPressed: _submit,
+              MyInputField(
+                controller: _note,
+                label: '备注',
+                onChanged: (_) => _scheduleAutoSave(),
               ),
             ],
           ),

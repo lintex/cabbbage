@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cabbbage/components/my_input_field.dart';
 import 'package:cabbbage/components/my_line_chart.dart';
 import 'package:cabbbage/components/my_quote_footer.dart';
@@ -32,6 +34,7 @@ class _ExerciseTabState extends State<ExerciseTab> {
   final _run = TextEditingController();
   final _ride = TextEditingController();
   final _note = TextEditingController();
+  Timer? _saveTimer;
 
   @override
   void initState() {
@@ -41,6 +44,8 @@ class _ExerciseTabState extends State<ExerciseTab> {
 
   @override
   void dispose() {
+    _saveTimer?.cancel();
+    _autoSave(rebuild: false);
     _pushups.dispose();
     _situps.dispose();
     _squats.dispose();
@@ -67,13 +72,32 @@ class _ExerciseTabState extends State<ExerciseTab> {
       double.tryParse(ctl.text.trim()) ?? 0;
 
   void _selectDate(String d) {
+    _flushAutoSave();
     setState(() {
       _date = d;
       _loadForDate(d);
     });
   }
 
-  void _submit() {
+  /// 输入变化后延迟自动保存，避免每次按键都写存储与触发同步
+  void _scheduleAutoSave() {
+    _saveTimer?.cancel();
+    _saveTimer = Timer(const Duration(milliseconds: 500), () {
+      _saveTimer = null;
+      _autoSave();
+    });
+  }
+
+  /// 切换日期 / 离开页面前把未落盘的改动立即保存
+  void _flushAutoSave() {
+    if (_saveTimer == null) return;
+    _saveTimer!.cancel();
+    _saveTimer = null;
+    _autoSave(rebuild: false);
+  }
+
+  /// 页面数据变化时自动保存当天锻炼记录；全部为 0 时不生成空记录
+  void _autoSave({bool rebuild = true}) {
     final pushups = _toInt(_pushups).clamp(0, 99999).toInt();
     final situps = _toInt(_situps).clamp(0, 99999).toInt();
     final squats = _toInt(_squats).clamp(0, 99999).toInt();
@@ -87,13 +111,21 @@ class _ExerciseTabState extends State<ExerciseTab> {
         curl == 0 &&
         run == 0 &&
         ride == 0) {
-      Get.snackbar('提示', '至少填一项锻炼数据',
-          duration: const Duration(seconds: 1),
-          snackPosition: SnackPosition.BOTTOM);
       return;
     }
-    final existed = c.exerciseOf(_date) != null;
-    final oldSteps = c.exerciseOf(_date)?.steps ?? 0;
+    final old = c.exerciseOf(_date);
+    final oldSteps = old?.steps ?? 0;
+    if (old != null &&
+        old.pushups == pushups &&
+        old.situps == situps &&
+        old.squats == squats &&
+        old.curl == curl &&
+        old.run == run &&
+        old.ride == ride &&
+        old.note == note &&
+        old.steps == oldSteps) {
+      return;
+    }
     c.upsertExercise(ExerciseRecord(
       date: _date,
       pushups: pushups,
@@ -105,13 +137,7 @@ class _ExerciseTabState extends State<ExerciseTab> {
       note: note,
       steps: oldSteps,
     ));
-    setState(() {});
-    Get.snackbar(
-      existed ? '已更新' : '已记录',
-      '${Tools.fmtMD(_date)} 的锻炼数据已保存',
-      duration: const Duration(seconds: 1),
-      snackPosition: SnackPosition.BOTTOM,
-    );
+    if (rebuild && mounted) setState(() {});
   }
 
   Future<void> _confirmDelete(String date) async {
@@ -343,6 +369,7 @@ class _ExerciseTabState extends State<ExerciseTab> {
                   Expanded(
                     child: HealthMetricField(
                       controller: _pushups,
+                      onChanged: (_) => _scheduleAutoSave(),
                       label: '俯卧撑',
                       accent: kExercisePush,
                     ),
@@ -351,6 +378,7 @@ class _ExerciseTabState extends State<ExerciseTab> {
                   Expanded(
                     child: HealthMetricField(
                       controller: _situps,
+                      onChanged: (_) => _scheduleAutoSave(),
                       label: '仰卧起坐',
                       accent: kExerciseSit,
                     ),
@@ -363,6 +391,7 @@ class _ExerciseTabState extends State<ExerciseTab> {
                   Expanded(
                     child: HealthMetricField(
                       controller: _squats,
+                      onChanged: (_) => _scheduleAutoSave(),
                       label: '深蹲',
                       accent: kExerciseSquat,
                     ),
@@ -371,6 +400,7 @@ class _ExerciseTabState extends State<ExerciseTab> {
                   Expanded(
                     child: HealthMetricField(
                       controller: _curl,
+                      onChanged: (_) => _scheduleAutoSave(),
                       label: '哑铃弯举',
                       accent: kExerciseCurl,
                     ),
@@ -385,6 +415,7 @@ class _ExerciseTabState extends State<ExerciseTab> {
                   Expanded(
                     child: HealthMetricField(
                       controller: _run,
+                      onChanged: (_) => _scheduleAutoSave(),
                       label: '跑步',
                       accent: kExerciseRun,
                       unit: 'km',
@@ -395,6 +426,7 @@ class _ExerciseTabState extends State<ExerciseTab> {
                   Expanded(
                     child: HealthMetricField(
                       controller: _ride,
+                      onChanged: (_) => _scheduleAutoSave(),
                       label: '骑行',
                       accent: kExerciseRide,
                       unit: 'km',
@@ -404,16 +436,10 @@ class _ExerciseTabState extends State<ExerciseTab> {
                 ],
               ),
               const SizedBox(height: 12),
-              MyInputField(controller: _note, label: '备注'),
-              const SizedBox(height: 14),
-              HealthPrimaryButton(
-                label: hasRecord ? '更新当天锻炼' : '保存当天锻炼',
-                onPressed: _submit,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                '每天一条；切换日期会自动回填当天已有记录，再次保存即覆盖。',
-                style: TextStyle(fontSize: 10.5, color: healthSub(context)),
+              MyInputField(
+                controller: _note,
+                label: '备注',
+                onChanged: (_) => _scheduleAutoSave(),
               ),
             ],
           ),
