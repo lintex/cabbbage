@@ -12,7 +12,21 @@ import 'package:cabbbage/theme/glass.dart';
 /// 健康记录：锻炼 / 饮食 / 体重 三合一页面（顺序：锻炼、饮食、体重）。
 /// 顶部为今日概览，下方为胶囊分段切换 + 三个记录 Tab。
 class HealthPage extends StatefulWidget {
-  const HealthPage({super.key});
+  const HealthPage({
+    super.key,
+    this.embedded = false,
+    this.onMenu,
+    this.onTabChanged,
+  });
+
+  /// 是否嵌在主页容器内：嵌入时导航栏左侧显示菜单键而不是返回键
+  final bool embedded;
+
+  /// 嵌入时的菜单键回调（打开容器抽屉）
+  final VoidCallback? onMenu;
+
+  /// 当前选中的 Tab 变化时回调（0 锻炼 / 1 饮食 / 2 体重 / 3 日历）
+  final ValueChanged<int>? onTabChanged;
 
   @override
   State<HealthPage> createState() => _HealthPageState();
@@ -38,6 +52,7 @@ class _HealthPageState extends State<HealthPage>
     _index = initial;
     _tabCtrl = TabController(length: 4, vsync: this, initialIndex: initial);
     _tabCtrl.addListener(_onTabChanged);
+    widget.onTabChanged?.call(initial);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _c.syncTodaySteps(requestPermission: true);
     });
@@ -53,6 +68,7 @@ class _HealthPageState extends State<HealthPage>
   void _onTabChanged() {
     if (_index != _tabCtrl.index && mounted) {
       setState(() => _index = _tabCtrl.index);
+      widget.onTabChanged?.call(_tabCtrl.index);
     }
   }
 
@@ -64,7 +80,9 @@ class _HealthPageState extends State<HealthPage>
       appBar: GlassBar(
         title: const Text('健康记录', style: TextStyle(fontSize: 18)),
         centerTitle: true,
-        leading: const GlassBackButton(),
+        leading: widget.embedded
+            ? GlassMenuButton(onPressed: widget.onMenu)
+            : const GlassBackButton(),
       ),
       // 顶部概览与 Tab 切换条不再固定：放在 NestedScrollView 的头部 sliver 里，
       // 随下方各记录 Tab 的滚动一起滚走，滚回顶部时重新出现。

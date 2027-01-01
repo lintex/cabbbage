@@ -12,8 +12,8 @@ import 'components/my_drawer.dart';
 import 'controllers/settings_controller.dart';
 import 'models/database.dart';
 import 'pages/about_page.dart';
-import 'pages/dashboard_page.dart';
 import 'pages/grid_page.dart';
+import 'pages/home_pager_page.dart';
 import 'pages/manage_page.dart';
 import 'pages/note_page.dart';
 import 'pages/race_assistant_page.dart';
@@ -47,7 +47,7 @@ class Routes {
   static final pages = [
     GetPage(
       name: '/dashboard',
-      page: () => const DashboardPage(),
+      page: () => const HomePagerPage(),
       binding: ControllerBind(),
       // middlewares: ,
       transition: Transition.cupertino,

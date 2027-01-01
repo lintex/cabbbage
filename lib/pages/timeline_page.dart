@@ -28,7 +28,13 @@ import 'package:cabbbage/components/my_app_bar.dart';
 import 'package:get/get.dart';
 
 class TimelinePage extends StatefulWidget {
-  const TimelinePage({super.key});
+  const TimelinePage({super.key, this.embedded = false, this.onMenu});
+
+  /// 是否嵌在主页容器内：嵌入时导航栏左侧显示菜单键而不是返回键
+  final bool embedded;
+
+  /// 嵌入时的菜单键回调（打开容器抽屉）
+  final VoidCallback? onMenu;
 
   @override
   State<TimelinePage> createState() => _TimelinePageState();
@@ -227,7 +233,12 @@ class _TimelinePageState extends State<TimelinePage> {
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       resizeToAvoidBottomInset: true,
-      appBar: const MyAppBar(title: '日记'),
+      appBar: widget.embedded
+          ? (GlassBar(
+              title: const Text('日记', style: TextStyle(fontSize: 18)),
+              leading: GlassMenuButton(onPressed: widget.onMenu),
+            ) as PreferredSizeWidget)
+          : const MyAppBar(title: '日记'),
       // 日历、日期标题都放进列表里随页面一起滚动，不再固定在顶部
       body: Column(
         children: [

@@ -312,6 +312,27 @@ class GlassBackButton extends StatelessWidget {
   }
 }
 
+/// 主页容器内嵌页面的左上角玻璃菜单键：打开外层抽屉，样式与返回键一致。
+class GlassMenuButton extends StatelessWidget {
+  const GlassMenuButton({super.key, this.onPressed, this.tooltip = '菜单'});
+
+  final VoidCallback? onPressed;
+  final String tooltip;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: GlassIconButton(
+        icon: const Icon(Icons.menu_rounded),
+        size: 36,
+        iconSize: 19,
+        onPressed: onPressed ?? () {},
+      ),
+    );
+  }
+}
+
 /// 所有弹窗（居中对话框、底部弹窗、输入弹窗）共用的玻璃参数：
 /// 在全局玻璃主题基础上把底色提高到 90% 不透明。
 ///

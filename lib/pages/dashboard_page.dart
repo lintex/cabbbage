@@ -24,7 +24,6 @@ import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:cabbbage/theme/app_colors.dart';
 import 'package:cabbbage/theme/glass.dart';
-import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 // 仪表盘模块的主题色：统一取色调色板（见 theme/app_colors.dart）
 const AppAccent _accentRace = kAccentOrange; // 马拉松：橙
@@ -34,7 +33,13 @@ const AppAccent _accentNote = kAccentPurple; // 笔记：紫
 const AppAccent _accentQuick = kAccentAmber; // 快捷记录：琥珀
 
 class DashboardPage extends StatefulWidget {
-  const DashboardPage({super.key});
+  const DashboardPage({super.key, this.embedded = false, this.onMenu});
+
+  /// 是否嵌在主页容器内：嵌入时不挂自己的抽屉，菜单键交给容器
+  final bool embedded;
+
+  /// 嵌入时的菜单键回调（打开容器抽屉）
+  final VoidCallback? onMenu;
 
   @override
   State<DashboardPage> createState() => _DashboardPageState();
@@ -188,14 +193,17 @@ class _DashboardPageState extends State<DashboardPage> {
   // ---------------------------------------------------------------- 通用小件
 
   /// 卡片标题行：圆角图标 + 标题 + 右侧动作
+  /// [onTitleTap] 不为空时，左侧「图标 + 标题」整块可点击跳转对应页面。
   Widget _tileHeader({
     required String title,
     required IconData icon,
     required AppAccent accent,
     String? action,
     Widget? trailing,
+    VoidCallback? onTitleTap,
   }) {
-    return Row(
+    final leading = Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
         Container(
           width: 30,
@@ -216,6 +224,30 @@ class _DashboardPageState extends State<DashboardPage> {
             color: _ink,
           ),
         ),
+      ],
+    );
+    return Row(
+      children: [
+        if (onTitleTap != null)
+          Semantics(
+            button: true,
+            label: title,
+            excludeSemantics: true,
+            child: Material(
+              color: Colors.transparent,
+              borderRadius: BorderRadius.circular(12),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: onTitleTap,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 44),
+                  child: leading,
+                ),
+              ),
+            ),
+          )
+        else
+          leading,
         const Spacer(),
         if (trailing != null)
           trailing
@@ -325,7 +357,13 @@ class _DashboardPageState extends State<DashboardPage> {
     );
   }
 
-  /// ⑤ 随机笔记：固定展示 3 条，点击任意一条进入对应的笔记详情页
+  /// 打开笔记列表页，返回后刷新随机笔记
+  Future<void> _openNoteList() async {
+    await Get.toNamed('/note');
+    db.fetchRandomNotes();
+  }
+
+  /// ⑤ 随机笔记：固定展示 3 条，点击标题或「全部 ›」进入笔记页，点击任意一条进入对应的笔记详情页
   Widget _buildRandomNotesTile() {
     // randomNotes 里存了 4 条候选（第 4 条留给桌面小组件按剩余空间备用），仪表盘固定展示前 3 条
     final allNotes = db.randomNotes;
@@ -338,10 +376,8 @@ class _DashboardPageState extends State<DashboardPage> {
             title: '随机笔记',
             icon: Icons.auto_stories_outlined,
             accent: _accentNote,
-            trailing: _actionLink('全部 ›', () async {
-              await Get.toNamed('/note');
-              db.fetchRandomNotes();
-            }),
+            onTitleTap: _openNoteList,
+            trailing: _actionLink('全部 ›', _openNoteList),
           ),
           if (notes.isEmpty)
             _emptyHint('还没有笔记，点击记一条 ›', Icons.sticky_note_2_outlined,
@@ -539,11 +575,10 @@ class _DashboardPageState extends State<DashboardPage> {
         backgroundColor: scheme.surface,
         // GlassAppBar 不会像 AppBar 那样因 Scaffold 带 drawer 自动加菜单键，这里手动补上
         leading: Builder(
-          builder: (ctx) => GlassIconButton(
-            icon: const Icon(Icons.menu_rounded),
-            size: 36,
-            iconSize: 19,
-            onPressed: () => Scaffold.of(ctx).openDrawer(),
+          builder: (ctx) => GlassMenuButton(
+            onPressed: widget.embedded
+                ? widget.onMenu
+                : () => Scaffold.of(ctx).openDrawer(),
           ),
         ),
         title: GestureDetector(
@@ -556,7 +591,7 @@ class _DashboardPageState extends State<DashboardPage> {
               )),
         ),
       ),
-      drawer: const MyDrawer(),
+      drawer: widget.embedded ? null : const MyDrawer(),
       body: SingleChildScrollView(
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         child: Column(
@@ -865,6 +900,7 @@ class _DashboardPageState extends State<DashboardPage> {
                       title: '待办事项',
                       icon: Icons.checklist_rounded,
                       accent: _accentTodo,
+                      onTitleTap: () => Get.toNamed('/todo'),
                       trailing: Row(
                         children: [
                           if (todos.isNotEmpty) ...[
@@ -888,8 +924,8 @@ class _DashboardPageState extends State<DashboardPage> {
                       ),
                     ),
                     if (todos.isEmpty)
-                      _emptyHint('没有需要完成的待办事项！',
-                          Icons.task_alt_rounded)
+                      _emptyHint('没有需要完成的待办事项！', Icons.task_alt_rounded,
+                          onTap: () => Get.toNamed('/todo'))
                     else
                       GestureDetector(
                         behavior: HitTestBehavior.opaque,
