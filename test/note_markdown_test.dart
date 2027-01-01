@@ -88,6 +88,43 @@ void main() {
       expect(_plain(span), '**还没写完');
     });
 
+    test('搜索关键词高亮：命中片段带高亮样式，其余文字保持原样', () {
+      const highlightColor = Color(0xFF5B4AD9);
+      final span = buildNoteMarkdownSpan(
+        text: 'Even when life seems uncertain, keep padding.#英语',
+        baseStyle: base,
+        dark: false,
+        highlightQuery: 'w',
+        highlightColor: highlightColor,
+      );
+      expect(_plain(span), 'Even when life seems uncertain, keep padding.#英语');
+      final hits = _leaves(span)
+          .where((s) => s.style?.color == highlightColor)
+          .toList();
+      expect(hits.map((s) => s.text!.toLowerCase()).join(), 'w');
+      for (final h in hits) {
+        expect(h.style?.fontWeight, FontWeight.w800);
+        expect(h.text!.toLowerCase(), 'w');
+      }
+    });
+
+    test('搜索关键词高亮在 Markdown 标记隐藏后同样生效（忽略大小写）', () {
+      const highlightColor = Color(0xFF5B4AD9);
+      final span = buildNoteMarkdownSpan(
+        text: '## 标题 Keep\n**Keep** 和 `keep`',
+        baseStyle: base,
+        dark: false,
+        highlightQuery: 'KEEP',
+        highlightColor: highlightColor,
+      );
+      expect(_plain(span), '标题 Keep\nKeep 和 keep');
+      final hits = _leaves(span)
+          .where((s) => s.style?.color == highlightColor)
+          .map((s) => s.text)
+          .join('|');
+      expect(hits, 'Keep|Keep|keep');
+    });
+
     test('notePreviewText 去掉各类标记并压成单行', () {
       expect(
         notePreviewText('## 最浪漫的事\n\n**秘密** 和 `代码`\n> 引用'),
@@ -109,6 +146,33 @@ void main() {
               of: find.byType(MyMarkdownText),
               matching: find.byType(RichText)));
       expect(_plain(rich.text), '最浪漫的事\n秘密');
+    });
+
+    testWidgets('MyReadMoreText 高亮搜索关键词', (tester) async {
+      const highlightColor = Color(0xFF5B4AD9);
+      await tester.pumpWidget(const MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            width: 320,
+            child: MyReadMoreText(
+              'Even when life seems uncertain, keep padding.#英语',
+              highlightQuery: 'w',
+              highlightColor: highlightColor,
+            ),
+          ),
+        ),
+      ));
+      final rich = tester.widget<RichText>(
+        find.descendant(
+          of: find.byType(MyReadMoreText),
+          matching: find.byType(RichText),
+        ),
+      );
+      final hits = _leaves(rich.text)
+          .where((s) => s.style?.color == highlightColor)
+          .map((s) => s.text!.toLowerCase())
+          .join();
+      expect(hits, 'w');
     });
 
     testWidgets('MyReadMoreText 长文折叠后显示「… 展开」', (tester) async {

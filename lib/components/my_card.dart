@@ -11,8 +11,17 @@ import 'package:get/get.dart';
 import 'package:vibration/vibration.dart';
 
 class MyCard extends StatelessWidget {
-  const MyCard({super.key, required this.note});
+  const MyCard({
+    super.key,
+    required this.note,
+    this.highlightQuery = '',
+    this.highlightColor,
+  });
   final Note note;
+
+  /// 搜索关键词：非空时卡片正文中命中的文字高亮显示（搜索结果用）
+  final String highlightQuery;
+  final Color? highlightColor;
 
   // 图片笔记（旧版）/ 仅图片无文字的笔记没有可分享的文字内容
   bool get _canShare => note.cabId != 8 && note.text.trim().isNotEmpty;
@@ -107,7 +116,11 @@ class MyCard extends StatelessWidget {
             // * 内容
             child: Padding(
               padding: const EdgeInsets.fromLTRB(0, 0, 15, 0),
-              child: MyCardContent(note: note),
+              child: MyCardContent(
+                note: note,
+                highlightQuery: highlightQuery,
+                highlightColor: highlightColor,
+              ),
             ),
           ),
           // 显示右上角菜单（置顶 / 喜欢 / 分享）

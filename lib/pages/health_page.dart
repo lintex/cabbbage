@@ -9,14 +9,14 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:cabbbage/theme/glass.dart';
 
-/// 健康记录：锻炼 / 饮食 / 体重 三合一页面（顺序：锻炼、饮食、体重）。
-/// 顶部为今日概览，下方为胶囊分段切换 + 三个记录 Tab。
+/// 健康记录：锻炼 / 饮食 / 体重 / 日历 四个 Tab 的合一页面。
+/// 顶部为今日概览，下方为胶囊分段切换 + 四个记录 Tab；
+/// Tab 只能点击顶部切换条切换，不允许左右滑动。
 class HealthPage extends StatefulWidget {
   const HealthPage({
     super.key,
     this.embedded = false,
     this.onMenu,
-    this.onTabChanged,
   });
 
   /// 是否嵌在主页容器内：嵌入时导航栏左侧显示菜单键而不是返回键
@@ -24,9 +24,6 @@ class HealthPage extends StatefulWidget {
 
   /// 嵌入时的菜单键回调（打开容器抽屉）
   final VoidCallback? onMenu;
-
-  /// 当前选中的 Tab 变化时回调（0 锻炼 / 1 饮食 / 2 体重 / 3 日历）
-  final ValueChanged<int>? onTabChanged;
 
   @override
   State<HealthPage> createState() => _HealthPageState();
@@ -52,7 +49,6 @@ class _HealthPageState extends State<HealthPage>
     _index = initial;
     _tabCtrl = TabController(length: 4, vsync: this, initialIndex: initial);
     _tabCtrl.addListener(_onTabChanged);
-    widget.onTabChanged?.call(initial);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _c.syncTodaySteps(requestPermission: true);
     });
@@ -68,7 +64,6 @@ class _HealthPageState extends State<HealthPage>
   void _onTabChanged() {
     if (_index != _tabCtrl.index && mounted) {
       setState(() => _index = _tabCtrl.index);
-      widget.onTabChanged?.call(_tabCtrl.index);
     }
   }
 
@@ -97,6 +92,8 @@ class _HealthPageState extends State<HealthPage>
         ],
         body: TabBarView(
           controller: _tabCtrl,
+          // 禁用左右滑动，只允许点击顶部 Tab 切换
+          physics: const NeverScrollableScrollPhysics(),
           children: const [
             ExerciseTab(),
             DietTab(),

@@ -8,9 +8,18 @@ import 'package:flutter/material.dart';
 
 class MyCardContent extends StatelessWidget {
   final Note note;
-  const MyCardContent(
-      {super.key, required this.note, this.textCollapsed = true});
+  const MyCardContent({
+    super.key,
+    required this.note,
+    this.textCollapsed = true,
+    this.highlightQuery = '',
+    this.highlightColor,
+  });
   final bool textCollapsed;
+
+  /// 搜索关键词：非空时正文中命中的文字高亮显示（搜索结果卡片用）
+  final String highlightQuery;
+  final Color? highlightColor;
 
   @override
   Widget build(BuildContext context) {
@@ -56,12 +65,19 @@ class MyCardContent extends StatelessWidget {
       case >= 250:
         textPart = hasText
             ? (textCollapsed
-                ? MyReadMoreText(note.text)
-                : MyMarkdownText(note.text))
+                ? MyReadMoreText(note.text,
+                    highlightQuery: highlightQuery,
+                    highlightColor: highlightColor)
+                : MyMarkdownText(note.text,
+                    highlightQuery: highlightQuery,
+                    highlightColor: highlightColor))
             : const SizedBox.shrink();
       default:
         // 日记等其它类型：同样按所见即所得样式渲染
-        textPart = hasText ? MyMarkdownText(note.text) : const SizedBox.shrink();
+        textPart = hasText
+            ? MyMarkdownText(note.text,
+                highlightQuery: highlightQuery, highlightColor: highlightColor)
+            : const SizedBox.shrink();
     }
 
     if (!hasImages) return textPart;

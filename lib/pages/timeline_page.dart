@@ -1090,41 +1090,34 @@ class _TimelinePageState extends State<TimelinePage> {
     return markers;
   }
 
-  /// 把时间段标记当作「分段标题」插进倒序列表：
-  /// 晚上为 18:00 起、中午为 12:00 起、早上为 12:00 之前；
-  /// 每个标记都排在它那一段第一条记录的上方（如 12:00 的午餐归在「中午」下面，
-  /// 09:59、08:30 的上午记录归在「早上」下面），没有记录的分段只保留标记本身。
+  /// 把时间段标记按固定时间点插进倒序列表（标记本身固定在 晚上 18:00 / 中午 12:00 / 早上 8:00）：
+  /// - 时间晚于标记的记录排在标记上方，时间刚好等于或早于标记的记录排在标记下方
+  ///   （如 18:00 的晚餐紧跟「晚上」标记之后、12:00 的午餐紧跟「中午」标记之后、
+  ///   08:00 的早餐紧跟「早上」标记之后；09:59 这类晚于 8:00 的记录在「早上」标记上方）；
+  /// - 没有记录的日期也保留已经到达的时间段标记，没有时间的记录排在最后。
   List<Object> _mergeMarkerItems(
     List<_TimelineEntry> entries,
     List<_PeriodMarker> markers,
   ) {
-    final active = {for (final m in markers) m.label: m};
-    final sections = <String, List<_TimelineEntry>>{
-      '晚上': <_TimelineEntry>[],
-      '中午': <_TimelineEntry>[],
-      '早上': <_TimelineEntry>[],
-    };
-    final untimed = <_TimelineEntry>[];
+    final items = <Object>[];
+    var mi = 0;
     for (final e in entries) {
       final t = e.time;
-      if (t == null) {
-        untimed.add(e);
-      } else if (t.hour >= _eveningStartHour) {
-        sections['晚上']!.add(e);
-      } else if (t.hour >= _noonStartHour) {
-        sections['中午']!.add(e);
+      if (t != null) {
+        // 标记时刻 >= 当前条目时刻 → 该标记落在条目上方（倒序列表中）
+        while (mi < markers.length && !markers[mi].at.isBefore(t)) {
+          items.add(markers[mi++]);
+        }
       } else {
-        sections['早上']!.add(e);
+        while (mi < markers.length) {
+          items.add(markers[mi++]);
+        }
       }
+      items.add(e);
     }
-    final items = <Object>[];
-    for (final label in const ['晚上', '中午', '早上']) {
-      final marker = active[label];
-      if (marker != null) items.add(marker);
-      items.addAll(sections[label]!);
+    while (mi < markers.length) {
+      items.add(markers[mi++]);
     }
-    // 没有时间或时间早于早上分段的记录排在最后
-    items.addAll(untimed);
     return items;
   }
 

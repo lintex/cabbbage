@@ -53,10 +53,13 @@ class _DietTabState extends State<DietTab> {
   @override
   void dispose() {
     _saveTimer?.cancel();
-    _autoSave(rebuild: false);
+    // dispose 阶段 widget 树处于锁住状态，直接写 controller 的 RxList 会触发
+    // 其它 Obx 同步重建并报错；先把当前内容算出来，再放到微任务里落盘。
+    final pending = _currentDiet();
     _breakfastFood.dispose();
     _lunchFood.dispose();
     _dinnerFood.dispose();
+    scheduleMicrotask(() => _persistIfChanged(pending));
     super.dispose();
   }
 
@@ -134,8 +137,14 @@ class _DietTabState extends State<DietTab> {
 
   /// 页面数据变化时自动保存当天饮食记录（内容没变则跳过）
   void _autoSave({bool rebuild = true}) {
-    final record = _currentDiet();
-    final old = c.dietOf(_date);
+    if (!_persistIfChanged(_currentDiet())) return;
+    if (rebuild && mounted) setState(() {});
+  }
+
+  /// 写入 controller（内容没变则跳过），返回是否有改动；
+  /// 不读取 State / 输入框，dispose 后也可安全调用。
+  bool _persistIfChanged(DietRecord record) {
+    final old = c.dietOf(record.date);
     if (old != null &&
         old.breakfast == record.breakfast &&
         old.lunch == record.lunch &&
@@ -146,10 +155,10 @@ class _DietTabState extends State<DietTab> {
         old.breakfastKcal == record.breakfastKcal &&
         old.lunchKcal == record.lunchKcal &&
         old.dinnerKcal == record.dinnerKcal) {
-      return;
+      return false;
     }
     c.upsertDiet(record);
-    if (rebuild && mounted) setState(() {});
+    return true;
   }
 
   /// 调用云端 AI 分析三餐及全天热量；成功后连同食物内容一起保存（可随饮食记录云同步）

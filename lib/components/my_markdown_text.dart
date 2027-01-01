@@ -1,3 +1,5 @@
+import 'package:cabbbage/services/app_search_service.dart'
+    show splitSearchHighlights;
 import 'package:cabbbage/theme/app_colors.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -21,16 +23,22 @@ final RegExp _mdQuotePrefixRe = RegExp(r'^[ \t]*>[ \t]?');
 /// 把笔记原文解析成带样式的 [TextSpan]（不包含 Markdown 标记符号）。
 ///
 /// [baseStyle] 是正文基础样式；[dark] 控制行内代码 / 引用的配色（与编辑页一致）。
+/// [highlightQuery] 非空时，命中关键词的文字用 [highlightColor] 加粗高亮（搜索结果显示用）。
 TextSpan buildNoteMarkdownSpan({
   required String text,
   required TextStyle baseStyle,
   required bool dark,
+  String highlightQuery = '',
+  Color? highlightColor,
 }) {
   final base = baseStyle;
   final baseline = base.fontSize ?? 16;
   final codeColor = dark ? _kMdCodeDark : _kMdCodeLight;
   final quoteColor = dark ? _kMdQuoteDark : _kMdQuoteLight;
   final codeBg = codeColor.withValues(alpha: dark ? 0.18 : 0.10);
+  final highlight = highlightColor == null
+      ? null
+      : TextStyle(color: highlightColor, fontWeight: FontWeight.w800);
 
   final headingStyle = base.copyWith(
     fontSize: baseline + 2,
@@ -57,6 +65,17 @@ TextSpan buildNoteMarkdownSpan({
 
   void add(String value, TextStyle s) {
     if (value.isEmpty) return;
+    // 搜索关键词高亮：把这段文字按关键词切成高亮 / 普通片段
+    if (highlight != null) {
+      for (final seg in splitSearchHighlights(value, highlightQuery)) {
+        if (seg.text.isEmpty) continue;
+        spans.add(TextSpan(
+          text: seg.text,
+          style: seg.highlighted ? s.merge(highlight) : s,
+        ));
+      }
+      return;
+    }
     spans.add(TextSpan(text: value, style: s));
   }
 
@@ -167,6 +186,8 @@ class MyMarkdownText extends StatefulWidget {
     this.trimExpandedText = '收起',
     this.colorClickableText,
     this.textAlign,
+    this.highlightQuery = '',
+    this.highlightColor,
   });
 
   final String text;
@@ -178,6 +199,12 @@ class MyMarkdownText extends StatefulWidget {
   final String trimExpandedText;
   final Color? colorClickableText;
   final TextAlign? textAlign;
+
+  /// 搜索关键词：非空时正文中命中的文字高亮显示（搜索结果卡片用）
+  final String highlightQuery;
+
+  /// 高亮文字颜色；为空时默认取当前主题的紫色强调色
+  final Color? highlightColor;
 
   @override
   State<MyMarkdownText> createState() => _MyMarkdownTextState();
@@ -219,6 +246,10 @@ class _MyMarkdownTextState extends State<MyMarkdownText> {
       text: widget.text,
       baseStyle: base,
       dark: dark,
+      highlightQuery: widget.highlightQuery,
+      highlightColor: widget.highlightQuery.trim().isEmpty
+          ? null
+          : (widget.highlightColor ?? kAccentPurple.ink(context)),
     );
     final linkColor =
         widget.colorClickableText ?? kAccentGreen.ink(context);

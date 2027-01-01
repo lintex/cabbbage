@@ -164,7 +164,12 @@ class _NotePageState extends State<NotePage> {
           style: TextStyle(fontSize: 12, color: appSub(context)),
         ),
       ),
-      for (final note in _results) MyCard(note: note),
+      for (final note in _results)
+        MyCard(
+          note: note,
+          highlightQuery: _query,
+          highlightColor: kAccentPurple.ink(context),
+        ),
     ];
   }
 
@@ -218,10 +223,11 @@ class _NotePageState extends State<NotePage> {
           itemCount: rows.length,
           itemBuilder: (context, index) => rows[index],
         );
-        if (onLoadMore == null) return list;
+        // 搜索前后始终保留同一套外层结构：开始搜索时只更新列表内容，
+        // 不替换 MyAutoLoadMore / ListView 层级，避免搜索框被卸载重建而打断拼音输入法。
         return MyAutoLoadMore(
           hasMore: hasMore,
-          onLoadMore: onLoadMore,
+          onLoadMore: onLoadMore ?? () {},
           child: list,
         );
       },

@@ -14,7 +14,11 @@ import 'package:get_storage/get_storage.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
 class MyDrawer extends StatelessWidget {
-  const MyDrawer({super.key});
+  const MyDrawer({super.key, this.onShowDashboard});
+
+  /// 点击「仪表盘」时调用：主页容器内切回仪表盘页。
+  /// 为空时（仪表盘独立页面）只关闭抽屉即可。
+  final VoidCallback? onShowDashboard;
 
   /// 抽屉菜单项：模块入口用统一调色板的强调色，工具类入口用中性灰，
   /// 不再出现 Material 自带的一整排随机颜色（蓝/绿/粉/青/靛…）。
@@ -101,8 +105,11 @@ class MyDrawer extends StatelessWidget {
                         accent: entry.accent,
                         onTap: () {
                           Navigator.of(context).pop();
-                          // 仪表盘就是打开抽屉的当前页，关掉抽屉即可
-                          if (entry.id != 'dashboard') {
+                          // 仪表盘：在主页容器内切回仪表盘页；
+                          // 其他页面正常推入对应路由
+                          if (entry.id == 'dashboard') {
+                            onShowDashboard?.call();
+                          } else {
                             Get.toNamed(entry.route);
                           }
                         },
