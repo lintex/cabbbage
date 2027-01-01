@@ -417,15 +417,14 @@ class CloudSyncService extends GetxController with WidgetsBindingObserver {
           _setShadow(c.collection, c.id, c.deleted, c.data);
         }
 
-        // 2) 服务端返回的变更（含自己推送的回声、冲突时的服务端版本）→ 应用与影子不一致的
-        final toApply = <CloudChange>[];
-        final seen = <String>{};
-        for (final c in <CloudChange>[...res.changes, ...res.conflicts]) {
-          final key = '${c.collection}|${c.id}|${c.seq}|${c.deleted}';
-          if (!seen.add(key)) continue;
-          if (_shadowMatches(c)) continue; // 本地已一致（例如自己刚推送的回声）
-          toApply.add(c);
-        }
+        // 2) 服务端返回的变更（含自己推送的回声、冲突时的服务端版本）→ 应用与影子不一致的。
+        //    同一记录在本页里可能同时出现旧版本回声和刚推送的新版本，必须先取最新一条，
+        //    否则旧版本会把刚保存的数据覆盖回去。
+        final toApply = planRemoteApply(
+          changes: res.changes,
+          conflicts: res.conflicts,
+          matchesShadow: _shadowMatches,
+        );
         if (toApply.isNotEmpty) {
           await CloudAdapters.applyRemoteChanges(toApply);
           for (final c in toApply) {
@@ -485,7 +484,12 @@ class CloudSyncService extends GetxController with WidgetsBindingObserver {
       syncing.value = false;
       if (_stampAfterSync) {
         _stampAfterSync = false;
-        unawaited(_stampLocalChanges());
+        unawaited(_stampLocalChanges().then((_) {
+          // 同步过程中本地又保存了新数据：补完修改时间后立刻再同步一轮
+          if (_auth.loggedIn.value && autoSync.value) {
+            unawaited(syncNow(silent: true));
+          }
+        }));
       }
     }
   }
@@ -675,6 +679,40 @@ class CloudSyncService extends GetxController with WidgetsBindingObserver {
       bytes += size;
     }
     return batch;
+  }
+
+  /// 从一轮服务端响应里挑出需要写回本机的变更。
+  ///
+  /// - 同一记录（collection + id）只保留 [CloudChange.seq] 最大的一条：
+  ///   服务端按 seq 升序返回，一个响应里可能同时带着同一记录的旧版本回声和新版本，
+  ///   若把旧版本也写回本地，会把刚保存的新数据覆盖回去（例如刚选的多个主人家变回只有第一个）。
+  /// - 与本地影子状态已经一致（例如自己刚推送成功的回声）的条目跳过。
+  static List<CloudChange> planRemoteApply({
+    required List<CloudChange> changes,
+    required List<CloudChange> conflicts,
+    required bool Function(CloudChange change) matchesShadow,
+  }) {
+    final latest = <String, CloudChange>{};
+    void consider(CloudChange c) {
+      final key = '${c.collection}|${c.id}';
+      final prev = latest[key];
+      if (prev == null || c.seq > prev.seq) latest[key] = c;
+    }
+
+    // 冲突条目是服务端当前版本，同 seq 时优先保留它
+    for (final c in conflicts) {
+      consider(c);
+    }
+    for (final c in changes) {
+      consider(c);
+    }
+
+    final out = <CloudChange>[];
+    for (final c in latest.values) {
+      if (matchesShadow(c)) continue;
+      out.add(c);
+    }
+    return out;
   }
 
   /// 记录的真实修改时间：优先取本地改动时记录的时间，笔记回退到 lastEditedTime，

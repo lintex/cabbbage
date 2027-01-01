@@ -54,4 +54,70 @@ void main() {
       expect(queue.length, 1);
     });
   });
+
+  group('云同步拉取应用', () {
+    CloudChange drink(String id, List<String> hosts,
+        {int seq = 0, String collection = 'drink_records'}) {
+      return CloudChange(
+        collection: collection,
+        id: id,
+        data: {'id': id, 'hosts': hosts},
+        updatedAt: 1,
+        seq: seq,
+      );
+    }
+
+    bool Function(CloudChange) matchesByShadow(
+        Map<String, Map<String, dynamic>> shadow) {
+      return (CloudChange c) {
+        final expected = shadow['${c.collection}|${c.id}'];
+        if (expected == null) return false;
+        return jsonEncode(expected) == jsonEncode(c.data);
+      };
+    }
+
+    test('同一记录同页出现旧版本回声与刚推送的新版本时，不应用旧版本覆盖新数据', () {
+      final changes = [
+        drink('r1', ['张三'], seq: 10), // 旧版本回声
+        drink('r1', ['张三', '李四'], seq: 12), // 本次刚推送的新版本回声
+      ];
+      final toApply = CloudSyncService.planRemoteApply(
+        changes: changes,
+        conflicts: const [],
+        matchesShadow: matchesByShadow({
+          'drink_records|r1': {'id': 'r1', 'hosts': ['张三', '李四']},
+        }),
+      );
+      expect(toApply, isEmpty);
+    });
+
+    test('其它设备更新到更新的版本时应用最新一条，忽略同页旧版本', () {
+      final changes = [
+        drink('r1', ['张三'], seq: 10),
+        drink('r1', ['张三', '王五'], seq: 15),
+      ];
+      final toApply = CloudSyncService.planRemoteApply(
+        changes: changes,
+        conflicts: const [],
+        matchesShadow: matchesByShadow({
+          'drink_records|r1': {'id': 'r1', 'hosts': ['张三']},
+        }),
+      );
+      expect(toApply.length, 1);
+      expect(toApply.single.seq, 15);
+      expect(toApply.single.data['hosts'], ['张三', '王五']);
+    });
+
+    test('同 seq 时冲突（服务端当前版本）优先，不被拉取的旧回声覆盖', () {
+      final changes = [drink('r1', ['张三'], seq: 5)];
+      final conflicts = [drink('r1', ['张三', '李四'], seq: 5)];
+      final toApply = CloudSyncService.planRemoteApply(
+        changes: changes,
+        conflicts: conflicts,
+        matchesShadow: (_) => false,
+      );
+      expect(toApply.length, 1);
+      expect(toApply.single.data['hosts'], ['张三', '李四']);
+    });
+  });
 }

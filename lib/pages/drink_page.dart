@@ -853,6 +853,10 @@ class _DrinkEditSheetState extends State<_DrinkEditSheet> {
         initialSelected: current,
         knownPeople: _controller.allPeople,
         onAddPerson: _controller.addPerson,
+        // 每次勾选 / 取消都实时同步回编辑表单，不依赖关闭弹窗时的返回值
+        onSelectedChanged: (v) {
+          if (mounted) setState(() => onDone(List<String>.from(v)));
+        },
       ),
     );
     if (result != null && mounted) {
@@ -1065,12 +1069,14 @@ class _PeoplePickerSheet extends StatefulWidget {
     required this.initialSelected,
     required this.knownPeople,
     required this.onAddPerson,
+    required this.onSelectedChanged,
   });
 
   final String title;
   final List<String> initialSelected;
   final List<String> knownPeople;
   final ValueChanged<String> onAddPerson;
+  final ValueChanged<List<String>> onSelectedChanged;
 
   @override
   State<_PeoplePickerSheet> createState() => _PeoplePickerSheetState();
@@ -1126,6 +1132,7 @@ class _PeoplePickerSheetState extends State<_PeoplePickerSheet> {
         _selected.add(name);
       }
     });
+    widget.onSelectedChanged(List<String>.from(_selected));
   }
 
   bool _containsName(String raw) {
@@ -1153,6 +1160,7 @@ class _PeoplePickerSheetState extends State<_PeoplePickerSheet> {
       _query = '';
       _searchCtrl.clear();
     });
+    widget.onSelectedChanged(List<String>.from(_selected));
   }
 
   @override
