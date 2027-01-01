@@ -338,11 +338,11 @@ class MarkdownExporter {
       b.writeln('（无）');
       b.writeln();
     } else {
-      b.writeln('| 日期 | 早餐饱腹度 | 午餐饱腹度 | 晚餐饱腹度 | 备注 |');
-      b.writeln('| --- | ---: | ---: | ---: | --- |');
+      b.writeln('| 日期 | 早餐饱腹度 | 午餐饱腹度 | 晚餐饱腹度 | 早餐食物 | 午餐食物 | 晚餐食物 |');
+      b.writeln('| --- | ---: | ---: | ---: | --- | --- | --- |');
       for (final d in health.diets) {
         b.writeln(
-            '| ${_cell(d.date)} | ${d.breakfast} | ${d.lunch} | ${d.dinner} | ${_cell(d.note)} |');
+            '| ${_cell(d.date)} | ${d.breakfast} | ${d.lunch} | ${d.dinner} | ${_cell(d.breakfastFood)} | ${_cell(d.lunchFood)} | ${_cell(d.dinnerFood)} |');
       }
       b.writeln();
     }

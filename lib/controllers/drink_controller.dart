@@ -55,7 +55,9 @@ class DrinkController extends GetxController {
 
   static int _compareRecords(DrinkRecord a, DrinkRecord b) {
     final c = a.date.compareTo(b.date);
-    return c != 0 ? c : a.id.compareTo(b.id);
+    if (c != 0) return c;
+    final t = a.time.compareTo(b.time);
+    return t != 0 ? t : a.id.compareTo(b.id);
   }
 
   void _saveRecords() {
@@ -92,7 +94,10 @@ class DrinkController extends GetxController {
 
   List<DrinkRecord> recordsOn(String date) {
     final list = records.where((r) => r.date == date).toList();
-    list.sort((a, b) => b.id.compareTo(a.id));
+    list.sort((a, b) {
+      final t = b.time.compareTo(a.time);
+      return t != 0 ? t : b.id.compareTo(a.id);
+    });
     return list;
   }
 
@@ -100,7 +105,9 @@ class DrinkController extends GetxController {
     final list = records.toList();
     list.sort((a, b) {
       final c = b.date.compareTo(a.date);
-      return c != 0 ? c : b.id.compareTo(a.id);
+      if (c != 0) return c;
+      final t = b.time.compareTo(a.time);
+      return t != 0 ? t : b.id.compareTo(a.id);
     });
     return list;
   }

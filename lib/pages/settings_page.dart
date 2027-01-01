@@ -212,6 +212,12 @@ class _SettingPageState extends State<SettingPage> {
     );
   }
 
+  /// 设置项之间的浅色分割线：左侧与设置项文字对齐（外 18 + 内 12），右侧留白 18。
+  Widget _settingsDivider() => Padding(
+        padding: const EdgeInsets.fromLTRB(30, 0, 18, 0),
+        child: Container(height: 1, color: appLine(context)),
+      );
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -229,11 +235,13 @@ class _SettingPageState extends State<SettingPage> {
             trailing: MyTrailing(text: _userName),
             onPressed: _editNickname,
           ),
+          _settingsDivider(),
           MySettingsTile(
             title: '云端同步',
             trailing: const MyTrailing(),
             onPressed: () => Get.toNamed('/cloud'),
           ),
+          _settingsDivider(),
           // 注意：WeatherController.manualCity 是普通 getter（读本地存储），
           // 不是 .obs 可观察变量，不能包在 Obx 里，否则 GetX 会抛
           // “[Get] the improper use of a GetX has been detected” 绿屏。
@@ -246,6 +254,7 @@ class _SettingPageState extends State<SettingPage> {
                     : Get.find<WeatherController>().manualCity),
             onPressed: _editWeatherCity,
           ),
+          _settingsDivider(),
           MySettingsTile(
             title: '自动切换黑夜模式',
             trailing: Switch(
@@ -265,7 +274,8 @@ class _SettingPageState extends State<SettingPage> {
               _applyThemeMode();
             },
           ),
-          if (!_autoDarkMode)
+          if (!_autoDarkMode) ...[
+            _settingsDivider(),
             MySettingsTile(
               title: '黑夜模式',
               trailing: Switch(
@@ -285,6 +295,8 @@ class _SettingPageState extends State<SettingPage> {
                 _applyThemeMode();
               },
             ),
+          ],
+          _settingsDivider(),
           const SizedBox(height: 4),
           Padding(
             padding: const EdgeInsets.fromLTRB(30, 14, 30, 0),
@@ -365,16 +377,19 @@ class _SettingPageState extends State<SettingPage> {
             ),
           ),
           const SizedBox(height: 14),
+          _settingsDivider(),
           MySettingsTile(
             title: '自定义菜单',
             trailing: const MyTrailing(),
             onPressed: () => Get.toNamed('/pageMenu'),
           ),
+          _settingsDivider(),
           MySettingsTile(
             title: '桌面小组件',
             trailing: const MyTrailing(),
             onPressed: _showWidgetGuide,
           ),
+          _settingsDivider(),
           MySettingsTile(
             title: '导出全部数据（Markdown）',
             trailing: _exporting
@@ -386,11 +401,13 @@ class _SettingPageState extends State<SettingPage> {
                 : const MyTrailing(),
             onPressed: _exportMarkdown,
           ),
+          _settingsDivider(),
           MySettingsTile(
             title: '系统管理',
             trailing: const MyTrailing(),
             onPressed: () => Get.toNamed('/manage'),
           ),
+          _settingsDivider(),
           MySettingsTile(
             title: '关于开笔记',
             trailing: const MyTrailing(),

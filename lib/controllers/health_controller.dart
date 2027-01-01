@@ -257,16 +257,30 @@ class HealthController extends GetxController with WidgetsBindingObserver {
   void _loadExercises() {
     final raw = _box.read(_kExercises);
     final list = <ExerciseRecord>[];
+    var migrated = false;
     if (raw is List) {
       for (final e in raw) {
         if (e is Map) {
           final r = ExerciseRecord.fromJson(Map<String, dynamic>.from(e));
-          if (r.date.isNotEmpty) list.add(r);
+          if (r.date.isEmpty) continue;
+          // 旧数据没有逐项 logs：按当天各项总数补出，时间沿用 recordedAt
+          if (r.logs.isEmpty) {
+            final synthesized = r.effectiveLogs;
+            if (synthesized.isNotEmpty) {
+              list.add(r.copyWith(logs: synthesized));
+              migrated = true;
+              continue;
+            }
+          }
+          list.add(r);
         }
       }
     }
     list.sort((a, b) => a.date.compareTo(b.date));
     exercises.assignAll(list);
+    if (migrated) {
+      _box.write(_kExercises, exercises.map((e) => e.toJson()).toList());
+    }
   }
 
   void _saveExercises() {
@@ -279,11 +293,13 @@ class HealthController extends GetxController with WidgetsBindingObserver {
     final idx = list.indexWhere((e) => e.date == record.date);
     final old = idx >= 0 ? list[idx] : null;
     // 未带添加时间（新增或编辑旧记录）时补上；已有记录保留最初的添加时间
-    final saved = record.copyWith(
+    final base = record.copyWith(
       recordedAt: record.recordedAt ??
           old?.recordedAt ??
           _recordedTimeForDate(record.date),
     );
+    // 按当天各项数字的变化量拆出逐项记录，供日记时间线分别展示
+    final saved = base.copyWith(logs: _reconcileExerciseLogs(old, base));
     if (idx >= 0) {
       list[idx] = saved;
     } else {
@@ -292,6 +308,81 @@ class HealthController extends GetxController with WidgetsBindingObserver {
     list.sort((a, b) => a.date.compareTo(b.date));
     exercises.assignAll(list);
     _saveExercises();
+  }
+
+  /// 对比当天旧值和新值，把新增的部分写成带当前时间的单项记录；
+  /// 调小数值时从最新的同类记录里扣减（修正录入不会多出假记录）。
+  List<ExerciseLog> _reconcileExerciseLogs(
+      ExerciseRecord? old, ExerciseRecord record) {
+    var logs = List<ExerciseLog>.from(
+        record.logs.isNotEmpty ? record.logs : (old?.effectiveLogs ?? const []));
+    final changeTime = _recordedTimeForDate(record.date);
+    for (final type in ExerciseLog.allTypes) {
+      final oldValue = old?.valueOfType(type) ?? 0;
+      final newValue = record.valueOfType(type);
+      final delta = newValue - oldValue;
+      if (delta > 0) {
+        logs = _appendExerciseLog(logs, type, delta, changeTime);
+      } else if (delta < 0) {
+        logs = _trimExerciseLogs(logs, type, -delta);
+      }
+    }
+    return logs;
+  }
+
+  static double _roundExerciseValue(double v) => (v * 100).round() / 100;
+
+  static bool _sameDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
+
+  /// 追加一条单项记录；同一类型在 2 分钟内的连续变化（例如输入数字时
+  /// 自动保存了中间值 1 → 10）合并成同一条，避免拆成多条假记录。
+  List<ExerciseLog> _appendExerciseLog(
+    List<ExerciseLog> source,
+    String type,
+    double delta,
+    DateTime time,
+  ) {
+    final logs = List<ExerciseLog>.from(source);
+    for (var i = logs.length - 1; i >= 0; i--) {
+      final last = logs[i];
+      if (last.type != type) continue;
+      final lastTime = last.time;
+      if (lastTime != null &&
+          _sameDay(lastTime, time) &&
+          time.difference(lastTime).abs() <= const Duration(minutes: 2)) {
+        logs[i] = last.copyWith(
+            value: _roundExerciseValue(last.value + delta));
+        return logs;
+      }
+      break;
+    }
+    logs.add(ExerciseLog(
+        type: type, value: _roundExerciseValue(delta), time: time));
+    return logs;
+  }
+
+  /// 数值被调小时，从最新的同类记录开始扣减；扣完的整条移除。
+  List<ExerciseLog> _trimExerciseLogs(
+    List<ExerciseLog> source,
+    String type,
+    double amount,
+  ) {
+    final logs = List<ExerciseLog>.from(source);
+    var remaining = amount;
+    for (var i = logs.length - 1; i >= 0 && remaining > 0; i--) {
+      final log = logs[i];
+      if (log.type != type) continue;
+      final left = _roundExerciseValue(log.value - remaining);
+      if (left <= 0) {
+        remaining = -left;
+        logs.removeAt(i);
+      } else {
+        logs[i] = log.copyWith(value: left);
+        remaining = 0;
+      }
+    }
+    return logs;
   }
 
   void deleteExercise(String date) {
@@ -340,7 +431,6 @@ class HealthController extends GetxController with WidgetsBindingObserver {
       breakfast: record.breakfast,
       lunch: record.lunch,
       dinner: record.dinner,
-      note: record.note,
       breakfastFood: record.breakfastFood,
       lunchFood: record.lunchFood,
       dinnerFood: record.dinnerFood,

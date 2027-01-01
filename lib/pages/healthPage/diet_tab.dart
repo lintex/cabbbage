@@ -14,7 +14,7 @@ import 'package:cabbbage/tools/tools.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-/// 饮食记录：每天一条（三餐饱腹度 0-10 + 每餐食物内容 + 备注 + AI 热量分析）
+/// 饮食记录：每天一条（三餐饱腹度 0-10 + 每餐食物内容 + AI 热量分析）
 class DietTab extends StatefulWidget {
   const DietTab({super.key});
 
@@ -37,7 +37,6 @@ class _DietTabState extends State<DietTab> {
   int _dinnerKcal = 0;
   bool _aiLoading = false;
   int _aiSeq = 0;
-  final _note = TextEditingController();
   final _breakfastFood = TextEditingController();
   final _lunchFood = TextEditingController();
   final _dinnerFood = TextEditingController();
@@ -55,7 +54,6 @@ class _DietTabState extends State<DietTab> {
   void dispose() {
     _saveTimer?.cancel();
     _autoSave(rebuild: false);
-    _note.dispose();
     _breakfastFood.dispose();
     _lunchFood.dispose();
     _dinnerFood.dispose();
@@ -67,7 +65,6 @@ class _DietTabState extends State<DietTab> {
     _breakfast = rec?.breakfast ?? 0;
     _lunch = rec?.lunch ?? 7;
     _dinner = rec?.dinner ?? 7;
-    _note.text = rec?.note ?? '';
     _breakfastFood.text = rec?.breakfastFood ?? '';
     _lunchFood.text = rec?.lunchFood ?? '';
     _dinnerFood.text = rec?.dinnerFood ?? '';
@@ -109,7 +106,6 @@ class _DietTabState extends State<DietTab> {
       breakfast: _breakfast,
       lunch: _lunch,
       dinner: _dinner,
-      note: _note.text.trim(),
       breakfastFood: _breakfastFood.text.trim(),
       lunchFood: _lunchFood.text.trim(),
       dinnerFood: _dinnerFood.text.trim(),
@@ -144,7 +140,6 @@ class _DietTabState extends State<DietTab> {
         old.breakfast == record.breakfast &&
         old.lunch == record.lunch &&
         old.dinner == record.dinner &&
-        old.note == record.note &&
         old.breakfastFood == record.breakfastFood &&
         old.lunchFood == record.lunchFood &&
         old.dinnerFood == record.dinnerFood &&
@@ -538,12 +533,6 @@ class _DietTabState extends State<DietTab> {
                 onFoodEdited: () => _dinnerKcal = 0,
               ),
               _caloriePanel(context),
-              const SizedBox(height: 2),
-              MyInputField(
-                controller: _note,
-                label: '备注',
-                onChanged: (_) => _scheduleAutoSave(),
-              ),
             ],
           ),
         ),
@@ -738,33 +727,6 @@ class _DietTabState extends State<DietTab> {
                                       fontSize: 11,
                                       color: healthSub(context),
                                     ),
-                                  ),
-                                ],
-                                if (rec.note.isNotEmpty) ...[
-                                  const SizedBox(height: 5),
-                                  Row(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Padding(
-                                        padding: const EdgeInsets.only(top: 1),
-                                        child: Icon(
-                                          Icons.notes_rounded,
-                                          size: 12,
-                                          color: healthSub(context),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 3),
-                                      Expanded(
-                                        child: Text(
-                                          rec.note,
-                                          style: TextStyle(
-                                            fontSize: 11,
-                                            color: healthSub(context),
-                                          ),
-                                        ),
-                                      ),
-                                    ],
                                   ),
                                 ],
                               ],

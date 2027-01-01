@@ -34,7 +34,6 @@ class _RaceRecordEditPageState extends State<RaceRecordEditPage> {
   final _eventTotal = TextEditingController();
   final _total = TextEditingController();
   final _fullCount = TextEditingController();
-  final _shoes = TextEditingController();
   final _note = TextEditingController();
   final _startPoint = TextEditingController();
   final _endPoint = TextEditingController();
@@ -46,6 +45,7 @@ class _RaceRecordEditPageState extends State<RaceRecordEditPage> {
   String _project = '';
   String _province = '';
   String _city = '';
+  String _shoes = '';
   late List<String> _projectOptions;
   late List<String> _provinceOptions;
   late List<String> _typeOptions;
@@ -76,7 +76,7 @@ class _RaceRecordEditPageState extends State<RaceRecordEditPage> {
       _eventTotal.text = r.eventTotal == null ? '' : '${r.eventTotal}';
       _total.text = r.total == null ? '' : '${r.total}';
       _fullCount.text = r.fullCount == null ? '' : '${r.fullCount}';
-      _shoes.text = r.shoes;
+      _shoes = r.shoes;
       _note.text = r.note;
       _startPoint.text = r.start;
       _endPoint.text = r.finish;
@@ -114,7 +114,6 @@ class _RaceRecordEditPageState extends State<RaceRecordEditPage> {
     _eventTotal.dispose();
     _total.dispose();
     _fullCount.dispose();
-    _shoes.dispose();
     _note.dispose();
     _startPoint.dispose();
     _endPoint.dispose();
@@ -260,6 +259,34 @@ class _RaceRecordEditPageState extends State<RaceRecordEditPage> {
     setState(() => _city = res);
   }
 
+  /// 跑鞋可选项：当前已选的排最前，其次是记住的跑鞋 + 历史记录用过的跑鞋。
+  List<String> _shoeOptions() {
+    final list = <String>[];
+    void add(String s) {
+      final v = s.trim();
+      if (v.isNotEmpty && !list.contains(v)) list.add(v);
+    }
+
+    add(_shoes);
+    for (final s in ctrl.allShoeOptions) {
+      add(s);
+    }
+    return list;
+  }
+
+  Future<void> _pickShoes() async {
+    final res = await showGlassSheet<String>(
+      context: context,
+      builder: (ctx) => _ShoeSelectSheet(
+        options: _shoeOptions(),
+        selected: _shoes,
+      ),
+    );
+    if (res == null || !mounted) return;
+    if (res.isNotEmpty) ctrl.rememberShoe(res);
+    setState(() => _shoes = res);
+  }
+
   // ---------------------------------------------------------------- 保存
 
   Future<void> _save() async {
@@ -320,7 +347,7 @@ class _RaceRecordEditPageState extends State<RaceRecordEditPage> {
       total: total,
       fullCount: fullCount,
       note: _note.text.trim(),
-      shoes: _shoes.text.trim(),
+      shoes: _shoes.trim(),
       province: _province,
       city: _city,
       start: _startPoint.text.trim(),
@@ -731,9 +758,14 @@ class _RaceRecordEditPageState extends State<RaceRecordEditPage> {
                   label: '参赛号',
                 ),
                 const SizedBox(height: 10),
-                MyInputField(
-                  controller: _shoes,
+                _pickerBox(
                   label: '跑鞋',
+                  value: _shoes,
+                  icon: Icons.directions_run_rounded,
+                  onTap: _pickShoes,
+                  onClear: _shoes.isEmpty
+                      ? null
+                      : () => setState(() => _shoes = ''),
                 ),
                 const SizedBox(height: 14),
                 _fieldLabel('赛事类型（可多选）'),
@@ -952,6 +984,173 @@ class _SingleSelectSheetState extends State<_SingleSelectSheet> {
                   ),
               ],
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 跑鞋单选弹窗：列出记住的跑鞋，点一下直接选中；
+/// 底部可添加新跑鞋，添加一次后以后直接单选，不用再输入名字。
+class _ShoeSelectSheet extends StatefulWidget {
+  const _ShoeSelectSheet({required this.options, required this.selected});
+
+  final List<String> options;
+  final String selected;
+
+  @override
+  State<_ShoeSelectSheet> createState() => _ShoeSelectSheetState();
+}
+
+class _ShoeSelectSheetState extends State<_ShoeSelectSheet> {
+  final TextEditingController _newShoe = TextEditingController();
+
+  @override
+  void dispose() {
+    _newShoe.dispose();
+    super.dispose();
+  }
+
+  void _submitNew() {
+    final name = _newShoe.text.trim();
+    if (name.isEmpty) return;
+    Navigator.pop(context, name);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = appInk(context);
+    final sub = appSub(context);
+    final border = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(10),
+      borderSide: BorderSide(color: glassStroke(context)),
+    );
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * 0.72,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '跑鞋',
+                  style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                    color: ink,
+                  ),
+                ),
+              ),
+              IconButton(
+                visualDensity: VisualDensity.compact,
+                onPressed: () => Navigator.pop(context),
+                icon: Icon(Icons.close_rounded, color: sub),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Flexible(
+            child: ListView(
+              shrinkWrap: true,
+              children: [
+                if (widget.selected.isNotEmpty)
+                  ListTile(
+                    dense: true,
+                    visualDensity: VisualDensity.compact,
+                    leading: Icon(Icons.clear_rounded, size: 18, color: sub),
+                    title: Text('清除选择',
+                        style: TextStyle(fontSize: 14, color: sub)),
+                    onTap: () => Navigator.pop(context, ''),
+                  ),
+                ...widget.options.map((o) {
+                  final selected = o == widget.selected;
+                  return ListTile(
+                    dense: true,
+                    visualDensity: VisualDensity.compact,
+                    selected: selected,
+                    leading: Icon(
+                      selected
+                          ? Icons.radio_button_checked_rounded
+                          : Icons.radio_button_unchecked_rounded,
+                      size: 18,
+                      color: selected ? kRaceAccent.ink(context) : sub,
+                    ),
+                    title: Text(
+                      o,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight:
+                            selected ? FontWeight.w700 : FontWeight.w400,
+                        color: selected ? kRaceAccent.ink(context) : ink,
+                      ),
+                    ),
+                    onTap: () => Navigator.pop(context, o),
+                  );
+                }),
+                if (widget.options.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Center(
+                      child: Text(
+                        '还没有跑鞋，在下面添加一双吧',
+                        style: TextStyle(fontSize: 12, color: sub),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _newShoe,
+                  textInputAction: TextInputAction.done,
+                  onChanged: (_) => setState(() {}),
+                  onSubmitted: (_) => _submitNew(),
+                  style: TextStyle(fontSize: 14, color: ink),
+                  decoration: InputDecoration(
+                    isDense: true,
+                    filled: true,
+                    fillColor: glassFill(context),
+                    hintText: '添加新跑鞋名称',
+                    hintStyle: TextStyle(fontSize: 13, color: sub),
+                    contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 12, vertical: 10),
+                    border: border,
+                    enabledBorder: border,
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      borderSide:
+                          BorderSide(color: kRaceAccent.base, width: 1.6),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              FilledButton(
+                onPressed: _newShoe.text.trim().isEmpty ? null : _submitNew,
+                style: FilledButton.styleFrom(
+                  backgroundColor: kRaceAccent.fill(context),
+                  foregroundColor: kRaceAccent.on(context),
+                  disabledBackgroundColor: glassFill(context),
+                  disabledForegroundColor: sub,
+                  elevation: 0,
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 16, vertical: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+                child: const Text('添加', style: TextStyle(fontSize: 14)),
+              ),
+            ],
           ),
         ],
       ),

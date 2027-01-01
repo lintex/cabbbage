@@ -30,7 +30,6 @@ void main() {
       breakfast: 6,
       lunch: 8,
       dinner: 7,
-      note: '少油',
       breakfastFood: '两个鸡蛋 + 一杯牛奶',
       lunchFood: '牛肉面',
       dinnerFood: '',
@@ -55,10 +54,19 @@ void main() {
       'breakfast': 0,
       'lunch': 7,
       'dinner': 7,
-      'note': '',
+      'note': '旧版本的总体备注已不再使用',
     });
     expect(legacy.hasFood, isFalse);
     expect(legacy.totalKcal, 0);
+    // 饮食总体备注字段已移除，旧 JSON 的 note 不再读出
+    expect(legacy.toJson().containsKey('note'), isFalse);
+    // 三餐是否记录过：填了食物 / 有热量 / 饱腹度不是默认值
+    expect(legacy.hasBreakfastMeal, isFalse);
+    expect(legacy.hasLunchMeal, isFalse);
+    expect(legacy.hasDinnerMeal, isFalse);
+    expect(rec.hasBreakfastMeal, isTrue);
+    expect(rec.hasLunchMeal, isTrue);
+    expect(rec.hasDinnerMeal, isFalse);
   });
 
   test('HealthController.upsertDiet 保存食物与热量并写入本地存储', () async {

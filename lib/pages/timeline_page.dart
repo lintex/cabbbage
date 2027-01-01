@@ -320,15 +320,24 @@ class _TimelinePageState extends State<TimelinePage> {
     return v.toStringAsFixed(1);
   }
 
-  String _exerciseText(ExerciseRecord rec) {
-    final parts = <String>[];
-    if (rec.pushups > 0) parts.add('俯卧撑 ${rec.pushups}');
-    if (rec.situps > 0) parts.add('仰卧起坐 ${rec.situps}');
-    if (rec.squats > 0) parts.add('深蹲 ${rec.squats}');
-    if (rec.curl > 0) parts.add('哑铃弯举 ${rec.curl}');
-    if (rec.run > 0) parts.add('跑步 ${_trimNum(rec.run)} km');
-    if (rec.ride > 0) parts.add('骑行 ${_trimNum(rec.ride)} km');
-    return parts.isEmpty ? '已记录' : parts.join(' · ');
+  /// 单条锻炼记录的日记文案，如「做了10个俯卧撑」
+  String _exerciseLogText(ExerciseLog log) {
+    final value = _trimNum(log.value);
+    switch (log.type) {
+      case ExerciseLog.typePushups:
+        return '做了$value个俯卧撑';
+      case ExerciseLog.typeSitups:
+        return '做了$value个仰卧起坐';
+      case ExerciseLog.typeSquats:
+        return '做了$value个深蹲';
+      case ExerciseLog.typeCurl:
+        return '做了$value个哑铃弯举';
+      case ExerciseLog.typeRun:
+        return '跑了$value km';
+      case ExerciseLog.typeRide:
+        return '骑行了$value km';
+    }
+    return '已记录';
   }
 
   String _stars(int value) {
@@ -337,23 +346,6 @@ class _TimelinePageState extends State<TimelinePage> {
   }
 
   String _md(DateTime d) => '${d.month}月${d.day}日';
-
-  String _dietViewText(DietRecord diet) {
-    final food = diet.foodSummary;
-    if (food.isNotEmpty) return food;
-    return '早 ${diet.breakfast} · 午 ${diet.lunch} · 晚 ${diet.dinner}（饱腹度）';
-  }
-
-  String _dietViewNote(DietRecord diet) {
-    final parts = <String>[];
-    if (diet.hasFood) {
-      parts.add('饱腹 早 ${diet.breakfast} · 午 ${diet.lunch} · 晚 ${diet.dinner}');
-      if (diet.totalKcal > 0) parts.add('合计 ${diet.totalKcal} kcal');
-    }
-    final note = diet.note.trim();
-    if (note.isNotEmpty) parts.add(note);
-    return parts.join(' · ');
-  }
 
   String _sexViewText(SexRecord s) {
     final methods = s.methods.join('、');
@@ -428,27 +420,86 @@ class _TimelinePageState extends State<TimelinePage> {
     }
     final exercise = _health.exerciseOf(date);
     if (exercise != null) {
-      items.add(_HealthEntry(
-        tag: '锻炼',
-        text: _exerciseText(exercise),
-        note: exercise.note.trim(),
-        icon: Icons.fitness_center_rounded,
-        color: kAccentOrange.ink(context),
-        time: exercise.recordedAt,
-        route: '/health',
-      ));
+      // 每条单项锻炼分别显示（如「做了10个俯卧撑」「做了20个仰卧起坐」），
+      // 备注挂在最新一条上，旧记录没有 logs 时按当天各项总数补出。
+      final logs = List<ExerciseLog>.from(exercise.effectiveLogs);
+      logs.sort((a, b) {
+        final at = a.time;
+        final bt = b.time;
+        if (at == null && bt == null) return 0;
+        if (at == null) return -1;
+        if (bt == null) return 1;
+        return at.compareTo(bt);
+      });
+      for (var i = 0; i < logs.length; i++) {
+        final log = logs[i];
+        final isLatest = i == logs.length - 1;
+        items.add(_HealthEntry(
+          tag: '锻炼',
+          text: _exerciseLogText(log),
+          note: isLatest ? exercise.note.trim() : '',
+          icon: Icons.fitness_center_rounded,
+          color: kAccentOrange.ink(context),
+          time: log.time,
+          route: '/health',
+        ));
+      }
     }
     final diet = _health.dietOf(date);
     if (diet != null) {
-      items.add(_HealthEntry(
-        tag: '饮食',
-        text: _dietViewText(diet),
-        note: _dietViewNote(diet),
-        icon: Icons.restaurant_rounded,
-        color: kAccentAmber.ink(context),
-        time: diet.recordedAt,
-        route: '/health',
-      ));
+      // 三餐拆成三条，分别落在时间线「早上 / 中午 / 晚上」分段标记后面
+      final day = DateTime.tryParse(date) ?? _selectedDay;
+      void addMeal({
+        required String label,
+        required int satiety,
+        required String food,
+        required int kcal,
+        required bool recorded,
+        required int hour,
+        required IconData icon,
+      }) {
+        if (!recorded) return;
+        final trimmed = food.trim();
+        final buf = StringBuffer('$label$satiety分饱');
+        if (trimmed.isNotEmpty) buf.write('，吃了$trimmed');
+        if (kcal > 0) buf.write(' · $kcal kcal');
+        items.add(_HealthEntry(
+          tag: '饮食',
+          text: buf.toString(),
+          icon: icon,
+          color: kAccentAmber.ink(context),
+          time: DateTime(day.year, day.month, day.day, hour),
+          route: '/health',
+        ));
+      }
+
+      addMeal(
+        label: '早上',
+        satiety: diet.breakfast,
+        food: diet.breakfastFood,
+        kcal: diet.breakfastKcal,
+        recorded: diet.hasBreakfastMeal,
+        hour: 8,
+        icon: Icons.free_breakfast_rounded,
+      );
+      addMeal(
+        label: '中午',
+        satiety: diet.lunch,
+        food: diet.lunchFood,
+        kcal: diet.lunchKcal,
+        recorded: diet.hasLunchMeal,
+        hour: 12,
+        icon: Icons.lunch_dining_rounded,
+      );
+      addMeal(
+        label: '晚上',
+        satiety: diet.dinner,
+        food: diet.dinnerFood,
+        kcal: diet.dinnerKcal,
+        recorded: diet.hasDinnerMeal,
+        hour: 18,
+        icon: Icons.dinner_dining_rounded,
+      );
     }
 
     for (final s in _sex.records) {
@@ -500,6 +551,7 @@ class _TimelinePageState extends State<TimelinePage> {
         note: _drinkViewNote(d),
         icon: Icons.local_bar_rounded,
         color: kAccentAmber.ink(context),
+        time: d.dateTime,
         route: '/drink',
       ));
     }

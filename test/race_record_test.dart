@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:cabbbage/components/my_input_field.dart';
 import 'package:cabbbage/controllers/race_extra_controller.dart';
 import 'package:cabbbage/controllers/race_record_controller.dart';
 import 'package:cabbbage/models/database.dart';
@@ -47,6 +48,7 @@ void main() {
   setUp(() async {
     final storage = GetStorage();
     await storage.remove(RaceRecordController.storageKey);
+    await storage.remove(RaceRecordController.shoesStorageKey);
     await storage.remove('race_extras');
     Get.delete<RaceRecordController>(force: true);
     Get.delete<RaceExtraController>(force: true);
@@ -334,6 +336,115 @@ void main() {
       // 再同步一次不重复
       expect(ctrl.syncCompletedMarathons([done, upcoming], extra), 0);
       expect(ctrl.records.length, 67);
+    });
+  });
+
+  group('跑鞋单选（添加一次，以后直接选）', () {
+    test('记住的跑鞋写入本地存储，历史记录里用过的跑鞋也自动可选', () async {
+      final storage = GetStorage();
+      await storage.remove(RaceRecordController.shoesStorageKey);
+      final ctrl = freshCtrl();
+      // 没有任何记忆时，历史记录里用过的跑鞋也是可选项
+      expect(ctrl.shoeOptions, isEmpty);
+      expect(ctrl.allShoeOptions, contains('特步 X160 5.0'));
+      expect(ctrl.allShoeOptions, contains('Nike ZoomX Vaporfly Next% 2'));
+      // 去重
+      expect(ctrl.allShoeOptions.toSet().length, ctrl.allShoeOptions.length);
+
+      // 添加一次新跑鞋：去掉首尾空格，重复添加不追加
+      ctrl.rememberShoe(' 匹克 态极 3.0 ');
+      ctrl.rememberShoe('匹克 态极 3.0');
+      expect(ctrl.shoeOptions, ['匹克 态极 3.0']);
+      expect(ctrl.allShoeOptions.first, '匹克 态极 3.0');
+
+      // 重建控制器后（重新读取本地存储）仍然记得
+      final reloaded = RaceRecordController()..reload();
+      expect(reloaded.shoeOptions, ['匹克 态极 3.0']);
+    });
+
+    test('保存过的记录里的跑鞋会自动记住', () {
+      final ctrl = freshCtrl();
+      ctrl.upsertRecord(RaceRecord(
+        id: 'shoe_1',
+        no: 67,
+        name: '2027新鞋测试马拉松',
+        date: '2027-04-11',
+        shoes: '安踏 C202 6.0',
+      ));
+      expect(ctrl.shoeOptions.contains('安踏 C202 6.0'), isTrue);
+    });
+
+    testWidgets('编辑页跑鞋点选历史跑鞋，也可添加新跑鞋后保存', (tester) async {
+      tester.view.physicalSize = const Size(400, 860);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      Get.put<Database>(_FakeDatabase(<Marathon>[].obs));
+      final ctrl = freshCtrl();
+
+      await tester.pumpWidget(GetMaterialApp(
+        home: const RaceRecordEditPage(),
+        getPages: [
+          GetPage(
+            name: '/raceRecordEdit',
+            page: () => const RaceRecordEditPage(),
+          ),
+        ],
+      ));
+      await tester.pump();
+
+      // 填赛事名称（第几次比赛已自动填好 67）
+      await tester.enterText(find.byType(MyInputField).at(1), '2027测试马拉松');
+
+      // 滚到跑鞋字段
+      await tester.scrollUntilVisible(
+        find.text('跑鞋'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+        maxScrolls: 30,
+      );
+      await tester.pumpAndSettle();
+      // 新建时省份、城市、跑鞋都为「请选择」
+      expect(find.text('请选择'), findsNWidgets(3));
+
+      // 点击跑鞋：弹出单选列表，历史记录里用过的跑鞋直接可选
+      await tester.tap(find.text('跑鞋'));
+      await tester.pumpAndSettle();
+      expect(find.text('特步 X160 5.0'), findsOneWidget);
+      expect(find.text('Nike ZoomX Vaporfly Next% 2'), findsOneWidget);
+
+      // 点选历史跑鞋
+      await tester.tap(find.text('特步 X160 5.0'));
+      await tester.pumpAndSettle();
+      expect(find.text('特步 X160 5.0'), findsOneWidget);
+      expect(find.text('请选择'), findsNWidgets(2));
+
+      // 再次打开，底部输入新跑鞋并添加
+      await tester.tap(find.text('跑鞋'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.descendant(
+          of: find.byType(BottomSheet),
+          matching: find.byType(TextField),
+        ),
+        '匹克 态极 3.0',
+      );
+      await tester.pump();
+      await tester.tap(find.text('添加'));
+      await tester.pumpAndSettle();
+      expect(ctrl.shoeOptions, contains('匹克 态极 3.0'));
+
+      // 保存记录：跑鞋写进记录
+      await tester.tap(find.byTooltip('保存'));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
+
+      final saved =
+          ctrl.records.firstWhere((r) => r.name == '2027测试马拉松');
+      expect(saved.shoes, '匹克 态极 3.0');
+      expect(saved.no, 67);
     });
   });
 

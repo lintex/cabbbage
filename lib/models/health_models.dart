@@ -24,6 +24,52 @@ class WeightRecord {
       };
 }
 
+/// 单次锻炼记录：每做一项就按当时时间单独记一条（日记时间线逐条显示）。
+class ExerciseLog {
+  static const String typePushups = 'pushups';
+  static const String typeSitups = 'situps';
+  static const String typeSquats = 'squats';
+  static const String typeCurl = 'curl';
+  static const String typeRun = 'run';
+  static const String typeRide = 'ride';
+
+  static const List<String> allTypes = [
+    typePushups,
+    typeSitups,
+    typeSquats,
+    typeCurl,
+    typeRun,
+    typeRide,
+  ];
+
+  final String type;
+  final double value;
+  final DateTime? time; // 记录时间（旧数据可能为空，显示为「全天」）
+
+  const ExerciseLog({required this.type, required this.value, this.time});
+
+  factory ExerciseLog.fromJson(Map<String, dynamic> json) {
+    final rawTime = (json['time'] ?? '').toString();
+    return ExerciseLog(
+      type: (json['type'] ?? '').toString(),
+      value: (json['value'] as num?)?.toDouble() ?? 0,
+      time: rawTime.isEmpty ? null : DateTime.tryParse(rawTime),
+    );
+  }
+
+  ExerciseLog copyWith({double? value, DateTime? time}) => ExerciseLog(
+        type: type,
+        value: value ?? this.value,
+        time: time ?? this.time,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'type': type,
+        'value': value,
+        if (time != null) 'time': time!.toIso8601String(),
+      };
+}
+
 class ExerciseRecord {
   final String date;
   final int pushups;
@@ -35,6 +81,7 @@ class ExerciseRecord {
   final String note;
   final int steps; // 每日步数（从手机计步传感器读取）
   final DateTime? recordedAt; // 添加记录的时间（旧数据可能为空）
+  final List<ExerciseLog> logs; // 按时间记录的单项锻炼，日记里逐条显示
 
   ExerciseRecord({
     required this.date,
@@ -47,10 +94,23 @@ class ExerciseRecord {
     this.note = '',
     this.steps = 0,
     this.recordedAt,
+    this.logs = const [],
   });
 
   factory ExerciseRecord.fromJson(Map<String, dynamic> json) {
     final rawTime = (json['recordedAt'] ?? '').toString();
+    final rawLogs = json['logs'];
+    final logs = <ExerciseLog>[];
+    if (rawLogs is List) {
+      for (final e in rawLogs) {
+        if (e is Map) {
+          final log = ExerciseLog.fromJson(Map<String, dynamic>.from(e));
+          if (ExerciseLog.allTypes.contains(log.type) && log.value > 0) {
+            logs.add(log);
+          }
+        }
+      }
+    }
     return ExerciseRecord(
       date: (json['date'] ?? '').toString(),
       pushups: (json['pushups'] as num?)?.toInt() ?? 0,
@@ -62,10 +122,53 @@ class ExerciseRecord {
       note: (json['note'] ?? '').toString(),
       steps: (json['steps'] as num?)?.toInt() ?? 0,
       recordedAt: rawTime.isEmpty ? null : DateTime.tryParse(rawTime),
+      logs: logs,
     );
   }
 
-  ExerciseRecord copyWith({int? steps, DateTime? recordedAt}) => ExerciseRecord(
+  double valueOfType(String type) {
+    switch (type) {
+      case ExerciseLog.typePushups:
+        return pushups.toDouble();
+      case ExerciseLog.typeSitups:
+        return situps.toDouble();
+      case ExerciseLog.typeSquats:
+        return squats.toDouble();
+      case ExerciseLog.typeCurl:
+        return curl.toDouble();
+      case ExerciseLog.typeRun:
+        return run;
+      case ExerciseLog.typeRide:
+        return ride;
+    }
+    return 0;
+  }
+
+  /// 逐项记录列表；旧数据没有 logs 时按当天各项总数补出（时间沿用 recordedAt）。
+  List<ExerciseLog> get effectiveLogs {
+    if (logs.isNotEmpty) return logs;
+    final list = <ExerciseLog>[];
+    void add(String type, double value) {
+      if (value > 0) {
+        list.add(ExerciseLog(type: type, value: value, time: recordedAt));
+      }
+    }
+
+    add(ExerciseLog.typePushups, pushups.toDouble());
+    add(ExerciseLog.typeSitups, situps.toDouble());
+    add(ExerciseLog.typeSquats, squats.toDouble());
+    add(ExerciseLog.typeCurl, curl.toDouble());
+    add(ExerciseLog.typeRun, run);
+    add(ExerciseLog.typeRide, ride);
+    return list;
+  }
+
+  ExerciseRecord copyWith({
+    int? steps,
+    DateTime? recordedAt,
+    List<ExerciseLog>? logs,
+  }) =>
+      ExerciseRecord(
         date: date,
         pushups: pushups,
         situps: situps,
@@ -76,6 +179,7 @@ class ExerciseRecord {
         note: note,
         steps: steps ?? this.steps,
         recordedAt: recordedAt ?? this.recordedAt,
+        logs: logs ?? this.logs,
       );
 
   Map<String, dynamic> toJson() => {
@@ -89,6 +193,7 @@ class ExerciseRecord {
         'note': note,
         'steps': steps,
         if (recordedAt != null) 'recordedAt': recordedAt!.toIso8601String(),
+        if (logs.isNotEmpty) 'logs': logs.map((e) => e.toJson()).toList(),
       };
 
   bool get isEmpty =>
@@ -106,7 +211,6 @@ class DietRecord {
   final int breakfast; // 饱腹度 0-10
   final int lunch;
   final int dinner;
-  final String note;
   final String breakfastFood; // 早餐食物内容
   final String lunchFood;
   final String dinnerFood;
@@ -120,7 +224,6 @@ class DietRecord {
     this.breakfast = 0,
     this.lunch = 7,
     this.dinner = 7,
-    this.note = '',
     this.breakfastFood = '',
     this.lunchFood = '',
     this.dinnerFood = '',
@@ -129,6 +232,16 @@ class DietRecord {
     this.dinnerKcal = 0,
     this.recordedAt,
   });
+
+  // 某一餐是否记录过：填了食物 / 有热量 / 饱腹度不是默认值（默认早 0、午 7、晚 7）
+  bool get hasBreakfastMeal =>
+      breakfastFood.trim().isNotEmpty || breakfastKcal > 0 || breakfast != 0;
+
+  bool get hasLunchMeal =>
+      lunchFood.trim().isNotEmpty || lunchKcal > 0 || lunch != 7;
+
+  bool get hasDinnerMeal =>
+      dinnerFood.trim().isNotEmpty || dinnerKcal > 0 || dinner != 7;
 
   /// 当天全部餐次的热量合计（千卡）
   int get totalKcal => breakfastKcal + lunchKcal + dinnerKcal;
@@ -156,7 +269,6 @@ class DietRecord {
       breakfast: (json['breakfast'] as num?)?.toInt() ?? 0,
       lunch: (json['lunch'] as num?)?.toInt() ?? 7,
       dinner: (json['dinner'] as num?)?.toInt() ?? 7,
-      note: (json['note'] ?? '').toString(),
       breakfastFood: (json['breakfastFood'] ?? '').toString(),
       lunchFood: (json['lunchFood'] ?? '').toString(),
       dinnerFood: (json['dinnerFood'] ?? '').toString(),
@@ -172,7 +284,6 @@ class DietRecord {
         'breakfast': breakfast,
         'lunch': lunch,
         'dinner': dinner,
-        'note': note,
         'breakfastFood': breakfastFood,
         'lunchFood': lunchFood,
         'dinnerFood': dinnerFood,

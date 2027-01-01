@@ -190,7 +190,12 @@ void main() {
             date: '2026-12-28', run: 10, pushups: 50, note: '襄阳江边慢跑'),
       ];
       final diets = [
-        DietRecord(date: '2026-12-28', breakfast: 6, lunch: 8, dinner: 7, note: '牛肉面'),
+        DietRecord(
+            date: '2026-12-28',
+            breakfast: 6,
+            lunch: 8,
+            dinner: 7,
+            breakfastFood: '牛肉面'),
       ];
       final w = buildHealthResults(weights, exercises, diets, '142.5');
       expect(w.single.kind, AppSearchKind.weight);

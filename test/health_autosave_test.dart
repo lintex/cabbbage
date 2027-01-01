@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:cabbbage/components/my_input_field.dart';
 import 'package:cabbbage/controllers/health_controller.dart';
+import 'package:cabbbage/models/health_models.dart';
 import 'package:cabbbage/pages/healthPage/diet_tab.dart';
 import 'package:cabbbage/pages/healthPage/exercise_tab.dart';
 import 'package:cabbbage/pages/healthPage/health_style.dart';
@@ -55,12 +56,17 @@ void main() {
         '${DateTime.now().year}-${DateTime.now().month.toString().padLeft(2, '0')}-${DateTime.now().day.toString().padLeft(2, '0')}');
     expect(today, isNotNull);
     expect(today!.pushups, 25);
+    expect(today.logs.single.type, ExerciseLog.typePushups);
+    expect(today.logs.single.value, 25);
 
-    // 修改已有数值同样自动保存
+    // 修改已有数值同样自动保存；短时间内的连续输入合并成同一条记录
     await tester.enterText(field, '30');
     await tester.pump(const Duration(milliseconds: 600));
     await tester.pump();
-    expect(c.exerciseOf(today.date)!.pushups, 30);
+    final updated = c.exerciseOf(today.date)!;
+    expect(updated.pushups, 30);
+    expect(updated.logs.length, 1);
+    expect(updated.logs.single.value, 30);
   });
 
   testWidgets('饮食记录修改食物后自动保存，无需保存按钮', (tester) async {

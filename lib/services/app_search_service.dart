@@ -521,7 +521,7 @@ List<AppSearchResult> buildHealthResults(
     final detail = <String>[
       d.date,
       '早餐${d.breakfast} 午餐${d.lunch} 晚餐${d.dinner}',
-      if (d.note.trim().isNotEmpty) d.note.trim(),
+      if (d.hasFood) d.foodSummary,
     ].join(' · ');
     final haystack = '饮食 $detail';
     if (!containsAllSearchTokens(haystack, tokens)) continue;
@@ -608,8 +608,11 @@ List<AppSearchResult> buildDrinkResults(
   if (tokens.isEmpty) return const [];
   final results = <AppSearchResult>[];
   for (final r in records) {
+    final timeLabel = r.slot?.display ?? r.time;
+    final timePart = timeLabel.isEmpty ? '' : ' $timeLabel';
+    final placeText = r.place.trim();
     final title =
-        '喝酒 ${r.date}${r.place.trim().isEmpty ? '' : ' · ${r.place.trim()}'}';
+        '喝酒 ${r.date}$timePart${placeText.isEmpty ? '' : ' · $placeText'}';
     final detailParts = <String>[
       if (r.hosts.isNotEmpty) '主人家 ${r.hosts.join('、')}',
       if (r.companions.isNotEmpty) '跟谁喝 ${r.companions.join('、')}',
@@ -631,7 +634,7 @@ List<AppSearchResult> buildDrinkResults(
       snippet: searchSnippet(detail, query),
       meta: r.date,
       rank: _containsAnyToken(title, tokens) ? 0 : 1,
-      sortTime: _parseDate(r.date),
+      sortTime: r.dateTime ?? _parseDate(r.date),
       route: '/drink',
       arguments: r.date,
     ));

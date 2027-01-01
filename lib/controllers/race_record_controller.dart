@@ -17,7 +17,13 @@ class RaceRecordController extends GetxController {
   final GetStorage _box = GetStorage();
   static const String storageKey = 'race_records';
 
+  /// 记住的跑鞋名称（添加一次，以后在编辑页直接单选）。
+  static const String shoesStorageKey = 'race_shoes';
+
   final RxList<RaceRecord> records = <RaceRecord>[].obs;
+
+  /// 用户添加过 / 用过的跑鞋记忆列表（最近添加的在最前面）。
+  final RxList<String> shoeOptions = <String>[].obs;
 
   @override
   void onInit() {
@@ -40,6 +46,7 @@ class RaceRecordController extends GetxController {
   }
 
   void _load() {
+    _loadShoes();
     final raw = _box.read(storageKey);
     if (raw == null) {
       _applySeed();
@@ -56,6 +63,45 @@ class RaceRecordController extends GetxController {
     }
     list.sort(_compare);
     records.assignAll(list);
+  }
+
+  void _loadShoes() {
+    final raw = _box.read(shoesStorageKey);
+    final list = <String>[];
+    if (raw is List) {
+      for (final e in raw) {
+        final s = e.toString().trim();
+        if (s.isNotEmpty && !list.contains(s)) list.add(s);
+      }
+    }
+    shoeOptions.assignAll(list);
+  }
+
+  /// 跑鞋全部可选项：记住的跑鞋 + 历史参赛记录里用过的跑鞋（去重）。
+  List<String> get allShoeOptions {
+    final list = <String>[];
+    void add(String s) {
+      final v = s.trim();
+      if (v.isNotEmpty && !list.contains(v)) list.add(v);
+    }
+
+    for (final s in shoeOptions) {
+      add(s);
+    }
+    for (final r in records) {
+      add(r.shoes);
+    }
+    return list;
+  }
+
+  /// 记住一个跑鞋名称：添加一次后，以后在参赛记录编辑页直接单选。
+  void rememberShoe(String name) {
+    final v = name.trim();
+    if (v.isEmpty) return;
+    // 已记住的保留原位，不重复添加
+    if (shoeOptions.contains(v)) return;
+    shoeOptions.insert(0, v);
+    _box.write(shoesStorageKey, shoeOptions.toList());
   }
 
   void _applySeed() {
@@ -98,6 +144,8 @@ class RaceRecordController extends GetxController {
     } else {
       records.add(record);
     }
+    // 记录里填过的跑鞋自动记住，下次直接单选
+    rememberShoe(record.shoes);
     _persist();
     records.refresh();
   }

@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:cabbbage/components/my_markdown_text.dart';
+import 'package:cabbbage/components/my_quote_footer.dart';
 import 'package:cabbbage/components/note_image.dart';
 import 'package:cabbbage/models/database.dart';
 import 'package:cabbbage/models/note.dart';
@@ -57,6 +58,14 @@ class _NoteDetailPageState extends State<NoteDetailPage> {
       return;
     }
     _noteId = id;
+    // 列表页直接把笔记对象传过来时先立即展示，不用等一次数据库读取；
+    // 随后 _reload 仍会从数据库刷新最新内容（例如刚在编辑页改过）。
+    final initial = arg is Note
+        ? arg
+        : (arg is Map && arg['note'] is Note ? arg['note'] as Note : null);
+    if (initial != null) {
+      _note = initial;
+    }
     await _reload();
   }
 
@@ -252,7 +261,17 @@ class _NoteDetailPageState extends State<NoteDetailPage> {
     return Icons.notes_rounded;
   }
 
-  List<Widget> _statusPills(Note note, int charCount) {
+  /// 笔记类型名：与图标一起放在卡片头部，替代原来只靠图标辨认。
+  String _typeLabel(Note note) {
+    if (note.cabId == 10) return '日记';
+    if (note.cabId == 0 || note.cabId == 1) return '待办';
+    if (note.cabId == 8) return '图片';
+    return '笔记';
+  }
+
+  /// 状态标签：只保留「状态类」信息（置顶 / 喜欢 / 已完成 / 图片数）。
+  /// 类型由头部类型名表达，字数移到头部右侧的徽章。
+  List<Widget> _statusPills(Note note) {
     final pills = <Widget>[];
     if (note.cabId == 255) {
       pills.add(const NoteStatusPill(
@@ -268,25 +287,11 @@ class _NoteDetailPageState extends State<NoteDetailPage> {
         icon: Icons.favorite_rounded,
       ));
     }
-    if (note.cabId == 10) {
+    if (note.cabId == 1) {
       pills.add(const NoteStatusPill(
-        text: '日记',
-        accent: kNoteAmber,
-        icon: Icons.description_outlined,
-      ));
-    } else if (note.cabId == 0 || note.cabId == 1) {
-      pills.add(NoteStatusPill(
-        text: note.cabId == 1 ? '已完成' : '待办',
-        accent: note.cabId == 1 ? kNoteGreen : kNoteBlue,
-        icon: note.cabId == 1
-            ? Icons.task_alt_rounded
-            : Icons.check_box_outlined,
-      ));
-    } else if (note.cabId == 8) {
-      pills.add(const NoteStatusPill(
-        text: '图片',
-        accent: kNoteBlue,
-        icon: Icons.image_outlined,
+        text: '已完成',
+        accent: kNoteGreen,
+        icon: Icons.task_alt_rounded,
       ));
     }
     if (note.images.isNotEmpty) {
@@ -296,67 +301,118 @@ class _NoteDetailPageState extends State<NoteDetailPage> {
         icon: Icons.photo_library_outlined,
       ));
     }
-    if (!(note.cabId == 8 && charCount == 0)) {
-      pills.add(NoteStatusPill(
-        text: '$charCount 字',
-        accent: kAccentGrey,
-      ));
-    }
     return pills;
   }
 
+  /// 卡片头部：类型图标 + 类型名 + 状态标签 / 创建时间 + 右侧字数徽章。
   Widget _metaHeader(Note note, int charCount) {
     final accent = _typeAccent(note);
     final created = note.createdTime;
     final edited = note.lastEditedTime;
     final sub = noteSub(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    final pills = _statusPills(note);
+    final showCount = !(note.cabId == 8 && charCount == 0);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(
-                color: noteTint(context, accent),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(_typeIcon(note), size: 21, color: accent.ink(context)),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.only(top: 2),
-                child: Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: _statusPills(note, charCount),
-                ),
-              ),
-            ),
-          ],
+        Container(
+          width: 42,
+          height: 42,
+          decoration: BoxDecoration(
+            color: noteTint(context, accent),
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Icon(_typeIcon(note), size: 22, color: accent.ink(context)),
         ),
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            Icon(Icons.schedule_rounded, size: 13, color: sub),
-            const SizedBox(width: 4),
-            Expanded(
-              child: Text(
-                created == null ? '' : _dateTimeText(created),
-                style: TextStyle(fontSize: 11.5, color: sub, height: 1.3),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Text(
+                    _typeLabel(note),
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: noteInk(context),
+                      height: 1.2,
+                    ),
+                  ),
+                  if (pills.isNotEmpty) ...[
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: pills,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              const SizedBox(height: 4),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 1.5),
+                    child: Icon(Icons.schedule_rounded, size: 12, color: sub),
+                  ),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    // 用 Wrap 让「创建时间 / 编辑于」整块折行，避免时间在中间被折断
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 2,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        if (created != null)
+                          Text(
+                            _dateTimeText(created),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                                fontSize: 12, color: sub, height: 1.3),
+                          ),
+                        if (_isEdited(note) && edited != null)
+                          Text(
+                            '编辑于 ${_dateTimeText(edited)}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                                fontSize: 11.5, color: sub, height: 1.3),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        if (showCount) ...[
+          const SizedBox(width: 10),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+            decoration: BoxDecoration(
+              color: glassFill(context),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: glassStroke(context)),
+            ),
+            child: Text(
+              '$charCount 字',
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: sub,
+                height: 1.2,
               ),
             ),
-            if (_isEdited(note) && edited != null)
-              Text(
-                '编辑于 ${_dateTimeText(edited)}',
-                style: TextStyle(fontSize: 11.5, color: sub, height: 1.3),
-              ),
-          ],
-        ),
+          ),
+        ],
       ],
     );
   }
@@ -467,15 +523,27 @@ class _NoteDetailPageState extends State<NoteDetailPage> {
 
     return GlassPanel(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 18),
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 20),
       borderRadius: 22,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _metaHeader(note, charCount),
-          const SizedBox(height: 12),
-          Container(height: 1, color: appLine(context)),
           const SizedBox(height: 14),
+          // 渐隐细分隔线：两端淡出，比整条实线更轻，不抢正文的注意力
+          Container(
+            height: 1,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  appLine(context).withValues(alpha: 0),
+                  appLine(context),
+                  appLine(context).withValues(alpha: 0),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
           if (isTodo) ...[
             _todoToggle(note),
             if (hasText || hasImages) const SizedBox(height: 14),
@@ -569,13 +637,13 @@ class _NoteDetailPageState extends State<NoteDetailPage> {
   Widget build(BuildContext context) {
     final note = _note;
     if (note == null) {
-      return Scaffold(
+      return const Scaffold(
         appBar: GlassBar(
-          title: const Text('笔记详情', style: TextStyle(fontSize: 18)),
+          title: Text('笔记详情', style: TextStyle(fontSize: 18)),
           centerTitle: true,
-          leading: const GlassBackButton(),
+          leading: GlassBackButton(),
         ),
-        body: const SizedBox.shrink(),
+        body: SizedBox.shrink(),
       );
     }
 
@@ -596,7 +664,8 @@ class _NoteDetailPageState extends State<NoteDetailPage> {
         actions: [
           PopupMenuButton<String>(
             tooltip: '更多',
-            icon: const Icon(Icons.more_horiz_rounded, size: 24),
+            icon: Icon(Icons.more_horiz_rounded,
+                size: 24, color: noteInk(context)),
             color: scheme.primary,
             shape: menuShape,
             itemBuilder: (BuildContext context) {
@@ -654,8 +723,15 @@ class _NoteDetailPageState extends State<NoteDetailPage> {
         children: [
           Expanded(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-              child: _contentCard(note, charCount),
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+              child: Column(
+                children: [
+                  _contentCard(note, charCount),
+                  // 随机语录：和其它页面一样放在滚动内容末尾，短笔记时也托住页面底部
+                  const MyQuoteFooter(
+                      padding: EdgeInsets.fromLTRB(0, 18, 0, 4)),
+                ],
+              ),
             ),
           ),
           _bottomBar(note, canShare),
@@ -684,26 +760,26 @@ class _EditAction extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 46),
-            child: Center(
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.edit_rounded, size: 17, color: fg),
-                  const SizedBox(width: 4),
-                  Text(
-                    '编辑',
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: fg,
-                    ),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 46),
+          child: Center(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.edit_rounded, size: 18, color: fg),
+                const SizedBox(width: 5),
+                Text(
+                  '编辑',
+                  style: TextStyle(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w700,
+                    color: fg,
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
+        ),
         ),
       ),
     );
@@ -735,7 +811,10 @@ class _DetailAction extends StatelessWidget {
       label: label,
       excludeSemantics: true,
       child: Material(
-        color: Colors.transparent,
+        // 激活态（已置顶 / 已喜欢）给一块柔和的强调色底，状态一眼可见
+        color: active
+            ? accent.tint(context, lightAlpha: 0.12, darkAlpha: 0.22)
+            : Colors.transparent,
         borderRadius: BorderRadius.circular(14),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -745,7 +824,7 @@ class _DetailAction extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(icon, size: 20, color: color),
+                Icon(icon, size: 21, color: color),
                 const SizedBox(height: 2),
                 Text(
                   label,

@@ -140,11 +140,15 @@ class _DrinkPageState extends State<DrinkPage> {
 
   Future<void> _confirmDeleteRecord(DrinkRecord record) async {
     final d = Tools.parseYMD(record.date);
+    final slot = record.slot;
+    final slotLabel = slot != null
+        ? ' ${slot.label} ${slot.time}'
+        : (record.time.isEmpty ? '' : ' ${record.time}');
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => GlassAlertDialog(
         title: const Text('删除记录'),
-        content: Text('确定删除 ${d.month}月${d.day}日 的喝酒记录吗？'),
+        content: Text('确定删除 ${d.month}月${d.day}日$slotLabel 的喝酒记录吗？'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -593,6 +597,26 @@ class _DrinkPageState extends State<DrinkPage> {
                       weekday,
                       style: TextStyle(fontSize: 10.5, color: _sub(context)),
                     ),
+                    if (r.time.isNotEmpty) ...[
+                      const SizedBox(width: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: _tint(context, kDrinkAccent),
+                          borderRadius: BorderRadius.circular(7),
+                        ),
+                        child: Text(
+                          r.slot?.display ?? r.time,
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w600,
+                            color: kDrinkAccent.ink(context),
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ),
+                    ],
                     if (r.place.isNotEmpty) ...[
                       const SizedBox(width: 8),
                       Expanded(
@@ -748,6 +772,7 @@ class _DrinkEditSheetState extends State<_DrinkEditSheet> {
   final DrinkController _controller = Get.find<DrinkController>();
 
   late DateTime _date;
+  late DrinkSlot _slot;
   late List<String> _hosts;
   late List<String> _companions;
   late int _drunkenness;
@@ -766,6 +791,15 @@ class _DrinkEditSheetState extends State<_DrinkEditSheet> {
     final r = widget.initial;
     final d = r != null ? Tools.parseYMD(r.date) : widget.initialDate;
     _date = DateTime(d.year, d.month, d.day);
+    // 已有记录取原时段（旧的没记时段的记录默认晚上）；新记录按当前时刻默认
+    final existingSlot = r?.slot;
+    if (existingSlot != null) {
+      _slot = existingSlot;
+    } else if (r != null) {
+      _slot = DrinkSlot.evening;
+    } else {
+      _slot = DrinkSlot.forNow(DateTime.now());
+    }
     _hosts = [...?r?.hosts];
     _companions = [...?r?.companions];
     _drunkenness = r?.drunkenness ?? 3;
@@ -840,6 +874,7 @@ class _DrinkEditSheetState extends State<_DrinkEditSheet> {
       DrinkRecord(
         id: widget.initial?.id ?? Tools.newId(),
         date: Tools.fmtYMD(_date),
+        time: _slot.time,
         hosts: List<String>.from(_hosts),
         companions: List<String>.from(_companions),
         place: _place.text.trim(),
@@ -885,11 +920,11 @@ class _DrinkEditSheetState extends State<_DrinkEditSheet> {
               ],
             ),
             const SizedBox(height: 6),
-            _SheetField(
-              label: '日期',
-              value: '${_date.year}年${_date.month}月${_date.day}日',
-              icon: Icons.calendar_today_rounded,
-              onTap: _pickDate,
+            _DateSlotField(
+              dateText: '${_date.year}年${_date.month}月${_date.day}日',
+              slot: _slot,
+              onTapDate: _pickDate,
+              onSlotChanged: (s) => setState(() => _slot = s),
             ),
             const SizedBox(height: 10),
             _PeopleField(
@@ -1735,58 +1770,139 @@ class _SmallActionButton extends StatelessWidget {
   }
 }
 
-class _SheetField extends StatelessWidget {
-  const _SheetField({
-    required this.label,
-    required this.value,
-    required this.icon,
+class _DateSlotField extends StatelessWidget {
+  const _DateSlotField({
+    required this.dateText,
+    required this.slot,
+    required this.onTapDate,
+    required this.onSlotChanged,
+  });
+
+  final String dateText;
+  final DrinkSlot slot;
+  final VoidCallback onTapDate;
+  final ValueChanged<DrinkSlot> onSlotChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(11, 8, 11, 10),
+      decoration: BoxDecoration(
+        color: glassFill(context),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: glassStroke(context)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onTapDate,
+            child: Row(
+              children: [
+                Icon(Icons.calendar_today_rounded,
+                    size: 16, color: kDrinkAccent.ink(context)),
+                const SizedBox(width: 7),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '日期',
+                        style: TextStyle(fontSize: 9.5, color: _sub(context)),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        dateText,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: _ink(context),
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(Icons.expand_more_rounded,
+                    size: 18, color: _sub(context)),
+              ],
+            ),
+          ),
+          const SizedBox(height: 9),
+          Row(
+            children: [
+              for (var i = 0; i < DrinkSlot.values.length; i++) ...[
+                if (i > 0) const SizedBox(width: 6),
+                Expanded(
+                  child: _SlotChip(
+                    slot: DrinkSlot.values[i],
+                    selected: slot == DrinkSlot.values[i],
+                    onTap: () => onSlotChanged(DrinkSlot.values[i]),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SlotChip extends StatelessWidget {
+  const _SlotChip({
+    required this.slot,
+    required this.selected,
     required this.onTap,
   });
 
-  final String label;
-  final String value;
-  final IconData icon;
+  final DrinkSlot slot;
+  final bool selected;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
-        decoration: BoxDecoration(
-          color: glassFill(context),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: glassStroke(context)),
-        ),
-        child: Row(
-          children: [
-            Icon(icon, size: 16, color: kDrinkAccent.ink(context)),
-            const SizedBox(width: 7),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    label,
-                    style: TextStyle(fontSize: 9.5, color: _sub(context)),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    value,
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: _ink(context),
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
-                  ),
-                ],
+    final fg = selected ? kDrinkAccent.on(context) : _ink(context);
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: slot.display,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 4),
+          decoration: BoxDecoration(
+            color: selected
+                ? kDrinkAccent.fill(context)
+                : _tint(context, kDrinkAccent),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Column(
+            children: [
+              Text(
+                slot.label,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: fg,
+                ),
               ),
-            ),
-            Icon(Icons.expand_more_rounded, size: 18, color: _sub(context)),
-          ],
+              const SizedBox(height: 1),
+              Text(
+                '${slot.hour}:00',
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                  color: selected ? fg : _sub(context),
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
