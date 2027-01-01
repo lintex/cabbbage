@@ -21,6 +21,9 @@ class MyBottomSheet extends StatelessWidget {
       padding: const EdgeInsets.all(25),
       margin: const EdgeInsets.fromLTRB(16, 16, 16, 24),
       borderRadius: 32,
+      // 底部弹窗底色用 90% 不透明，避免底层页面文字透出干扰阅读
+      settings: popupGlassSettings(context),
+      useOwnLayer: true,
       child: Column(
         mainAxisSize: MainAxisSize.min, //Column根据子控件自动调高度
         children: [

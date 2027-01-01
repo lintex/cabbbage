@@ -105,6 +105,9 @@ class _DiaryEditorDialogState extends State<_DiaryEditorDialog> {
         child: GlassContainer(
           shape: const LiquidRoundedSuperellipse(borderRadius: 28),
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
+          // 弹窗底色用 90% 不透明，避免底层页面文字透出干扰输入
+          settings: popupGlassSettings(context),
+          useOwnLayer: true,
           child: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,

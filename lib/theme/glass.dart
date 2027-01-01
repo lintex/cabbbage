@@ -16,8 +16,8 @@ const double kGlassRadius = 22;
 /// App 全局液态玻璃主题（替换官方 `GlassThemeData.ios27()` 默认参数）。
 ///
 /// 目标：白天、夜间都能一眼看出「液态玻璃」质感，同时文字保持清晰：
-/// - 玻璃底色保留约 60% 透明度，让壁纸的绿 / 蓝 / 暖色光斑从卡片下透出来
-///   （旧版浅色 88% / 深色 88% 近乎实色，玻璃感几乎消失）；
+/// - 玻璃底色浅色约 70%、深色约 68% 不透明，既透出壁纸的绿 / 蓝 / 暖色光斑
+///   （旧版浅色 88% / 深色 88% 近乎实色，玻璃感几乎消失），也保证卡片文字清晰；
 /// - 恢复完整厚度 `thickness: 32` 与折射率 1.24，配合少量边缘吸收
 ///   `edgeAbsorption`，卡片边缘重新出现一圈折光带；
 /// - 高光走 `rimLight` + `fresnelStrength`（斜边菲涅尔亮边），
@@ -27,8 +27,8 @@ final GlassThemeData appGlassTheme = GlassThemeData(
   style: GlassStyle.ios27,
   light: GlassThemeVariant(
     settings: GlassThemeSettings.ios27Light.copyWith(
-      // 约 62% 的透明白，能透出壁纸光斑，又不影响文字可读性
-      glassColor: const Color(0x9EF8FAFC),
+      // 约 70% 的透明白：比原先 62% 稍不透明，文字更清晰且仍能透出壁纸光斑
+      glassColor: const Color(0xB3F8FAFC),
       // 完整玻璃厚度与折射，边缘恢复折光带
       thickness: 32,
       refractiveIndex: 1.24,
@@ -53,8 +53,8 @@ final GlassThemeData appGlassTheme = GlassThemeData(
   ),
   dark: GlassThemeVariant(
     settings: GlassThemeSettings.ios27Dark.copyWith(
-      // 约 60% 的深墨灰，夜间也能透出壁纸光斑
-      glassColor: const Color(0x991B1E24),
+      // 约 68% 的深墨灰：比原先 60% 稍不透明，夜间也保留一点壁纸透光
+      glassColor: const Color(0xAE1B1E24),
       thickness: 32,
       refractiveIndex: 1.24,
       edgeAbsorption: 0.035,
@@ -312,6 +312,22 @@ class GlassBackButton extends StatelessWidget {
   }
 }
 
+/// 所有弹窗（居中对话框、底部弹窗、输入弹窗）共用的玻璃参数：
+/// 在全局玻璃主题基础上把底色提高到 90% 不透明。
+///
+/// 弹窗底下通常压着原页面的标题、列表等文字，如果沿用卡片约 62% 的透明度，
+/// 底层文字会明显透出来，与弹窗内容叠在一起影响阅读。
+LiquidGlassSettings popupGlassSettings(BuildContext context) {
+  final dark = Theme.of(context).brightness == Brightness.dark;
+  final preset =
+      dark ? LiquidGlassSettings.ios27Dark : LiquidGlassSettings.ios27Light;
+  final variant = dark ? appGlassTheme.dark : appGlassTheme.light;
+  final base = variant.settings?.applyTo(preset) ?? preset;
+  return base.copyWith(
+    glassColor: dark ? const Color(0xE61B1E24) : const Color(0xE6F8FAFC),
+  );
+}
+
 /// 玻璃弹窗：替代 `AlertDialog` 的外观（title / content / actions 写法一致）。
 ///
 /// 用 `showDialog(builder: (ctx) => GlassAlertDialog(...))` 弹出，
@@ -380,6 +396,10 @@ class GlassAlertDialog extends StatelessWidget {
         child: GlassContainer(
           shape: const LiquidRoundedSuperellipse(borderRadius: 30),
           padding: EdgeInsets.zero,
+          // 弹窗叠在被遮挡的页面文字上，透明度过高会让底层文字透出来干扰阅读；
+          // 单独用更不透明的 90% 底色（仍保留轻微玻璃质感与折光边缘）。
+          settings: popupGlassSettings(context),
+          useOwnLayer: true,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -468,6 +488,9 @@ Future<T?> showGlassSheet<T>({
             child: GlassContainer(
               shape: const LiquidRoundedSuperellipse(borderRadius: 32),
               padding: padding,
+              // 底部弹窗同样压在原页面内容上，使用 90% 不透明底色保证文字可读
+              settings: popupGlassSettings(ctx),
+              useOwnLayer: true,
               child: Builder(builder: builder),
             ),
           ),

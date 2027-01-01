@@ -97,4 +97,48 @@ void main() {
     expect(today, isNotNull);
     expect(today!.breakfastFood, '鸡蛋牛奶');
   });
+
+  testWidgets('锻炼输入框聚焦清空占位的 0，失焦且为空时恢复 0', (tester) async {
+    tester.view.physicalSize = const Size(390 * 3, 1400 * 3);
+    tester.view.devicePixelRatio = 3.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final ctl = TextEditingController(text: '0');
+    addTearDown(ctl.dispose);
+    final focus = FocusNode();
+    addTearDown(focus.dispose);
+
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: HealthMetricField(
+          controller: ctl,
+          focusNode: focus,
+          label: '俯卧撑',
+          accent: kExercisePush,
+        ),
+      ),
+    ));
+    await tester.pump();
+
+    expect(ctl.text, '0');
+
+    // 聚焦：里面的 0 被去掉
+    focus.requestFocus();
+    await tester.pump();
+    expect(ctl.text, isEmpty);
+
+    // 失焦且没填内容：恢复成 0
+    focus.unfocus();
+    await tester.pump();
+    expect(ctl.text, '0');
+
+    // 填了内容后失焦：保留填写值
+    focus.requestFocus();
+    await tester.pump();
+    await tester.enterText(find.byType(TextField), '25');
+    focus.unfocus();
+    await tester.pump();
+    expect(ctl.text, '25');
+  });
 }

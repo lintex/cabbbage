@@ -120,6 +120,9 @@ class _PeriodTimeSheetState extends State<_PeriodTimeSheet> {
       margin: const EdgeInsets.fromLTRB(10, 0, 10, 10),
       borderRadius: 28,
       padding: EdgeInsets.fromLTRB(16, 8, 16, 12 + bottomInset),
+      // 底部弹窗底色用 90% 不透明，避免底层课表文字透出干扰阅读
+      settings: popupGlassSettings(context),
+      useOwnLayer: true,
       child: SafeArea(
         top: false,
         child: SingleChildScrollView(

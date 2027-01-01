@@ -482,7 +482,7 @@ List<AppSearchResult> buildHealthResults(
       rank: _containsAnyToken(title, tokens) ? 0 : 1,
       sortTime: _parseDate(w.date),
       route: '/health',
-      arguments: 0,
+      arguments: 2,
     ));
   }
 
@@ -512,7 +512,7 @@ List<AppSearchResult> buildHealthResults(
       rank: _containsAnyToken(title, tokens) ? 0 : 1,
       sortTime: _parseDate(e.date),
       route: '/health',
-      arguments: 1,
+      arguments: 0,
     ));
   }
 
@@ -533,7 +533,7 @@ List<AppSearchResult> buildHealthResults(
       rank: _containsAnyToken(title, tokens) ? 0 : 1,
       sortTime: _parseDate(d.date),
       route: '/health',
-      arguments: 2,
+      arguments: 1,
     ));
   }
 

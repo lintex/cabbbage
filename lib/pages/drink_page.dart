@@ -852,6 +852,7 @@ class _DrinkEditSheetState extends State<_DrinkEditSheet> {
         title: title,
         initialSelected: current,
         knownPeople: _controller.allPeople,
+        onAddPerson: _controller.addPerson,
       ),
     );
     if (result != null && mounted) {
@@ -1063,11 +1064,13 @@ class _PeoplePickerSheet extends StatefulWidget {
     required this.title,
     required this.initialSelected,
     required this.knownPeople,
+    required this.onAddPerson,
   });
 
   final String title;
   final List<String> initialSelected;
   final List<String> knownPeople;
+  final ValueChanged<String> onAddPerson;
 
   @override
   State<_PeoplePickerSheet> createState() => _PeoplePickerSheetState();
@@ -1145,6 +1148,8 @@ class _PeoplePickerSheetState extends State<_PeoplePickerSheet> {
       }
       if (!_allNames.contains(target)) _extraNames.add(target);
       if (!_selected.contains(target)) _selected.add(target);
+      // 新名字立即写入共享名单，主人家 / 跟谁喝两个选择器都能看到
+      widget.onAddPerson(target);
       _query = '';
       _searchCtrl.clear();
     });
@@ -1167,154 +1172,161 @@ class _PeoplePickerSheetState extends State<_PeoplePickerSheet> {
 
     return ConstrainedBox(
       constraints: BoxConstraints(maxHeight: maxHeight),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    widget.title,
-                    style: TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w700,
-                      color: _ink(context),
-                    ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  widget.title,
+                  style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                    color: _ink(context),
                   ),
                 ),
-                IconButton(
-                  visualDensity: VisualDensity.compact,
-                  onPressed: () => Navigator.pop(context),
-                  icon: Icon(Icons.close_rounded, color: _sub(context)),
-                ),
-              ],
-            ),
-            if (_selected.isNotEmpty) ...[
-              const SizedBox(height: 2),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxHeight: 88),
-                child: SingleChildScrollView(
-                  child: Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: [
-                      for (final n in _selected)
-                        _NameChip(
-                          name: n,
-                          accent: kDrinkAccent,
-                          onRemove: () => _toggle(n),
-                        ),
-                    ],
-                  ),
-                ),
+              ),
+              IconButton(
+                visualDensity: VisualDensity.compact,
+                onPressed: () => Navigator.pop(context),
+                icon: Icon(Icons.close_rounded, color: _sub(context)),
               ),
             ],
-            const SizedBox(height: 10),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10),
-              decoration: BoxDecoration(
-                color: glassFill(context),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: glassStroke(context)),
-              ),
-              child: Row(
-                children: [
-                  Icon(Icons.search_rounded, size: 18, color: _sub(context)),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: TextField(
-                      controller: _searchCtrl,
-                      onChanged: (v) => setState(() => _query = v),
-                      textInputAction: TextInputAction.done,
-                      onSubmitted: (v) {
-                        if (v.trim().isNotEmpty && !_containsName(v)) {
-                          _addNewName(v);
-                        }
-                      },
-                      cursorColor: kDrinkAccent.ink(context),
-                      style: TextStyle(fontSize: 13.5, color: _ink(context)),
-                      decoration: InputDecoration(
-                        isDense: true,
-                        border: InputBorder.none,
-                        hintStyle:
-                            TextStyle(fontSize: 13, color: _sub(context)),
-                        contentPadding:
-                            const EdgeInsets.symmetric(vertical: 11),
+          ),
+          if (_selected.isNotEmpty) ...[
+            const SizedBox(height: 2),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 88),
+              child: SingleChildScrollView(
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (final n in _selected)
+                      _NameChip(
+                        name: n,
+                        accent: kDrinkAccent,
+                        onRemove: () => _toggle(n),
                       ),
-                    ),
-                  ),
-                  if (_query.isNotEmpty)
-                    GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () {
-                        _searchCtrl.clear();
-                        setState(() => _query = '');
-                      },
-                      child: Padding(
-                        padding: const EdgeInsets.all(4),
-                        child: Icon(Icons.close_rounded,
-                            size: 16, color: _sub(context)),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 8),
-            if (showAdd)
-              GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => _addNewName(q),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 22,
-                        height: 22,
-                        decoration: BoxDecoration(
-                          color: _tint(context, kDrinkAccent),
-                          borderRadius: BorderRadius.circular(7),
-                        ),
-                        child: Icon(Icons.add_rounded,
-                            size: 15, color: kDrinkAccent.ink(context)),
-                      ),
-                      const SizedBox(width: 9),
-                      Expanded(
-                        child: Text(
-                          '添加“$q”',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: kDrinkAccent.ink(context),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+                  ],
                 ),
               ),
-            Column(
-              children: [
-                for (var i = 0; i < filtered.length; i++) ...[
-                  if (i > 0 || showAdd)
-                    Divider(
-                      height: 1,
-                      color: _ink(context).withValues(alpha: 0.07),
-                    ),
-                  _buildPersonRow(context, filtered[i]),
-                ],
-              ],
-            ),
-            const SizedBox(height: 12),
-            _AccentButton(
-              label: _selected.isEmpty ? '完成' : '完成 · 已选 ${_selected.length} 人',
-              accent: kDrinkAccent,
-              onTap: () => Navigator.pop(context, List<String>.from(_selected)),
             ),
           ],
-        ),
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            decoration: BoxDecoration(
+              color: glassFill(context),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: glassStroke(context)),
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.search_rounded, size: 18, color: _sub(context)),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: TextField(
+                    controller: _searchCtrl,
+                    onChanged: (v) => setState(() => _query = v),
+                    textInputAction: TextInputAction.done,
+                    onSubmitted: (v) {
+                      if (v.trim().isNotEmpty && !_containsName(v)) {
+                        _addNewName(v);
+                      }
+                    },
+                    cursorColor: kDrinkAccent.ink(context),
+                    style: TextStyle(fontSize: 13.5, color: _ink(context)),
+                    decoration: InputDecoration(
+                      isDense: true,
+                      border: InputBorder.none,
+                      hintStyle: TextStyle(fontSize: 13, color: _sub(context)),
+                      contentPadding:
+                          const EdgeInsets.symmetric(vertical: 11),
+                    ),
+                  ),
+                ),
+                if (_query.isNotEmpty)
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () {
+                      _searchCtrl.clear();
+                      setState(() => _query = '');
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.all(4),
+                      child: Icon(Icons.close_rounded,
+                          size: 16, color: _sub(context)),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          // 人员名单单独滚动，底部「完成」按钮固定不随名单滚动
+          Flexible(
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (showAdd)
+                    GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => _addNewName(q),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 22,
+                              height: 22,
+                              decoration: BoxDecoration(
+                                color: _tint(context, kDrinkAccent),
+                                borderRadius: BorderRadius.circular(7),
+                              ),
+                              child: Icon(Icons.add_rounded,
+                                  size: 15, color: kDrinkAccent.ink(context)),
+                            ),
+                            const SizedBox(width: 9),
+                            Expanded(
+                              child: Text(
+                                '添加“$q”',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: kDrinkAccent.ink(context),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  Column(
+                    children: [
+                      for (var i = 0; i < filtered.length; i++) ...[
+                        if (i > 0 || showAdd)
+                          Divider(
+                            height: 1,
+                            color: _ink(context).withValues(alpha: 0.07),
+                          ),
+                        _buildPersonRow(context, filtered[i]),
+                      ],
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          _AccentButton(
+            label: _selected.isEmpty ? '完成' : '完成 · 已选 ${_selected.length} 人',
+            accent: kDrinkAccent,
+            onTap: () => Navigator.pop(context, List<String>.from(_selected)),
+          ),
+        ],
       ),
     );
   }

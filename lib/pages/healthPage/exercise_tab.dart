@@ -56,14 +56,18 @@ class _ExerciseTabState extends State<ExerciseTab> {
     super.dispose();
   }
 
+  /// 输入框显示文本：整数不带小数点（0.0 显示为 0）。
+  String _fieldText(num v) =>
+      v == v.roundToDouble() ? v.toStringAsFixed(0) : '$v';
+
   void _loadForDate(String date) {
     final rec = c.exerciseOf(date);
-    _pushups.text = rec != null ? '${rec.pushups}' : '';
-    _situps.text = rec != null ? '${rec.situps}' : '';
-    _squats.text = rec != null ? '${rec.squats}' : '';
-    _curl.text = rec != null ? '${rec.curl}' : '';
-    _run.text = rec != null ? '${rec.run}' : '';
-    _ride.text = rec != null ? '${rec.ride}' : '';
+    _pushups.text = rec != null ? _fieldText(rec.pushups) : '';
+    _situps.text = rec != null ? _fieldText(rec.situps) : '';
+    _squats.text = rec != null ? _fieldText(rec.squats) : '';
+    _curl.text = rec != null ? _fieldText(rec.curl) : '';
+    _run.text = rec != null ? _fieldText(rec.run) : '';
+    _ride.text = rec != null ? _fieldText(rec.ride) : '';
     _note.text = rec?.note ?? '';
   }
 

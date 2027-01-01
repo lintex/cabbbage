@@ -563,7 +563,8 @@ class HealthRowDivider extends StatelessWidget {
 }
 
 /// 锻炼记录用的数值输入块：色点 + 名称 + 单位 + 大号数字输入。
-class HealthMetricField extends StatelessWidget {
+/// 聚焦时若内容为 0（含 0.0）则清空，失焦时若为空则恢复显示 0。
+class HealthMetricField extends StatefulWidget {
   const HealthMetricField({
     super.key,
     required this.controller,
@@ -572,6 +573,7 @@ class HealthMetricField extends StatelessWidget {
     this.unit = '次',
     this.decimal = false,
     this.onChanged,
+    this.focusNode,
   });
 
   final TextEditingController controller;
@@ -580,9 +582,57 @@ class HealthMetricField extends StatelessWidget {
   final String unit;
   final bool decimal;
   final ValueChanged<String>? onChanged;
+  final FocusNode? focusNode;
+
+  @override
+  State<HealthMetricField> createState() => _HealthMetricFieldState();
+}
+
+class _HealthMetricFieldState extends State<HealthMetricField> {
+  FocusNode? _ownFocus;
+  FocusNode get _focus => widget.focusNode ?? (_ownFocus ??= FocusNode());
+
+  @override
+  void initState() {
+    super.initState();
+    _focus.addListener(_onFocusChanged);
+  }
+
+  @override
+  void didUpdateWidget(covariant HealthMetricField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final oldFocus = oldWidget.focusNode;
+    if (oldFocus != widget.focusNode) {
+      (oldFocus ?? _ownFocus)?.removeListener(_onFocusChanged);
+      _focus.addListener(_onFocusChanged);
+    }
+  }
+
+  @override
+  void dispose() {
+    _focus.removeListener(_onFocusChanged);
+    _ownFocus?.dispose();
+    super.dispose();
+  }
+
+  void _onFocusChanged() {
+    final text = widget.controller.text.trim();
+    if (_focus.hasFocus) {
+      // 聚焦时去掉占位的 0，方便直接输入
+      if (text.isNotEmpty && (double.tryParse(text) ?? 0) == 0) {
+        widget.controller.clear();
+      }
+    } else {
+      // 失焦时没填内容就恢复成 0
+      if (text.isEmpty) {
+        widget.controller.text = '0';
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
+    final controller = widget.controller;
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 9, 10, 7),
       decoration: BoxDecoration(
@@ -597,13 +647,13 @@ class HealthMetricField extends StatelessWidget {
               Container(
                 width: 7,
                 height: 7,
-                decoration:
-                    BoxDecoration(color: accent.base, shape: BoxShape.circle),
+                decoration: BoxDecoration(
+                    color: widget.accent.base, shape: BoxShape.circle),
               ),
               const SizedBox(width: 5),
               Expanded(
                 child: Text(
-                  label,
+                  widget.label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -615,15 +665,18 @@ class HealthMetricField extends StatelessWidget {
                 ),
               ),
               Text(
-                unit,
+                widget.unit,
                 style: TextStyle(fontSize: 10, color: healthSub(context)),
               ),
             ],
           ),
           TextField(
             controller: controller,
-            keyboardType: TextInputType.numberWithOptions(decimal: decimal),
-            onChanged: onChanged,
+            focusNode: _focus,
+            keyboardType:
+                TextInputType.numberWithOptions(decimal: widget.decimal),
+            onChanged: widget.onChanged,
+            onTapOutside: (_) => _focus.unfocus(),
             cursorColor: kHealthAccent.ink(context),
             style: TextStyle(
               fontSize: 19,

@@ -71,25 +71,58 @@ class DrinkController extends GetxController {
   }
 
   /// 所有可选人名：已保存的人名 + 历史记录里出现过的人名。
+  ///
+  /// 主人家与跟谁喝共用这一份名单，并按出现次数从多到少排序
+  /// （主人家、跟谁喝里每出现一次各计一次；次数相同保持原有先后顺序）。
   List<String> get allPeople {
-    final names = <String>[];
-    void add(String raw) {
+    final order = <String>[];
+    final counts = <String, int>{};
+    void ensure(String raw) {
       final s = raw.trim();
-      if (s.isNotEmpty && !names.contains(s)) names.add(s);
+      if (s.isEmpty || counts.containsKey(s)) return;
+      order.add(s);
+      counts[s] = 0;
     }
 
     for (final n in savedPeople) {
-      add(n);
+      ensure(n);
     }
     for (final r in records) {
+      final hosts = <String>{};
       for (final n in r.hosts) {
-        add(n);
+        final s = n.trim();
+        if (s.isNotEmpty && hosts.add(s)) {
+          ensure(s);
+          counts[s] = counts[s]! + 1;
+        }
       }
+      final companions = <String>{};
       for (final n in r.companions) {
-        add(n);
+        final s = n.trim();
+        if (s.isNotEmpty && companions.add(s)) {
+          ensure(s);
+          counts[s] = counts[s]! + 1;
+        }
       }
     }
-    return names;
+
+    final index = <String, int>{
+      for (var i = 0; i < order.length; i++) order[i]: i,
+    };
+    order.sort((a, b) {
+      final c = counts[b]!.compareTo(counts[a]!);
+      return c != 0 ? c : index[a]!.compareTo(index[b]!);
+    });
+    return order;
+  }
+
+  /// 把一个新人名加入共享人员名单（主人家、跟谁喝立即可见）。
+  void addPerson(String raw) {
+    final name = raw.trim();
+    if (name.isEmpty || savedPeople.contains(name)) return;
+    savedPeople.add(name);
+    _saveSavedPeople();
+    savedPeople.refresh();
   }
 
   List<DrinkRecord> recordsOn(String date) {

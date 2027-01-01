@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:cabbbage/components/my_calendar_bar.dart';
 import 'package:cabbbage/components/my_auto_load_more.dart';
 import 'package:cabbbage/components/my_card_content.dart';
@@ -226,22 +228,41 @@ class _TimelinePageState extends State<TimelinePage> {
     return Scaffold(
       resizeToAvoidBottomInset: true,
       appBar: const MyAppBar(title: '日记'),
+      // 日历、日期标题都放进列表里随页面一起滚动，不再固定在顶部
       body: Column(
         children: [
-          const SizedBox(height: 2),
-          Obx(() {
-            final counts = <String, int>{..._db.dayCounts};
-            _mergeHealthCounts(counts);
-            return MyCalendarBar(
-              selectedDate: _selectedDay,
-              counts: counts,
-              onChanged: _selectDay,
-            );
-          }),
-          _dayHeader(scheme),
           Expanded(child: _dayContent(scheme)),
           _bottomInput(),
         ],
+      ),
+    );
+  }
+
+  /// 顶部日期条（横向最近 14 天 + 选日期按钮），作为列表第一项随页面滚动。
+  Widget _calendarItem() {
+    final counts = <String, int>{..._db.dayCounts};
+    _mergeHealthCounts(counts);
+    return MyCalendarBar(
+      selectedDate: _selectedDay,
+      counts: counts,
+      onChanged: _selectDay,
+    );
+  }
+
+  /// 列表区域的磨砂底板：把壁纸的彩色光斑模糊并压淡，
+  /// 日记正文仍然平铺无卡片，但底色更干净、文字更容易读。
+  Widget _frostedList(BuildContext context, Widget child) {
+    final dark = appIsDark(context);
+    return ClipRRect(
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+        child: ColoredBox(
+          color: dark
+              ? const Color(0xFF11161C).withValues(alpha: 0.80)
+              : Colors.white.withValues(alpha: 0.62),
+          child: child,
+        ),
       ),
     );
   }
@@ -890,7 +911,7 @@ class _TimelinePageState extends State<TimelinePage> {
     final error = _aiSummaryError;
     final errorColor = appDanger(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 0, 8),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
       child: GlassPanel(
         width: double.infinity,
         padding: const EdgeInsets.fromLTRB(14, 11, 10, 12),
@@ -1023,21 +1044,21 @@ class _TimelinePageState extends State<TimelinePage> {
   List<_PeriodMarker> _activePeriodMarkers() {
     final now = DateTime.now();
     final day = _selectedDay;
-    const defs = <({int hour, String label, IconData icon, AppAccent accent})>[
+    final defs = <({int hour, String label, IconData icon, AppAccent accent})>[
       (
-        hour: 18,
+        hour: _eveningStartHour,
         label: '晚上',
         icon: Icons.nights_stay_rounded,
         accent: kAccentPurple
       ),
       (
-        hour: 12,
+        hour: _noonStartHour,
         label: '中午',
         icon: Icons.light_mode_rounded,
         accent: kAccentOrange
       ),
       (
-        hour: 8,
+        hour: _morningStartHour,
         label: '早上',
         icon: Icons.wb_sunny_outlined,
         accent: kAccentAmber
@@ -1058,36 +1079,56 @@ class _TimelinePageState extends State<TimelinePage> {
     return markers;
   }
 
-  /// 把时间段标记按时间位置插进倒序的条目列表：标记位于它对应时刻的位置，
-  /// 没有条目的日期也会保留已经到达的时间段标记。
+  /// 把时间段标记当作「分段标题」插进倒序列表：
+  /// 晚上为 18:00 起、中午为 12:00 起、早上为 12:00 之前；
+  /// 每个标记都排在它那一段第一条记录的上方（如 12:00 的午餐归在「中午」下面，
+  /// 09:59、08:30 的上午记录归在「早上」下面），没有记录的分段只保留标记本身。
   List<Object> _mergeMarkerItems(
     List<_TimelineEntry> entries,
     List<_PeriodMarker> markers,
   ) {
-    final items = <Object>[];
-    var mi = 0;
+    final active = {for (final m in markers) m.label: m};
+    final sections = <String, List<_TimelineEntry>>{
+      '晚上': <_TimelineEntry>[],
+      '中午': <_TimelineEntry>[],
+      '早上': <_TimelineEntry>[],
+    };
+    final untimed = <_TimelineEntry>[];
     for (final e in entries) {
       final t = e.time;
-      if (t != null) {
-        while (mi < markers.length && !markers[mi].at.isBefore(t)) {
-          items.add(markers[mi++]);
-        }
+      if (t == null) {
+        untimed.add(e);
+      } else if (t.hour >= _eveningStartHour) {
+        sections['晚上']!.add(e);
+      } else if (t.hour >= _noonStartHour) {
+        sections['中午']!.add(e);
       } else {
-        while (mi < markers.length) {
-          items.add(markers[mi++]);
-        }
+        sections['早上']!.add(e);
       }
-      items.add(e);
     }
-    while (mi < markers.length) {
-      items.add(markers[mi++]);
+    final items = <Object>[];
+    for (final label in const ['晚上', '中午', '早上']) {
+      final marker = active[label];
+      if (marker != null) items.add(marker);
+      items.addAll(sections[label]!);
     }
+    // 没有时间或时间早于早上分段的记录排在最后
+    items.addAll(untimed);
     return items;
   }
+
+  // 时间段起点：晚上 18:00、中午 12:00、早上 8:00
+  static const int _eveningStartHour = 18;
+  static const int _noonStartHour = 12;
+  static const int _morningStartHour = 8;
 
   Widget _periodMarkerRow(_PeriodMarker marker) {
     final color = marker.accent.ink(context);
     final line = appLine(context);
+    // 横向分隔线：用分段强调色的极淡版本，只起分隔作用，不抢正文
+    final horizontalLine = color.withValues(
+      alpha: appIsDark(context) ? 0.22 : 0.16,
+    );
     return SizedBox(
       height: 32,
       child: Row(
@@ -1135,7 +1176,7 @@ class _TimelinePageState extends State<TimelinePage> {
               child: Center(
                 child: Container(
                   height: 1,
-                  color: line.withValues(alpha: 0.65),
+                  color: horizontalLine,
                 ),
               ),
             ),
@@ -1152,86 +1193,107 @@ class _TimelinePageState extends State<TimelinePage> {
       final healthItems = _healthItems(_dateStr);
       _scheduleSummarySync(notes, healthItems);
 
+      // 列表头部（随页面滚动）：0 日历条、1 日期标题、2 AI 总结卡片
+      const headerCount = 3;
+
       // 还有更早的笔记未加载完时，先按页展示笔记并继续加载，避免健康条目插入导致跳动
       if (hasMore) {
-        return MyAutoLoadMore(
-          hasMore: true,
-          onLoadMore: _db.loadMoreDayNotes,
-          child: ListView.builder(
-            controller: _scrollController,
-            padding: const EdgeInsets.fromLTRB(0, 6, 16, 12),
-            itemCount: notes.length + 2,
-            itemBuilder: (context, index) {
-              if (index == 0) return _aiSummaryCard(scheme);
-              if (index == notes.length + 1) {
-                return Padding(
-                  padding: const EdgeInsets.fromLTRB(62, 18, 20, 8),
-                  child: Center(
-                    child: Text(
-                      '上滑加载更多…',
-                      style: TextStyle(fontSize: 12, color: scheme.tertiary),
+        return _frostedList(
+          context,
+          MyAutoLoadMore(
+            hasMore: true,
+            onLoadMore: _db.loadMoreDayNotes,
+            child: ListView.builder(
+              controller: _scrollController,
+              padding: const EdgeInsets.only(top: 4, bottom: 12),
+              itemCount: headerCount + notes.length + 1,
+              itemBuilder: (context, index) {
+                if (index == 0) return _calendarItem();
+                if (index == 1) return _dayHeader(scheme);
+                if (index == 2) return _aiSummaryCard(scheme);
+                if (index == headerCount + notes.length) {
+                  return Padding(
+                    padding: const EdgeInsets.fromLTRB(62, 18, 20, 8),
+                    child: Center(
+                      child: Text(
+                        '上滑加载更多…',
+                        style: TextStyle(fontSize: 12, color: scheme.tertiary),
+                      ),
                     ),
+                  );
+                }
+                final note = notes[index - headerCount];
+                final created = note.createdTime;
+                return Padding(
+                  padding: const EdgeInsets.only(right: 16),
+                  child: _noteTile(
+                    note: note,
+                    timeLabel: created == null ? '全天' : Tools.fmtTime(created),
+                    isFirst: index == headerCount,
+                    isLast: false,
                   ),
                 );
-              }
-              final note = notes[index - 1];
-              final created = note.createdTime;
-              return _noteTile(
-                note: note,
-                timeLabel: created == null ? '全天' : Tools.fmtTime(created),
-                isFirst: index == 1,
-                isLast: false,
-              );
-            },
+              },
+            ),
           ),
         );
       }
 
       final entries = _buildEntries(scheme, notes, healthItems);
       final markers = _activePeriodMarkers();
-      if (entries.isEmpty && markers.isEmpty) return _emptyState(scheme);
       final displayItems = _mergeMarkerItems(entries, markers);
       final showEmpty = entries.isEmpty;
-      final emptyIndex = showEmpty ? displayItems.length + 1 : null;
-      final footerIndex = displayItems.length + 1 + (showEmpty ? 1 : 0);
-      return MyAutoLoadMore(
-        hasMore: false,
-        onLoadMore: _db.loadMoreDayNotes,
-        child: ListView.builder(
-          controller: _scrollController,
-          padding: const EdgeInsets.fromLTRB(0, 6, 16, 12),
-          // 顶部：AI 总结卡片；中间：时间段标记与记录条目；末尾：随机语录
-          itemCount: footerIndex + 1,
-          itemBuilder: (context, index) {
-            if (index == 0) return _aiSummaryCard(scheme);
-            if (index == footerIndex) {
-              return const MyQuoteFooter(
-                padding: EdgeInsets.fromLTRB(62, 18, 20, 8),
-              );
-            }
-            if (emptyIndex != null && index == emptyIndex) {
+      final emptyIndex =
+          showEmpty ? headerCount + displayItems.length : null;
+      final footerIndex =
+          headerCount + displayItems.length + (showEmpty ? 1 : 0);
+      return _frostedList(
+        context,
+        MyAutoLoadMore(
+          hasMore: false,
+          onLoadMore: _db.loadMoreDayNotes,
+          child: ListView.builder(
+            controller: _scrollController,
+            padding: const EdgeInsets.only(top: 4, bottom: 12),
+            // 顶部：日历条、日期标题、AI 总结卡片；中间：时间段标记与记录条目；末尾：随机语录
+            itemCount: footerIndex + 1,
+            itemBuilder: (context, index) {
+              if (index == 0) return _calendarItem();
+              if (index == 1) return _dayHeader(scheme);
+              if (index == 2) return _aiSummaryCard(scheme);
+              if (index == footerIndex) {
+                return const MyQuoteFooter(
+                  padding: EdgeInsets.fromLTRB(62, 18, 20, 8),
+                );
+              }
+              if (emptyIndex != null && index == emptyIndex) {
+                return Padding(
+                  padding: const EdgeInsets.only(top: 6, bottom: 10),
+                  child: _emptyState(scheme),
+                );
+              }
+              final displayIndex = index - headerCount;
+              final item = displayItems[displayIndex];
+              if (item is _PeriodMarker) return _periodMarkerRow(item);
+              final entry = item as _TimelineEntry;
               return Padding(
-                padding: const EdgeInsets.only(top: 6, bottom: 10),
-                child: _emptyState(scheme),
+                padding: const EdgeInsets.only(right: 16),
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: entry.onTap,
+                  child: MyTimelineTile(
+                    entry.child,
+                    timeLabel: entry.timeLabel,
+                    tag: entry.tag,
+                    tagIcon: entry.icon,
+                    tagColor: entry.color,
+                    isFirst: index == headerCount,
+                    isLast: displayIndex == displayItems.length - 1,
+                  ),
+                ),
               );
-            }
-            final item = displayItems[index - 1];
-            if (item is _PeriodMarker) return _periodMarkerRow(item);
-            final entry = item as _TimelineEntry;
-            return GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: entry.onTap,
-              child: MyTimelineTile(
-                entry.child,
-                timeLabel: entry.timeLabel,
-                tag: entry.tag,
-                tagIcon: entry.icon,
-                tagColor: entry.color,
-                isFirst: index == 1,
-                isLast: index == displayItems.length,
-              ),
-            );
-          },
+            },
+          ),
         ),
       );
     });

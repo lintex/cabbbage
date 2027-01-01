@@ -200,14 +200,14 @@ void main() {
       final w = buildHealthResults(weights, exercises, diets, '142.5');
       expect(w.single.kind, AppSearchKind.weight);
       expect(w.single.route, '/health');
-      expect(w.single.arguments, 0);
+      expect(w.single.arguments, 2);
       final e = buildHealthResults(weights, exercises, diets, '江边');
       expect(e.single.kind, AppSearchKind.exercise);
-      expect(e.single.arguments, 1);
+      expect(e.single.arguments, 0);
       expect(e.single.title.contains('跑10km'), isTrue);
       final d = buildHealthResults(weights, exercises, diets, '牛肉面');
       expect(d.single.kind, AppSearchKind.diet);
-      expect(d.single.arguments, 2);
+      expect(d.single.arguments, 1);
     });
 
     test('buildSexLifeResults 搜索方式与月经日期', () {

@@ -9,7 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:cabbbage/theme/glass.dart';
 
-/// 健康记录：体重 / 锻炼 / 饮食 三合一页面。
+/// 健康记录：锻炼 / 饮食 / 体重 三合一页面（顺序：锻炼、饮食、体重）。
 /// 顶部为今日概览，下方为胶囊分段切换 + 三个记录 Tab。
 class HealthPage extends StatefulWidget {
   const HealthPage({super.key});
@@ -80,9 +80,9 @@ class _HealthPageState extends State<HealthPage>
         body: TabBarView(
           controller: _tabCtrl,
           children: const [
-            WeightTab(),
             ExerciseTab(),
             DietTab(),
+            WeightTab(),
             HealthCalendarTab(),
           ],
         ),
@@ -175,23 +175,13 @@ class _HealthOverview extends StatelessWidget {
         return Row(
           children: [
             _OverviewItem(
-              icon: Icons.monitor_weight_outlined,
-              label: '体重',
-              value: wValue,
-              unit: wValue == '—' ? '' : '斤',
-              sub: wSub,
-              highlightSub: wToday != null,
-              onTap: () => onTapTab(0),
-            ),
-            _overviewDivider(context),
-            _OverviewItem(
               icon: Icons.fitness_center_rounded,
               label: '今日锻炼',
               value: eValue,
               unit: eUnit,
               sub: eSub,
               highlightSub: eDone,
-              onTap: () => onTapTab(1),
+              onTap: () => onTapTab(0),
             ),
             _overviewDivider(context),
             _OverviewItem(
@@ -201,6 +191,16 @@ class _HealthOverview extends StatelessWidget {
               unit: dUnit,
               sub: dSub,
               highlightSub: dDone,
+              onTap: () => onTapTab(1),
+            ),
+            _overviewDivider(context),
+            _OverviewItem(
+              icon: Icons.monitor_weight_outlined,
+              label: '体重',
+              value: wValue,
+              unit: wValue == '—' ? '' : '斤',
+              sub: wSub,
+              highlightSub: wToday != null,
               onTap: () => onTapTab(2),
             ),
           ],
@@ -320,9 +320,9 @@ class _HealthTabBar extends StatelessWidget {
   final ValueChanged<int> onChanged;
 
   static const List<({IconData icon, String label})> _tabs = [
-    (icon: Icons.monitor_weight_outlined, label: '体重'),
     (icon: Icons.fitness_center_rounded, label: '锻炼'),
     (icon: Icons.restaurant_rounded, label: '饮食'),
+    (icon: Icons.monitor_weight_outlined, label: '体重'),
     (icon: Icons.calendar_month_rounded, label: '日历'),
   ];
 
