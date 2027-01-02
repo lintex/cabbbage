@@ -1,8 +1,14 @@
 import 'dart:io';
 
 import 'package:cabbbage/components/my_input_field.dart';
+import 'package:cabbbage/controllers/race_extra_controller.dart';
+import 'package:cabbbage/controllers/race_record_controller.dart';
 import 'package:cabbbage/controllers/referee_record_controller.dart';
+import 'package:cabbbage/models/database.dart';
+import 'package:cabbbage/models/marathon.dart';
+import 'package:cabbbage/models/race_extra.dart';
 import 'package:cabbbage/models/referee_record.dart';
+import 'package:cabbbage/pages/raceAssistantPage/race_detail_page.dart';
 import 'package:cabbbage/pages/refereeRecordPage/referee_record_edit_page.dart';
 import 'package:cabbbage/pages/referee_record_page.dart';
 import 'package:flutter/material.dart';
@@ -10,6 +16,22 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
+
+/// 不访问真实 Isar 的测试数据库。
+class _FakeDatabase extends Database {
+  _FakeDatabase(this.fake);
+
+  final RxList fake;
+
+  @override
+  List get rawMarathons => fake;
+
+  @override
+  Future<void> fetchMarathons() async {}
+
+  @override
+  Future<void> fetchNotes({bool refreshDayCounts = false}) async {}
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -27,7 +49,13 @@ void main() {
   setUp(() async {
     final storage = GetStorage();
     await storage.remove(RefereeRecordController.storageKey);
+    await storage.remove(RaceRecordController.storageKey);
+    await storage.remove(RaceRecordController.shoesStorageKey);
+    await storage.remove('race_extras');
     Get.delete<RefereeRecordController>(force: true);
+    Get.delete<RaceRecordController>(force: true);
+    Get.delete<RaceExtraController>(force: true);
+    Get.delete<Database>(force: true);
   });
 
   RefereeRecordController freshCtrl() {
@@ -187,6 +215,104 @@ void main() {
 
       expect(ctrl.records, isEmpty);
       expect(find.text('还没有执裁记录'), findsOneWidget);
+    });
+  });
+
+  group('从比赛助手添加', () {
+    Marathon race({int id = 1, String name = '2027厦门越野挑战赛'}) {
+      return Marathon()
+        ..id = id
+        ..name = name
+        ..time = DateTime(2027, 1, 3, 7, 30)
+        ..start = '厦门国际会展中心'
+        ..finish = '环岛路'
+        ..bibNumber = 'A1234';
+    }
+
+    test('复用比赛助手的赛事名称、日期、起跑时间、项目与类型，重复添加返回 null', () {
+      final ctrl = freshCtrl();
+      final m = race();
+      final ex = RaceExtra(events: '越野赛', raceStatus: '执裁');
+
+      final first = ctrl.addFromMarathon(m, ex);
+      expect(first, isNotNull);
+      expect(first!.no, 1);
+      expect(first.name, '2027厦门越野挑战赛');
+      expect(first.date, '2027-01-03');
+      expect(first.startTime, '07:30');
+      expect(first.event, '越野跑');
+      expect(first.raceTypes, ['越野跑']);
+      expect(first.note, '');
+
+      // 同一场赛事（同名同日期）不重复添加
+      expect(ctrl.addFromMarathon(m, ex), isNull);
+      expect(ctrl.records.length, 1);
+    });
+
+    testWidgets('比赛凭证页点文字按钮分别加入参赛记录与执裁记录', (tester) async {
+      tester.view.physicalSize = const Size(400, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final m = race(id: 7);
+      final ex = RaceExtra(events: '马拉松', raceStatus: '已中签');
+      Get.put<Database>(_FakeDatabase(<Marathon>[m].obs));
+      final extraCtrl = Get.put<RaceExtraController>(RaceExtraController());
+      extraCtrl.saveExtra(m.id, ex);
+      final recordCtrl = Get.put<RaceRecordController>(RaceRecordController());
+      freshCtrl();
+
+      await tester.pumpWidget(GetMaterialApp(
+        home: const Scaffold(),
+        getPages: [
+          GetPage(name: '/raceDetail', page: () => const RaceDetailPage()),
+        ],
+      ));
+      await tester.pump();
+
+      // 详情通过路由参数打开（从比赛助手进入比赛凭证）
+      Get.toNamed('/raceDetail', arguments: m);
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(
+        find.text('删除赛事'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+        maxScrolls: 20,
+      );
+      expect(find.text('添加到参赛记录'), findsOneWidget);
+      expect(find.text('添加到执裁记录'), findsOneWidget);
+
+      // 添加到参赛记录：复用赛事数据，按钮随后隐藏
+      await tester.tap(find.text('添加到参赛记录'));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
+      // 参赛记录原有 66 场种子，新增后为 67 场，最新一场排在最前
+      expect(recordCtrl.records.length, 67);
+      final r = recordCtrl.records.first;
+      expect(r.name, '2027厦门越野挑战赛');
+      expect(r.date, '2027-01-03');
+      expect(r.startTime, '07:30');
+      expect(r.event, '全马');
+      expect(r.bib, 'A1234');
+      expect(r.start, '厦门国际会展中心');
+      expect(find.text('添加到参赛记录'), findsNothing);
+
+      // 添加到执裁记录：只带赛事基本信息，按钮随后隐藏
+      await tester.tap(find.text('添加到执裁记录'));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
+      final rc = Get.find<RefereeRecordController>();
+      expect(rc.records.length, 1);
+      final ref = rc.records.first;
+      expect(ref.name, '2027厦门越野挑战赛');
+      expect(ref.date, '2027-01-03');
+      expect(ref.startTime, '07:30');
+      expect(ref.event, '全马');
+      expect(find.text('添加到执裁记录'), findsNothing);
     });
   });
 }

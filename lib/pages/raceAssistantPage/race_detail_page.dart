@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:cabbbage/components/my_quote_footer.dart';
 import 'package:cabbbage/controllers/race_extra_controller.dart';
 import 'package:cabbbage/controllers/race_record_controller.dart';
+import 'package:cabbbage/controllers/referee_record_controller.dart';
 import 'package:cabbbage/models/database.dart';
 import 'package:cabbbage/models/marathon.dart';
 import 'package:cabbbage/models/race_extra.dart';
@@ -37,6 +38,7 @@ class _RaceDetailPageState extends State<RaceDetailPage> {
   late final Database db;
   late final RaceExtraController extraCtrl;
   late final RaceRecordController recordCtrl;
+  late final RefereeRecordController refereeCtrl;
 
   int? _sourceMarathonId;
   String? _sourceRecordId;
@@ -50,6 +52,9 @@ class _RaceDetailPageState extends State<RaceDetailPage> {
     db = Get.find<Database>();
     extraCtrl = Get.find<RaceExtraController>();
     recordCtrl = Get.find<RaceRecordController>();
+    refereeCtrl = Get.isRegistered<RefereeRecordController>()
+        ? Get.find<RefereeRecordController>()
+        : Get.put(RefereeRecordController());
     _parseArgs(Get.arguments);
   }
 
@@ -121,6 +126,45 @@ class _RaceDetailPageState extends State<RaceDetailPage> {
     if (candidates.isEmpty) return null;
     if (m.time != null) return candidates.first;
     return candidates.length == 1 ? candidates.first : null;
+  }
+
+  /// 比赛助手的赛事是否已在执裁记录中（同上：名称 + 日期匹配）。
+  bool _hasRefereeRecord(Marathon m, int refereeCount) {
+    if (refereeCount == 0) return false;
+    final name = m.name.trim();
+    final time = m.time;
+    return refereeCtrl.records.any((r) {
+      if (r.name.trim() != name) return false;
+      if (time == null) return true;
+      return r.date.trim() == Tools.fmtYMD(time);
+    });
+  }
+
+  /// 添加到参赛记录：复用比赛助手里的赛事名称、日期、起跑时间、比赛项目、
+  /// 号码、起终点、酒店、领物点等数据。
+  void _addToRaceRecords(Marathon m) {
+    final added = recordCtrl.addFromMarathon(m, extraCtrl.effectiveExtra(m));
+    Get.snackbar(
+      added != null ? '已添加' : '已在参赛记录中',
+      added != null
+          ? '「${m.name.trim()}」已添加到参赛记录'
+          : '「${m.name.trim()}」已在参赛记录中',
+      duration: const Duration(seconds: 1),
+      snackPosition: SnackPosition.BOTTOM,
+    );
+  }
+
+  /// 添加到执裁记录：复用赛事名称、日期、起跑时间、比赛项目、赛事类型。
+  void _addToRefereeRecords(Marathon m) {
+    final added = refereeCtrl.addFromMarathon(m, extraCtrl.effectiveExtra(m));
+    Get.snackbar(
+      added != null ? '已添加' : '已在执裁记录中',
+      added != null
+          ? '「${m.name.trim()}」已添加到执裁记录'
+          : '「${m.name.trim()}」已在执裁记录中',
+      duration: const Duration(seconds: 1),
+      snackPosition: SnackPosition.BOTTOM,
+    );
   }
 
   /// 参赛记录 → 比赛助手的赛事：优先日期完全一致的，其次唯一的同名无日期赛事。
@@ -250,6 +294,8 @@ class _RaceDetailPageState extends State<RaceDetailPage> {
       final extra =
           marathon == null ? null : extraCtrl.effectiveExtra(marathon);
       final status = marathon == null ? '' : extraCtrl.statusOf(marathon);
+      // 显式读取执裁记录数量，新增后按钮即时隐藏
+      final refereeCount = refereeCtrl.records.length;
 
       final ex = extra;
       final startText = _firstNonEmpty([r?.start, marathon?.start]);
@@ -278,7 +324,7 @@ class _RaceDetailPageState extends State<RaceDetailPage> {
                   finishText: finishText,
                 ),
                 _ticket(context, marathon, r, ex, status),
-                _actions(context, marathon, r),
+                _actions(context, marathon, r, refereeCount),
                 const MyQuoteFooter(),
               ],
             ),
@@ -1059,7 +1105,8 @@ class _RaceDetailPageState extends State<RaceDetailPage> {
 
   // ------------------------------------------------------------ 底部操作
 
-  Widget _actions(BuildContext context, Marathon? m, RaceRecord? r) {
+  Widget _actions(
+      BuildContext context, Marathon? m, RaceRecord? r, int refereeCount) {
     final fromMarathon = m != null && (_openedFromMarathon || r == null);
     final primaryLabel = fromMarathon ? '编辑赛事' : '编辑参赛记录';
     final deleteLabel = fromMarathon ? '删除赛事' : '删除记录';
@@ -1121,6 +1168,38 @@ class _RaceDetailPageState extends State<RaceDetailPage> {
                   child: Text(
                     secondaryLabel,
                     style: const TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                      decoration: TextDecoration.underline,
+                    ),
+                  ),
+                ),
+              if (m != null && r == null)
+                TextButton(
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(44, 44),
+                    foregroundColor: kRaceAccent.ink(context),
+                  ),
+                  onPressed: () => _addToRaceRecords(m),
+                  child: const Text(
+                    '添加到参赛记录',
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                      decoration: TextDecoration.underline,
+                    ),
+                  ),
+                ),
+              if (m != null && !_hasRefereeRecord(m, refereeCount))
+                TextButton(
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(44, 44),
+                    foregroundColor: kAccentPurple.ink(context),
+                  ),
+                  onPressed: () => _addToRefereeRecords(m),
+                  child: const Text(
+                    '添加到执裁记录',
+                    style: TextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w600,
                       decoration: TextDecoration.underline,

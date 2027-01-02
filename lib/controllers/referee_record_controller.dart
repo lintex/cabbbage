@@ -1,5 +1,9 @@
+import 'package:cabbbage/controllers/race_record_controller.dart';
+import 'package:cabbbage/models/marathon.dart';
+import 'package:cabbbage/models/race_extra.dart';
 import 'package:cabbbage/models/referee_record.dart';
 import 'package:cabbbage/services/cloud/cloud_sync_service.dart';
+import 'package:cabbbage/tools/tools.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 
@@ -87,5 +91,37 @@ class RefereeRecordController extends GetxController {
     records.removeWhere((r) => r.id == id);
     _persist();
     records.refresh();
+  }
+
+  // ------------------------------------------------------------ 比赛助手添加执裁记录
+
+  /// 用比赛助手里的赛事数据生成执裁记录（只取赛事基本信息）：
+  /// 赛事名称、比赛日期、起跑时间、比赛项目、赛事类型（越野跑 / 铁人三项）。
+  /// 同一场赛事（赛事名称相同，且日期同一天 / 未设置时间）已存在时返回 null。
+  RefereeRecord? addFromMarathon(Marathon m, RaceExtra ex, {DateTime? now}) {
+    final name = m.name.trim();
+    if (name.isEmpty) return null;
+    final time = m.time;
+    final d = time ?? now ?? DateTime.now();
+    final dateKey = Tools.fmtYMD(d);
+    final duplicated = records.any((r) =>
+        r.name.trim() == name && (time == null || r.date == dateKey));
+    if (duplicated) return null;
+
+    final record = RefereeRecord(
+      id: Tools.newId(),
+      no: nextNo,
+      name: name,
+      date: dateKey,
+      startTime: time == null
+          ? ''
+          : '${Tools.pad2(time.hour)}:${Tools.pad2(time.minute)}',
+      event: RaceRecordController.projectForMarathon(m, ex),
+      raceTypes: RaceRecordController.typesForMarathon(m, ex),
+    );
+    records.add(record);
+    _persist();
+    records.refresh();
+    return record;
   }
 }
