@@ -87,7 +87,10 @@ class _RaceRecordPageState extends State<RaceRecordPage> {
                 itemCount: list.length + 1,
                 itemBuilder: (context, index) {
                   if (index == list.length) return const MyQuoteFooter();
-                  return _recordCard(context, list[index]);
+                  final r = list[index];
+                  // 「第几场」优先取记录自身的序号，缺序号时按时间顺序推算
+                  final ordinal = r.no > 0 ? r.no : list.length - index;
+                  return _recordCard(context, r, ordinal);
                 },
               );
             }),
@@ -276,7 +279,8 @@ class _RaceRecordPageState extends State<RaceRecordPage> {
     return parts.join('，');
   }
 
-  Widget _recordCard(BuildContext context, RaceRecord r) {
+  Widget _recordCard(BuildContext context, RaceRecord r, int ordinal) {
+    final dark = raceDark(context);
     return Semantics(
       button: true,
       label: _semanticsLabel(r),
@@ -293,9 +297,38 @@ class _RaceRecordPageState extends State<RaceRecordPage> {
             onTap: () => _openDetail(r),
             splashColor: kRaceAccent.base.withValues(alpha: 0.10),
             highlightColor: kRaceAccent.base.withValues(alpha: 0.05),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(15, 13, 15, 13),
-              child: _content(context, r),
+            child: Stack(
+              children: [
+                // 右侧超大号淡色场次数字：纯背景装饰，不拦截点击
+                if (ordinal > 0)
+                  Positioned(
+                    right: 2,
+                    top: 16,
+                    child: IgnorePointer(
+                      child: ExcludeSemantics(
+                        child: Text(
+                          '$ordinal',
+                          style: TextStyle(
+                            fontSize: 88,
+                            fontWeight: FontWeight.w900,
+                            height: 0.9,
+                            letterSpacing: -3,
+                            color: kRaceAccent.ink(context).withValues(
+                              alpha: dark ? 0.14 : 0.09,
+                            ),
+                            fontFeatures: const [
+                              FontFeature.tabularFigures()
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(15, 13, 15, 13),
+                  child: _content(context, r),
+                ),
+              ],
             ),
           ),
         ),
