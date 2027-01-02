@@ -106,6 +106,13 @@ const List<AppPageEntry> kAppPages = [
     defaultInDrawer: true,
   ),
   AppPageEntry(
+    id: 'refereeRecords',
+    title: '执裁记录',
+    icon: Icons.gavel_rounded,
+    accent: kAccentPurple,
+    route: '/refereeRecords',
+  ),
+  AppPageEntry(
     id: 'pace',
     title: '配速工具',
     icon: Icons.speed_rounded,
@@ -219,6 +226,7 @@ const List<PageGroup> kDefaultPageGroups = [
     pageIds: [
       'marathon',
       'raceRecords',
+      'refereeRecords',
       'pace',
       'rank',
       'timetable',

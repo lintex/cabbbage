@@ -18,6 +18,7 @@ import 'controllers/health_controller.dart';
 import 'controllers/kit_controller.dart';
 import 'controllers/race_extra_controller.dart';
 import 'controllers/race_record_controller.dart';
+import 'controllers/referee_record_controller.dart';
 import 'controllers/sex_life_controller.dart';
 import 'controllers/drink_controller.dart';
 import 'controllers/timetable_controller.dart';
@@ -90,6 +91,7 @@ Future<void> main() async {
   Get.put(TimetableController(), permanent: true);
   Get.put(RaceExtraController(), permanent: true);
   Get.put(RaceRecordController(), permanent: true);
+  Get.put(RefereeRecordController(), permanent: true);
 
   // 云端同步：登录态（本地持久化）+ 同步引擎（本地优先、离线可用、恢复后自动同步）
   Get.put(CloudAuthService(), permanent: true);

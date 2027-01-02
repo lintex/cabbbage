@@ -8,6 +8,7 @@ import 'package:cabbbage/controllers/page_menu_controller.dart';
 import 'package:cabbbage/controllers/kit_controller.dart';
 import 'package:cabbbage/controllers/race_extra_controller.dart';
 import 'package:cabbbage/controllers/race_record_controller.dart';
+import 'package:cabbbage/controllers/referee_record_controller.dart';
 import 'package:cabbbage/controllers/sex_life_controller.dart';
 import 'package:cabbbage/controllers/settings_controller.dart';
 import 'package:cabbbage/controllers/timetable_controller.dart';
@@ -63,6 +64,7 @@ class CloudAdapters {
   static const String _kSexPeriods = 'sex_periods';
   static const String _kDrinkRecords = 'drink_records';
   static const String _kRaceRecords = 'race_records';
+  static const String _kRefereeRecords = 'referee_records';
   static const String _kDrinkPeople = 'drink_people';
   static const String _kQuotes = 'quotes_list';
   static const String _kKitPanels = 'kit_panels';
@@ -112,6 +114,8 @@ class CloudAdapters {
         _collectList(_kDrinkRecords, (e) => (e['id'] ?? '').toString());
     result[CloudConfig.colRaceRecords] =
         _collectList(_kRaceRecords, (e) => (e['id'] ?? '').toString());
+    result[CloudConfig.colRefereeRecords] =
+        _collectList(_kRefereeRecords, (e) => (e['id'] ?? '').toString());
     result[CloudConfig.colKitPanels] =
         _collectList(_kKitPanels, (e) => (e['id'] ?? '').toString());
     result[CloudConfig.colTimetable] = _collectTimetable();
@@ -246,6 +250,7 @@ class CloudAdapters {
     var sexLifeChanged = false;
     var drinkChanged = false;
     var raceRecordsChanged = false;
+    var refereeRecordsChanged = false;
     var kitChanged = false;
     var timetableChanged = false;
     var fontChanged = false;
@@ -333,6 +338,12 @@ class CloudAdapters {
       raceRecordsChanged = true;
     }
     if (await _applyListItems(
+        grouped[CloudConfig.colRefereeRecords] ?? const <CloudChange>[],
+        storageKey: _kRefereeRecords,
+        idField: 'id')) {
+      refereeRecordsChanged = true;
+    }
+    if (await _applyListItems(
         grouped[CloudConfig.colKitPanels] ?? const <CloudChange>[],
         storageKey: _kKitPanels,
         idField: 'id')) {
@@ -371,6 +382,10 @@ class CloudAdapters {
     }
     if (raceRecordsChanged && Get.isRegistered<RaceRecordController>()) {
       Get.find<RaceRecordController>().reload();
+    }
+    if (refereeRecordsChanged &&
+        Get.isRegistered<RefereeRecordController>()) {
+      Get.find<RefereeRecordController>().reload();
     }
     if (kitChanged && Get.isRegistered<KitController>()) {
       Get.find<KitController>().reload();
@@ -417,6 +432,9 @@ class CloudAdapters {
     }
     if (Get.isRegistered<RaceRecordController>()) {
       Get.find<RaceRecordController>().reload();
+    }
+    if (Get.isRegistered<RefereeRecordController>()) {
+      Get.find<RefereeRecordController>().reload();
     }
     refreshMyQuote();
     if (Get.isRegistered<KitController>()) {

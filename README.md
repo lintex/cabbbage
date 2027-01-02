@@ -5,7 +5,7 @@
 ![Dart](https://img.shields.io/badge/Dart-%3E%3D3.2.2-0175C2?logo=dart&logoColor=white)
 ![License](https://img.shields.io/badge/License-未声明-lightgrey)
 
-> 一个用 Flutter 写的「又卷又菜」的个人效率 + 跑步助手 App：**笔记 · 待办 · 日记 · 健康记录（锻炼/饮食/体重） · 比赛助手 · 参赛记录 · 配速工具 · 田协等级 · 参赛清单 · 课程表 · 小西语录 · 尺子**，一个都不少。
+> 一个用 Flutter 写的「又卷又菜」的个人效率 + 跑步助手 App：**笔记 · 待办 · 日记 · 健康记录（锻炼/饮食/体重） · 比赛助手 · 参赛记录 · 执裁记录 · 配速工具 · 田协等级 · 参赛清单 · 课程表 · 小西语录 · 尺子**，一个都不少。
 
 项目主页：<https://github.com/lintex/cabbbage>
 
@@ -58,6 +58,7 @@
 | 马拉松比赛助手 | `/marathon` | 升级版：**列表 / 月历双视图**；三组折叠（已确定 / 未确定 / 已过期）；**11 种比赛状态**（未开始/已中签/执裁/待抽签/已完赛/报名中/候补中签/未报名/未中签/弃赛/退赛）；抽签日期 + 「距抽签 N 天」提示；报名截止日期/时间 + 「距报名截止 N 天 / 今天报名截止 / 报名已截止」提示（卡片与详情页均显示）；列表视图**每页 20 条，滚动到底部自动加载下一批**（日历视图仍用全量赛事）；新增 / 编辑 / 删除；点击日历里的周日空档可直接按该日期新建 |
 | 比赛新建 / 编辑 | `/raceEdit` | 全字段表单：赛事名称、比赛时间（日期+时间）、比赛类型（马拉松/半程马拉松/越野赛/健康跑/其他）、比赛状态、报名截止日期/时间（可清除）、抽签日期/时间、起点、终点、酒店、领物点、参赛号 |
 | 参赛记录 | `/raceRecords` | 比赛参赛记录（详情走共用的 `/raceDetail`、编辑 `/raceRecordEdit`）：列表卡片为**液态玻璃卡片**（顶部项目/级别标签 + 日期，中间赛事名称、地点备注，底部「完赛成绩 ｜ 完赛比例 + 排名/人数」整合展示，空数据不显示，不再显示「第 N 场」票根编号；卡片右侧空白处用超大号淡色数字作背景展示当前是第几场（取记录序号 `no`，缺序号时按列表位置推算））；顶部仅汇总「共 N 场」；内置用户表格的 **66 场**参赛记录种子（`rr_seed_001`–`rr_seed_066`），按比赛日期**倒序**排列（最新比赛在最上面，同一天按场次倒序）；字段含赛事名称、比赛日期/起跑时间、比赛项目（**单选**）、省份 / 城市（**单选**，城市可搜索或手动输入）、赛事类型（原「赛事级别」，**多选**）、参赛号、完赛成绩、排名（当前项目排名）、完赛人数、项目人数、总人数、全马个数、起点、终点、酒店、领物点、跑鞋、备注；**完赛比例自动计算**：排名 ÷ 当前项目完赛人数，没有完赛人数时 ÷ 项目人数，再没有则 ÷ 总人数（四舍五入到整数，与表格「比例」列一致）；支持新增 / 编辑 / 删除；**比赛助手里标记为「已完赛」的赛事自动添加到这里**（按赛事名称 + 日期去重，赛事名称/时间/参赛号/起终点/酒店/领物点自动带入，比赛类型映射为比赛项目）；已接入云同步 |
+| 执裁记录 | `/refereeRecords` | 记录执裁过的赛事（编辑 `/refereeRecordEdit`）：结构与参赛记录一致——顶部「共 N 场」汇总 pill +「添加记录」按钮；列表卡片为液态玻璃卡片（项目 / 类型标签 + 日期、赛事名称、地点、备注），卡片右侧用超大号淡色数字（紫色）作背景展示第几场执裁（取序号 `no`）；**只保留赛事基本信息**（第几次执裁、赛事名称、比赛日期、起跑时间、比赛项目单选、省份 / 城市单选、赛事类型多选、备注），不含成绩与参赛相关字段（无完赛成绩 / 排名 / 人数 / 参赛号 / 跑鞋 / 起终点 / 酒店 / 领物点）；空状态引导添加；点击卡片或新增按钮进入编辑页，长按卡片确认删除；按比赛日期倒序排列（同日按序号倒序）；默认在「全部功能 → 跑步工具」分组，可在管理页加入抽屉；已接入云同步（`referee_records`） |
 | 比赛详情（参赛凭证） | `/raceDetail` | **比赛助手与参赛记录共用**的机票 / 登机牌式详情页：顶部橙色票面区展示赛事名称与「起点 → 终点」航线（起终点同时存在时），票面卡片含状态/场次/项目/级别标签、起跑时间 + 完赛成绩（或倒计时）、撕票虚线 + 侧边半圆缺口、条码与编号；**两边数据自动合并**（比赛助手按名称 + 日期匹配参赛记录，反之亦然）：排名与人数合并成「完赛比例」进度条 + 「排名 ÷ 完赛人数/项目人数/总人数」口径说明，其余人数、参赛号、地点、全马个数、跑鞋、酒店、领物点、报名截止（含距报名截止提示）、抽签时间、备注成对排布，空字段不显示；底部主按钮按入口编辑「赛事」或「参赛记录」（两边都有时提供切换编辑的另一入口），删除只删当前主体、保留另一条；日/夜主题自适应 |
 | 配速工具 | `/pace` | 两个 Tab：**配速计算**（全马/半马/10公里/5公里/自定义距离；完赛时间 ↔ 配速 ↔ 时速三向联动；4:00/3:30/3:00/2:30 快捷目标）；**配速员分段**（全马/半马、完赛时间、起跑时间 → 平均配速 + 每公里累计用时 + 预计到达时刻，5km 加粗、终点行高亮） |
 | 田协等级 | `/rank` | 内置中国田协大众选手等级标准（马拉松/半程马拉松/10公里/5公里 × 男/女 × 8 个年龄组）；输入年龄与完赛时间给出 精英级 / 一级 / 二级 / 未达标 及三档标准线 |
@@ -144,6 +145,8 @@ cabbbage/
 │   │   ├── raceEditPage/race_edit_page.dart # 赛事新建/编辑表单
 │   │   ├── race_record_page.dart    # 参赛记录列表（按比赛日期倒序，玻璃卡片）
 │   │   ├── raceRecordPage/race_record_edit_page.dart   # 参赛记录新建/编辑（单选/多选表单）
+│   │   ├── referee_record_page.dart # 执裁记录列表（按比赛日期倒序，玻璃卡片 + 大号场次数字）
+│   │   ├── refereeRecordPage/referee_record_edit_page.dart # 执裁记录新建/编辑（仅赛事基本信息）
 │   │   ├── pace_calculate_page.dart # 配速工具（计算器 + 配速员分段）
 │   │   ├── rank_page.dart           # 田协大众等级标准
 │   │   ├── checklist_page.dart      # 参赛清单
@@ -277,6 +280,7 @@ Isar 的 `Marathon` 模型字段保持不变（避免手改生成代码），赛
 | `timetable_v1` | `TimetableController` | 课表：days（周一~周五）、periods（节次+时间）、cells（`"节次_星期"` → 班级/老师/地点） |
 | `race_extras` | `RaceExtraController` | 赛事 id → `{events, raceStatus, lotteryDate, lotteryTime}` |
 | `race_records` | `RaceRecordController` | 参赛记录列表（按比赛日期倒序，同日按 `no` 倒序）；首次无数据时写入 66 场种子；字段与 `RaceRecord.toJson()` 一致；已接入云同步 |
+| `referee_records` | `RefereeRecordController` | 执裁记录列表（按比赛日期倒序，同日按 `no` 倒序）；字段与 `RefereeRecord.toJson()` 一致（id / no / name / date / startTime / event / province / city / note / raceTypes）；已接入云同步 |
 | `font_level` | `FontScaleController` | `small` / `medium` / `large` |
 | `page_menu_v1` | `PageMenuController` | 抽屉栏每个页面的显示开关与顺序、全部功能的分组与组内页面顺序（JSON 字符串；缺省/旧数据自动与 `kAppPages` 对齐，新页面归入「更多」） |
 | `rulerScaleFactor` | 尺子页 | 尺子刻度校准倍率（默认 `1.0`，范围 `0.85`–`1.15`） |
@@ -326,8 +330,8 @@ Isar 的 `Marathon` 模型字段保持不变（避免手改生成代码），赛
 - **清理云端孤儿图片**：同步页手动按钮（确认后执行）：先同步一次拉全图片笔记，再用 `GET /api/files` 列出自己 R2 前缀下的文件，删除未被任何图片笔记引用且上传超过 24 小时的文件（上传时间未知的不删，本机图片不动）。
 - **离线与重试**：本地读写永远不依赖网络；网络异常 / 5xx 时按 10s、30s、1m、3m、5m 退避重试，回前台与每 45 秒也会自动同步（同步页可关自动同步或手动立即同步）。
 - **账号切换**：本机数据首次绑定账号后记录 `cloud_owner_uid`；登录其他账号会弹窗确认「清空本机数据并以新账号云端为准」，首轮只拉取不上传，避免串号。新设备 / 重装后首次登录已有账号时会先探测云端：云端为空则上传本机数据；云端已有数据则先拉取云端，语录 / 清单 / 课表以云端为准，不重复上传默认种子。
-- **同步范围**：笔记 / 待办 / 日记 / 图片记录（含图片附件）、马拉松赛事及扩展状态、参赛记录、体重 / 锻炼 / 饮食、语录、参赛清单、课程表、`userName` / `font_level` / `rulerScaleFactor` / `autoDarkMode` / `isDarkMode` / `page_menu_v1`；**不同步** `uuid` / 版本号等设备信息。
-- **集合与 record_id 映射**：`notes`、`marathons` 用本地 id → 云端 uuid 映射（`cloud_map_notes` / `cloud_map_marathons`）；`race_extras` 按赛事云端 uuid；`race_records` 用记录自身的 `id`（种子固定为 `rr_seed_001`–`rr_seed_066`，多设备不重复）；`health_*` 用日期；`quotes` / `kit_panels` 用条目 id；`timetable` 固定 `default`；`settings` 用设置 key（服务端数据写回本地时有白名单校验）；图片附件用 R2 文件名（本地 `cloud_image_paths` 记录映射、`cloud_uploaded_images` 记录已上传）。
+- **同步范围**：笔记 / 待办 / 日记 / 图片记录（含图片附件）、马拉松赛事及扩展状态、参赛记录、执裁记录、体重 / 锻炼 / 饮食、语录、参赛清单、课程表、`userName` / `font_level` / `rulerScaleFactor` / `autoDarkMode` / `isDarkMode` / `page_menu_v1`；**不同步** `uuid` / 版本号等设备信息。
+- **集合与 record_id 映射**：`notes`、`marathons` 用本地 id → 云端 uuid 映射（`cloud_map_notes` / `cloud_map_marathons`）；`race_extras` 按赛事云端 uuid；`race_records` / `referee_records` 用记录自身的 `id`（参赛记录种子固定为 `rr_seed_001`–`rr_seed_066`，多设备不重复）；`health_*` 用日期；`quotes` / `kit_panels` 用条目 id；`timetable` 固定 `default`；`settings` 用设置 key（服务端数据写回本地时有白名单校验）；图片附件用 R2 文件名（本地 `cloud_image_paths` 记录映射、`cloud_uploaded_images` 记录已上传）。
 
 ---
 
@@ -482,6 +486,7 @@ flutter pub cache clean  # 清 Flutter 包缓存（谨慎，会影响其他项�
 | 赛事列表/月历/状态颜色 | `lib/pages/race_assistant_page.dart`、`lib/models/race_extra.dart` |
 | 赛事新增/编辑表单 | `lib/pages/raceEditPage/race_edit_page.dart` |
 | 参赛记录列表 / 详情 / 编辑、完赛比例、已完赛自动添加 | `lib/pages/race_record_page.dart`、`lib/pages/raceRecordPage/`、`lib/models/race_record.dart`、`lib/controllers/race_record_controller.dart`、`lib/models/race_record_seed.dart` |
+| 执裁记录列表 / 编辑 | `lib/pages/referee_record_page.dart`、`lib/pages/refereeRecordPage/`、`lib/models/referee_record.dart`、`lib/controllers/referee_record_controller.dart` |
 | 配速算法 / 分段表 | `lib/tools/pace_math.dart`、`lib/pages/pace_calculate_page.dart` |
 | 田协标准数据 | `lib/models/rank_standard.dart`、`lib/pages/rank_page.dart` |
 | 参赛清单默认物品 / 状态 | `lib/models/kit_data.dart`、`lib/controllers/kit_controller.dart`、`lib/pages/checklist_page.dart` |
